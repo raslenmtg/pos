@@ -130,6 +130,8 @@
 				@endif
 			</div>
 		@endif
+	</td>
+	<td class="pos-qty-col">
 
 		@php
 			$max_quantity = $product->qty_available;

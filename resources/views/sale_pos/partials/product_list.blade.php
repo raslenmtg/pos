@@ -24,17 +24,16 @@
 			@endif
 			</small>
 
-			<small class="text-muted">
+			<small class="text-muted sku-tag">
 				({{$product->sub_sku}})
 			</small>
-			<!-- <br>
-			<small class="text-muted" style="font-size: 60%;">
+			<small class="text-muted stock-tag">
 				@if($product->enable_stock)
 				{{ @num_format($product->qty_available) }} {{$product->unit}} @lang('lang_v1.in_stock')
 				@else
 					--
 				@endif
-			</small> -->
+			</small>
 		</div>
 			
 		</div>

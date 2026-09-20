@@ -24,7 +24,7 @@
 			@endif
 			</small>
 
-			<small class="text-muted">
+			<small class="text-muted sku-tag">
 				({{$variation->sub_sku}})
 			</small>
 		</div>

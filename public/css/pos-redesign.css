@@ -207,12 +207,12 @@
   padding: 1rem .75rem;
 }
 
-/* First column carries the product name, thumbnail, stock line and the
-   quantity stepper all inside one <td> (see product_row.blade.php) — we
-   don't touch that structure, but floating a bigger, rounder thumbnail
-   lets the name/stock text wrap naturally to its left, and bumping the
-   cell's own type scale styles the raw product-name text node for free
-   (it inherits from the <td>, no wrapping element needed). */
+/* Column 1 — product identity (name, thumbnail, stock line). Column 2
+   — the quantity stepper, now genuinely its own cell (product_row.blade.php
+   was updated to close the product <td> after the stock line and open a
+   second .pos-qty-col <td>), matching what the table header already
+   expected: pos_form.blade.php's <thead> has separate "Product" / "Qty"
+   columns, the row markup just never gave qty its own cell before. */
 .pos-app #pos_table > tbody > tr > td:first-child{
   font-size: 1rem;
   font-weight: 700;
@@ -220,10 +220,10 @@
 }
 .pos-app #pos_table .pos_product_div img,
 .pos-app #pos_table td img{
-  float: right !important;
-  width: 60px !important;
-  height: 60px !important;
-  margin: 0 0 .5rem .85rem !important;
+  float: left !important;
+  width: 52px !important;
+  height: 52px !important;
+  margin: 0 .75rem .35rem 0 !important;
   border-radius: var(--posr-radius-sm) !important;
   object-fit: cover !important;
   box-shadow: 0 2px 6px rgba(16,24,32,.12) !important;
@@ -240,7 +240,12 @@
   margin-top: .3rem;
 }
 
-/* quantity stepper — bigger, pill-shaped, brand-coloured on press */
+.pos-app td.pos-qty-col{
+  text-align: center;
+  min-width: 132px;
+}
+
+/* quantity stepper — bigger, pill-shaped, sits centred in its own column */
 .pos-app .input-group.input-number{
   display: inline-flex;
   align-items: center;
@@ -248,7 +253,6 @@
   background: var(--posr-surface-alt);
   border-radius: 999px;
   padding: .25rem;
-  margin-top: .5rem;
 }
 .pos-app .input-number .quantity-down,
 .pos-app .input-number .quantity-up{
@@ -272,6 +276,11 @@
   background: transparent !important;
   box-shadow: none !important;
   max-width: 48px;
+}
+.pos-app td.pos-qty-col select.sub_unit{
+  margin-top: .5rem;
+  border-radius: var(--posr-radius-sm);
+  font-size: .8rem;
 }
 
 .pos-app .pos_line_total,
@@ -445,13 +454,23 @@
   color: var(--posr-ink);
   display: block;
   line-height: 1.3;
-  margin-bottom: .15rem;
+  margin-bottom: .3rem;
 }
-.pos-app .product_box .text_div small.text-muted{
+.pos-app .product_box .text_div small.sku-tag{
   font-family: var(--posr-font-mono);
   font-size: .68rem;
   color: var(--posr-ink-muted);
   background: var(--posr-surface-alt);
+  border-radius: 999px;
+  padding: .05rem .5rem;
+  display: inline-block;
+  margin-right: .3rem;
+}
+.pos-app .product_box .text_div small.stock-tag{
+  font-size: .68rem;
+  font-weight: 600;
+  color: var(--posr-brand-strong);
+  background: var(--posr-brand-soft);
   border-radius: 999px;
   padding: .05rem .5rem;
   display: inline-block;
