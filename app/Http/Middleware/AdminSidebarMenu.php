@@ -802,10 +802,10 @@ class AdminSidebarMenu
          */
 
 
-            // Boutique en ligne (Ecommerce)
+            // Vente en ligne (Ecommerce)
             if (auth()->user()->can('ecommerce'))
             $menu->dropdown(
-                'Boutique en ligne',
+                'Vente en ligne',
                 function ($sub) {
                     $sub->url(
                         route('ecom.orders.index'),

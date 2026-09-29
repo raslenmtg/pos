@@ -325,7 +325,7 @@ return [
     'day' => 'Journée',
     'days' => 'Journées',
     'deactivate' => 'Désactiver',
-    'deactivate_location' => 'Désactiver la position',
+    'deactivate_location' => 'Désactiver le site',
     'deactivate_selected' => 'Désactiver sélectionné',
     'deactivated_success' => 'Désactivé avec succès',
     'deactive_product_tooltip' => 'Les produits désactivés ne seront pas disponibles à l\'achat ou à la vente',

@@ -8,6 +8,7 @@ use App\Variation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Modules\Superadmin\Entities\Subscription;
 
 class InvoiceScanController extends Controller
 {
@@ -21,6 +22,9 @@ class InvoiceScanController extends Controller
      */
     public function upload(Request $request)
     {
+        $businessId = $request->session()->get('user.business_id');
+        if(empty(Subscription::active_subscription($businessId)))
+            return response()->json(['success' => false, 'message' => "IA n'est pas disponible en période d'esssai"], 400);
         if (! auth()->user()->can('purchase.create')) {
             abort(403, 'Unauthorized action.');
         }
@@ -30,7 +34,7 @@ class InvoiceScanController extends Controller
             'supplier_id'  => 'nullable|integer',
         ]);
 
-        $businessId = $request->session()->get('user.business_id');
+
         $supplierId = $request->input('supplier_id') ?: null;
 
         // Store the file temporarily

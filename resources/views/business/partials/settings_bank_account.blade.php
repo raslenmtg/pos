@@ -4,7 +4,7 @@
         <div class="col-md-12">
             <h4 class="tw-font-bold" style="margin-bottom:12px;">
                 <i class="fas fa-university"></i>
-                Comptes bancaires (Lettre de change)
+                Comptes bancaires pour impression du Lettre de change
             </h4>
         </div>
 

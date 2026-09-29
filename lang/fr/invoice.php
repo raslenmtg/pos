@@ -22,7 +22,7 @@
      'all_your_invoice_layouts' => 'Toutes vos modèles de facture',
      'add_invoice_layout' => 'Ajouter un nouveau modèle de facture',
      'layout_name' => 'Nom de modèle',
-     'invoice_scheme' => 'Schéma de facturation',
+     'invoice_scheme' => 'Numérotation de facturation',
      'header_text' => 'En-tête',
      'invoice_no_prefix' => 'Facture n° préfixe',
      'invoice_heading' => 'En-tête de facture',

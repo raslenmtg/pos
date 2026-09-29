@@ -1643,7 +1643,7 @@
         <hr>
         <div class="row">
             <div class="col-md-3">
-                <h4>Boutique en ligne</h4>
+                <h4>Vente en ligne</h4>
             </div>
             <div class="col-md-9">
                 <div class="col-md-12">

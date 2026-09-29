@@ -39,8 +39,8 @@
                 </div>
                 <div class="col-sm-6">
                     <div class="form-group">
-                        {!! Form::label('zip_code', __( 'business.zip_code' ) . ':*') !!}
-                        {!! Form::text('zip_code', $location->zip_code, ['class' => 'form-control', 'placeholder' => __( 'business.zip_code'), 'required' ]); !!}
+                        {!! Form::label('zip_code', __( 'business.zip_code' ) ) !!}
+                        {!! Form::text('zip_code', $location->zip_code, ['class' => 'form-control', 'placeholder' => __( 'business.zip_code') ]); !!}
                     </div>
                 </div>
                 <div class="clearfix"></div>
@@ -76,12 +76,12 @@
                         {!! Form::email('email', $location->email, ['class' => 'form-control', 'placeholder' => __( 'business.email')]); !!}
                     </div>
                 </div>
-                <div class="col-sm-6">
+               {{-- <div class="col-sm-6">
                     <div class="form-group">
                         {!! Form::label('website', __( 'lang_v1.website' ) . ':') !!}
                         {!! Form::text('website', $location->website, ['class' => 'form-control', 'placeholder' => __( 'lang_v1.website')]); !!}
                     </div>
-                </div>
+                </div>--}}
                 <div class="clearfix"></div>
                 <div class="col-sm-6">
                     <div class="form-group">

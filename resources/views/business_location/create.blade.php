@@ -38,23 +38,23 @@
                 </div>
                 <div class="col-sm-6">
                     <div class="form-group">
-                        {!! Form::label('zip_code', __( 'business.zip_code' ) . ':*') !!}
-                        {!! Form::text('zip_code', null, ['class' => 'form-control', 'placeholder' => __( 'business.zip_code'), 'required' ]); !!}
+                        {!! Form::label('zip_code', __( 'business.zip_code' ) ) !!}
+                        {!! Form::text('zip_code', null, ['class' => 'form-control', 'placeholder' => __( 'business.zip_code') ]); !!}
                     </div>
                 </div>
                 <div class="clearfix"></div>
                 <div class="col-sm-6">
                     <div class="form-group">
-                        {!! Form::label('state', __( 'business.state' ) . ':*') !!}
-                        {!! Form::text('state', null, ['class' => 'form-control', 'placeholder' => __( 'business.state'), 'required' ]); !!}
+                        {!! Form::label('state', __( 'business.state' ) ) !!}
+                        {!! Form::text('state', null, ['class' => 'form-control', 'placeholder' => __( 'business.state') ]); !!}
                     </div>
                 </div>
-                <div class="col-sm-6">
+               {{-- <div class="col-sm-6">
                     <div class="form-group">
                         {!! Form::label('country', __( 'business.country' ) . ':*') !!}
-                        {!! Form::text('country', null, ['class' => 'form-control', 'placeholder' => __( 'business.country'), 'required' ]); !!}
+                        {!! Form::text('country', null, ['class' => 'form-control', 'placeholder' => __( 'business.country') ]); !!}
                     </div>
-                </div>
+                </div>--}}
                 <div class="clearfix"></div>
                 <div class="col-sm-6">
                     <div class="form-group">
@@ -75,12 +75,12 @@
                         {!! Form::email('email', null, ['class' => 'form-control', 'placeholder' => __( 'business.email')]); !!}
                     </div>
                 </div>
-                <div class="col-sm-6">
+              {{--  <div class="col-sm-6">
                     <div class="form-group">
                         {!! Form::label('website', __( 'lang_v1.website' ) . ':') !!}
                         {!! Form::text('website', null, ['class' => 'form-control', 'placeholder' => __( 'lang_v1.website')]); !!}
                     </div>
-                </div>
+                </div>--}}
                 <div class="clearfix"></div>
                 <div class="col-sm-6">
                     <div class="form-group">

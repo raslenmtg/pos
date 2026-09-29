@@ -11,7 +11,7 @@
      'tax_no' => "Numéro d'identification fiscale",
      'pay_term' => 'Conditions de paiement',
      'pay_term_period' => 'Payer la période',
-     'mobile' => 'Mobile',
+     'mobile' => 'téléphone',
      'landline' => 'Ligne fixe',
      'alternate_contact_number' => 'Numéro de contact alternatif',
      'edit_contact' => 'Modifier le contact',
