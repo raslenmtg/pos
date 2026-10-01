@@ -34,6 +34,8 @@
 	</table>
 </div>
 <div class="col-md-12 col-sm-12 @if(!empty($for_pdf)) width-100 @endif">
+	<p class="text-center" style="text-align: center;"><strong>@lang('lang_v1.ledger_due_table_heading', ['start_date' => $ledger_details['start_date'], 'end_date' => $ledger_details['end_date']])</strong></p>
+
 	@php
 		$amount_due = 0;
 		$current_due = 0;
@@ -47,7 +49,7 @@
 	@endif
 	<table class="table table-striped @if(!empty($for_pdf)) table-pdf td-border @endif" id="ledger_table">
 		<thead>
-			<tr class="row-border">
+			<tr class="row-border blue-heading">
 				<th>@lang('lang_v1.date')</th>
 				<th>@lang('lang_v1.transaction')</th>
 				<th>@lang('sale.amount')</th>

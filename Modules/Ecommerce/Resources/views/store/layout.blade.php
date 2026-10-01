@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', $business->name) — Boutique en ligne</title>
+    <title>@yield('title', $business->name)</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@3.4.1/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
     <style>
@@ -99,7 +99,6 @@
                     <img src="{{ asset('uploads/business_logos/'.$business->logo) }}" alt="{{ $business->name }}" height="40" class="mb-2">
                 @endif
                 <h5 class="mb-3">{{ $business->name }}</h5>
-                <p class="mb-2">Boutique en ligne officielle</p>
             </div>
             <div class="col-sm-4 col-xs-6">
                 <h6 class="text-uppercase mb-2" style="color: #fff; font-size: 12px; letter-spacing: 1px;">Adresse</h6>

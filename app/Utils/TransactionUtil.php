@@ -5107,9 +5107,9 @@ class TransactionUtil extends Util
 
             if ($bal < 0) {
                 $balance .= ' '.__('lang_v1.dr');
-            } elseif ($bal > 0) {
+            } /*elseif ($bal > 0) {
                 $balance .= ' '.__('lang_v1.cr');
-            }
+            }*/
 
             $ledger[$key]['balance'] = $balance;
         }
