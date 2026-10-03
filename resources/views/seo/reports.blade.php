@@ -808,7 +808,9 @@
                         <div class="menu-item">Rapport d'achat de produits</div>
                         <div class="menu-item">Rapport de vente de produit</div>
                         <div class="menu-item">Rapport de paiement des achats</div>
-                        <div class="menu-item">Rapport des encaissements</div>
+                        <div class="menu-item">Rapport des réglements</div>
+                        <div class="menu-item">Rapport des acomptes clients</div>
+                        <div class="menu-item">Rapport des remises</div>
                         <div class="menu-item">Rapport de dépenses</div>
                         <div class="menu-item">Rapport de caisse</div>
                         <div class="menu-item">Rapport du représentant</div>
@@ -864,8 +866,8 @@
         <div class="rep-card">
             <div class="rep-icon ri-green">💵</div>
             <div>
-                <h4>Rapport des encaissements</h4>
-                <p>Toutes les entrées d'argent par mode de paiement et par période.</p>
+                <h4>Rapport des réglements</h4>
+                <p>Toutes les réglements des ventes par mode de paiement et par période.</p>
             </div>
         </div>
         <div class="rep-card">
@@ -1513,13 +1515,13 @@
     <section class="section">
         <div class="feature-row">
             <div class="feature-content">
-                <div class="section-tag green">Encaissements & paiements</div>
+                <div class="section-tag green">réglements & paiements</div>
                 <h3>Tous les flux de trésorerie,<br>par mode et par période</h3>
                 <p>
-                    Le <strong>Rapport des encaissements</strong> ventile vos entrées d'argent par mode de paiement (espèces, chèque, virement, carte, traite ...). Le <strong>Rapport de paiement des achats</strong> fait pareil pour les sorties — un véritable journal de trésorerie en temps réel.
+                    Le <strong>Rapport des réglements</strong> ventile vos entrées d'argent par mode de réglement (espèces, chèque, virement, carte, traite ...). Le <strong>Rapport de paiement des achats</strong> fait pareil pour les sorties — un véritable journal de trésorerie en temps réel.
                 </p>
                 <ul class="feature-list">
-                    <li class="green">Encaissements par mode : espèces, chèque, virement, carte, traite ...</li>
+                    <li class="green">Réglements par mode : espèces, chèque, virement, carte, traite ...</li>
                     <li class="green">Détail par jour, par caisse, par utilisateur</li>
                     <li class="green">Paiements aux fournisseurs avec dates d'émission et d'échéance</li>
                     <li class="green">Suivi des chèques et traites en circulation</li>

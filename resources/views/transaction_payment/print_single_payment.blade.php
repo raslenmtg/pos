@@ -245,10 +245,12 @@
 
         <div class="doc-right">
             <div class="doc-title">
-                @if(in_array($transaction->type, ['sell','sell_return']))
-                    Règlement
-                @elseif(in_array($transaction->type, ['purchase','expense','purchase_return','payroll','hms_booking']))
-                    Avis de règlement
+                @if(!empty($transaction))
+                    @if(in_array($transaction->type, ['sell','sell_return']))
+                        Règlement
+                    @elseif(in_array($transaction->type, ['purchase','expense','purchase_return','payroll','hms_booking']))
+                        Avis de règlement
+                        @endif
                     @endif
                 </div>
             <div class="doc-meta">

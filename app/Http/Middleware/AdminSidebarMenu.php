@@ -549,7 +549,7 @@ class AdminSidebarMenu
                 )->order(45);
             }
             //Accounts dropdown
-            if (auth()->user()->can('account.access') && in_array('account', $enabled_modules)) {
+          /*  if (auth()->user()->can('account.access') && in_array('account', $enabled_modules)) {
                 $menu->dropdown(
                     __('lang_v1.payment_accounts'),
                     function ($sub) {
@@ -588,7 +588,7 @@ class AdminSidebarMenu
                     <path d="M11 15l2 0"></path>
                   </svg>']
                 )->order(50);
-            }
+            }*/
 
             //Reports dropdown
             if (auth()->user()->can('purchase_n_sell_report.view') || auth()->user()->can('contacts_report.view')
@@ -605,7 +605,7 @@ class AdminSidebarMenu
                                 ['icon' => '', 'active' => request()->segment(2) == 'profit-loss']
                             );
                         }
-                        if (config('constants.show_report_606') == true) {
+                    /*    if (config('constants.show_report_606') == true) {
                             $sub->url(
                                 action([\App\Http\Controllers\ReportController::class, 'purchaseReport']),
                                 'Report 606 (' . __('lang_v1.purchase') . ')',
@@ -618,7 +618,7 @@ class AdminSidebarMenu
                                 'Report 607 (' . __('business.sale') . ')',
                                 ['icon' => '', 'active' => request()->segment(2) == 'sale-report']
                             );
-                        }
+                        }*/
                         if ((in_array('purchases', $enabled_modules) || in_array('add_sale', $enabled_modules) || in_array('pos_sale', $enabled_modules)) && auth()->user()->can('purchase_n_sell_report.view')) {
                             $sub->url(
                                 action([\App\Http\Controllers\ReportController::class, 'getPurchaseSell']),
@@ -713,6 +713,12 @@ class AdminSidebarMenu
                                 action([\App\Http\Controllers\ReportController::class, 'sellPaymentReport']),
                                 __('lang_v1.sell_payment_report'),
                                 ['icon' => '', 'active' => request()->segment(2) == 'sell-payment-report']
+                            );
+
+                            $sub->url(
+                                route('reports.advance_payment'),
+                                 __('lang_v1.advance_payment_report'),
+                                ['icon' => '', 'active' => request()->segment(2) == 'advance-payment-report']
                             );
                         }
                         if (in_array('expenses', $enabled_modules) && auth()->user()->can('expense_report.view')) {
