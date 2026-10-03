@@ -720,6 +720,11 @@ class AdminSidebarMenu
                                  __('lang_v1.advance_payment_report'),
                                 ['icon' => '', 'active' => request()->segment(2) == 'advance-payment-report']
                             );
+                            $sub->url(
+                                route('reports.discount_report'),
+                                'Rapport des remises',
+                                ['icon' => '', 'active' => request()->segment(2) == 'discount-report']
+                            );
                         }
                         if (in_array('expenses', $enabled_modules) && auth()->user()->can('expense_report.view')) {
                             $sub->url(

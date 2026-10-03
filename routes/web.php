@@ -407,6 +407,9 @@ Route::middleware([ 'auth', 'SetSessionData', 'language', 'AdminSidebarMenu', 'C
     Route::get('/reports/advance-payment-report', [ReportController::class, 'advancePaymentReport'])
         ->name('reports.advance_payment');
 
+    Route::get('/reports/discount-report', [ReportController::class, 'discountReport'])
+        ->name('reports.discount_report');
+
     Route::get('business-location/activate-deactivate/{location_id}', [BusinessLocationController::class, 'activateDeactivateLocation']);
 
     //Business Location Settings...

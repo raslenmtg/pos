@@ -2699,6 +2699,161 @@ class ReportController extends Controller
             ->with(compact('customers', 'payment_types', 'customer_groups'));
     }
 
+    public function discountReport(Request $request)
+    {
+        if (! auth()->user()->can('purchase_n_sell_report.view')) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $business_id = (int) $request->session()->get('user.business_id');
+
+        if ($request->ajax()) {
+            $start_date = $request->get('start_date');
+            $end_date = $request->get('end_date');
+            $has_dates = ! empty($start_date) && ! empty($end_date);
+
+            $product_ids = array_values(array_filter(array_map('intval', (array) $request->get('product_ids', []))));
+
+            // 1. Per-line discounts, aggregated per transaction and limited to the report's transactions
+            $lines = DB::table('transaction_sell_lines as tsl')
+                ->join('transactions as tt', 'tt.id', '=', 'tsl.transaction_id')
+                ->where('tt.business_id', $business_id)
+                ->where('tt.type', 'sell')
+                ->where('tt.status', 'final')
+                ->when($has_dates, function ($q) use ($start_date, $end_date) {
+                    $q->where('tt.transaction_date', '>=', $start_date.' 00:00:00')
+                        ->where('tt.transaction_date', '<=', $end_date.' 23:59:59');
+                })
+                ->groupBy('tsl.transaction_id')
+                ->select(
+                    'tsl.transaction_id',
+                    DB::raw('SUM((tsl.unit_price_before_discount - tsl.unit_price) * tsl.quantity) as line_discount')
+                );
+
+            $lineExpr = 'COALESCE(ld.line_discount, 0)';
+            $globalExpr = "(CASE
+                WHEN t.discount_type = 'percentage' THEN COALESCE(t.discount_amount, 0) * t.total_before_tax / 100
+                WHEN t.discount_type = 'fixed' THEN COALESCE(t.discount_amount, 0)
+                ELSE 0 END)";
+
+            // 2. Discount on the selected products only (computed only when a product is selected)
+            $productIdsSql = ! empty($product_ids) ? implode(',', $product_ids) : '0';
+            $productExpr = "(SELECT COALESCE(SUM((tsl2.unit_price_before_discount - tsl2.unit_price) * tsl2.quantity), 0)
+                         FROM transaction_sell_lines tsl2
+                         WHERE tsl2.transaction_id = t.id
+                           AND tsl2.product_id IN ($productIdsSql))";
+            $productSelect = ! empty($product_ids)
+                ? "$productExpr as product_discount"
+                : '0 as product_discount';
+
+            $query = Transaction::from('transactions as t')
+                ->leftJoin('contacts as c', 't.contact_id', '=', 'c.id')
+                ->leftJoin('business_locations as bl', 't.location_id', '=', 'bl.id')
+                ->leftJoinSub($lines, 'ld', 'ld.transaction_id', '=', 't.id')
+                ->where('t.business_id', $business_id)
+                ->where('t.type', 'sell')
+                ->where('t.status', 'final')
+                ->select(
+                    't.id as DT_RowId',
+                    't.id as transaction_id',
+                    't.transaction_date',
+                    't.invoice_no',
+                    'c.name as customer_name',
+                    'c.supplier_business_name',
+                    'bl.name as location_name',
+                    't.final_total',
+                    DB::raw("($lineExpr) as line_discount"),
+                    DB::raw($productSelect),
+                    DB::raw("($globalExpr) as global_discount"),
+                    DB::raw("($lineExpr + $globalExpr) as total_discount"),
+                    DB::raw("(t.total_before_tax + $lineExpr) as gross_total")
+                );
+
+            // 3. Filters
+            $permitted_locations = auth()->user()->permitted_locations();
+            if ($permitted_locations != 'all') {
+                $query->whereIn('t.location_id', $permitted_locations);
+            }
+
+            if (! empty($request->get('location_id'))) {
+                $query->where('t.location_id', $request->get('location_id'));
+            }
+
+            if (! empty($request->get('customer_id'))) {
+                $query->where('t.contact_id', $request->get('customer_id'));
+            }
+
+            if ($has_dates) {
+                $query->where('t.transaction_date', '>=', $start_date.' 00:00:00')
+                    ->where('t.transaction_date', '<=', $end_date.' 23:59:59');
+            }
+
+            // the sale must contain at least one of the selected products
+            if (! empty($product_ids)) {
+                $query->whereExists(function ($q) use ($product_ids) {
+                    $q->select(DB::raw(1))
+                        ->from('transaction_sell_lines as tsl_f')
+                        ->whereColumn('tsl_f.transaction_id', 't.id')
+                        ->whereIn('tsl_f.product_id', $product_ids);
+                });
+            }
+
+            // discount type: all | line | global
+            $discount_kind = $request->get('discount_kind');
+            if ($discount_kind == 'line') {
+                $query->whereRaw((! empty($product_ids) ? $productExpr : $lineExpr).' > 0');
+            } elseif ($discount_kind == 'global') {
+                $query->whereRaw("$globalExpr > 0");
+            } else {
+                $query->whereRaw("($lineExpr + $globalExpr) > 0");
+            }
+
+            $fmt = function ($value, $class) {
+                return '<span class="'.$class.'" data-orig-value="'.(float) $value.'">'
+                    .$this->transactionUtil->num_f($value, true).'</span>';
+            };
+
+            return Datatables::of($query)
+                ->addColumn('customer', function ($row) {
+                    return ! empty($row->supplier_business_name)
+                        ? e($row->supplier_business_name).'<br>'.e($row->customer_name)
+                        : e($row->customer_name);
+                })
+                ->filterColumn('customer', function ($q, $keyword) {
+                    $q->where(function ($qq) use ($keyword) {
+                        $qq->where('c.name', 'like', "%{$keyword}%")
+                            ->orWhere('c.supplier_business_name', 'like', "%{$keyword}%");
+                    });
+                })
+                ->orderColumn('customer', 'c.name $1')
+                ->editColumn('transaction_date', '{{@format_datetime($transaction_date)}}')
+                ->editColumn('invoice_no', function ($row) {
+                    return '<a data-href="'.action([\App\Http\Controllers\SellController::class, 'show'], [$row->transaction_id])
+                        .'" href="#" data-container=".view_modal" class="btn-modal">'.e($row->invoice_no).'</a>';
+                })
+                ->editColumn('gross_total', function ($row) use ($fmt) { return $fmt($row->gross_total, 'gross-total'); })
+                ->editColumn('line_discount', function ($row) use ($fmt) { return $fmt($row->line_discount, 'line-discount'); })
+                ->editColumn('product_discount', function ($row) use ($fmt) { return $fmt($row->product_discount, 'product-discount'); })
+                ->editColumn('global_discount', function ($row) use ($fmt) { return $fmt($row->global_discount, 'global-discount'); })
+                ->editColumn('total_discount', function ($row) use ($fmt) { return '<strong>'.$fmt($row->total_discount, 'total-discount').'</strong>'; })
+                ->editColumn('final_total', function ($row) use ($fmt) { return $fmt($row->final_total, 'final-total'); })
+                ->addColumn('action', '<button type="button" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-primary btn-modal" data-href="{{ action([\App\Http\Controllers\SellController::class, \'show\'], [$transaction_id]) }}" data-container=".view_modal">@lang("messages.view")</button>')
+                ->rawColumns(['invoice_no', 'customer', 'gross_total', 'line_discount', 'product_discount', 'global_discount', 'total_discount', 'final_total', 'action'])
+                ->make(true);
+        }
+
+        $business_locations = BusinessLocation::forDropdown($business_id);
+        $customers = Contact::customersDropdown($business_id, false);
+
+        $products = DB::table('products')
+            ->where('business_id', $business_id)
+            ->orderBy('name')
+            ->pluck('name', 'id');
+
+        return view('report.discount_report')
+            ->with(compact('business_locations', 'customers', 'products'));
+    }
+
     /**
      * Shows tables report
      *
