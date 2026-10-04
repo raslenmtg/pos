@@ -93,7 +93,8 @@ class InvoiceLayoutController extends Controller
             $input['sales_person_label']='Vendeur:';
             $input['change_return_label']='Rendu';
             $input['commission_agent_label']='Comissionaire:';
-           
+            $input['prev_bal_label']='Solde dû:';
+
             $business_id = $request->session()->get('user.business_id');
             $input['business_id'] = $business_id;
 

@@ -1,7 +1,7 @@
 <?php
 
  return [
-     'invoice_settings' => 'Paramètres de facture',
+     'invoice_settings' => 'Paramètres de facturation',
      'manage_your_invoices' => 'Gérer les paramètres de votre facture',
      'all_your_invoice_schemes' => 'Tous vos numérotation de facturation',
      'added_success' => 'Paramètre de facture ajouté avec succès',
@@ -18,6 +18,8 @@
      'invoice_count' => 'Nombre de factures',
      'invoice_schemes' => 'Numérotation de facturation',
      'invoice_layouts' => 'Modèle de facture',
+     'BL_layout' => 'Modèle de la Bon de livraison',
+     'BR_layout' => 'Modèle de la bordereau',
      'invoice_layout' => 'Modèle de la facture',
      'all_your_invoice_layouts' => 'Toutes vos modèles de facture',
      'add_invoice_layout' => 'Ajouter un nouveau modèle de facture',
@@ -43,6 +45,7 @@
      'show_alternate_number' => 'Autre numéro',
      'show_email' => 'Email',
      'show_tax_1' => 'Afficher matricule fiscale',
+     'show_bal' => 'Afficher total impayées',
      'show_tax_2' => 'Détails Taxe 2',
      'fields_to_shown_for_communication' => 'Champs pour les détails de la communication',
      'fields_to_shown_for_tax' => 'Champs pour les détails fiscaux',

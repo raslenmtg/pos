@@ -552,6 +552,15 @@
               </div>
           </div>
         </div>
+
+        <div class="col-sm-3">
+          <div class="form-group">
+            <div class="checkbox">
+              <label>
+                {!! Form::checkbox('show_previous_bal', 1, false, ['class' => 'input-icheck']); !!} @lang('invoice.show_bal')</label>
+              </div>
+          </div>
+        </div>
    
         <div class="col-sm-3 hide" id="hide_price_div">
           <div class="form-group">
