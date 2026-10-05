@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
 
-    <title>@if(!empty($receipt_details->invoice_heading)){{$receipt_details->invoice_heading}}@else Facture @endif</title>
+    <title> Facture n°_{{$receipt_details->invoice_no}}</title>
     <style>
         body {
             font-family: 'Helvetica', 'Arial', sans-serif;
@@ -246,14 +246,9 @@
                     <h2>{!! $receipt_details->invoice_heading !!}</h2>
                 @endif
                 <p><span class="font-weight-bold">
-                    @if(!empty($receipt_details->invoice_no_prefix))
-                        {!! $receipt_details->invoice_no_prefix !!}
-                    @endif
+                  n°:
                 </span> {{$receipt_details->invoice_no}}</p>
-
-                @if(!empty($receipt_details->date_label))
-                    <p><span class="font-weight-bold">{{$receipt_details->date_label}}</span> {{$receipt_details->invoice_date}}</p>
-                @endif
+                    <p><span class="font-weight-bold">Date: </span> {{$receipt_details->invoice_date}}</p>
             </div>
         </header>
 

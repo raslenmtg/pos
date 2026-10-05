@@ -1710,20 +1710,27 @@ $(document).ready(function() {
                 if (result.success == 1 && result.receipt.html_content != '') {
                     $('#receipt_section').html(result.receipt.html_content);
                     __currency_convert_recursively($('#receipt_section'));
+                    var htmlContent = result.receipt.html_content;
 
-                    var title = document.title;
-                    if (typeof result.receipt.print_title != 'undefined') {
-                        document.title = result.receipt.print_title;
-                    }
-                    if (typeof result.print_title != 'undefined') {
-                        document.title = result.print_title;
-                    }
+                    /*
+                     * Extract <title>...</title> from the Blade HTML.
+                     */
 
+                    var originalTitle = document.title;
+
+                    /*   var title = document.title;
+                       if (typeof result.receipt.print_title != 'undefined') {
+                           document.title = result.receipt.print_title;
+                       }
+                       if (typeof result.print_title != 'undefined') {
+                           document.title = result.print_title;
+                       }*/
+                    document.title = (htmlContent.match(/(?:<|_)title(?:>|_)(.*?)(?:<\/|_\/?)title(?:>|_)/i) || [, 'Bon de livraison'])[1].trim().replace(/_+$/, '');
                     __print_receipt('receipt_section');
 
                     setTimeout(function() {
-                        document.title = title;
-                    }, 1200);
+                        document.title = originalTitle;
+                    }, 4000);
                 } else {
                     toastr.error(result.msg);
                 }

@@ -24,6 +24,8 @@
                 <ul class="nav nav-tabs">
                     <li class="active"><a href="#tab_1" data-toggle="tab" aria-expanded="true">@lang('invoice.invoice_schemes')</a></li>
                     <li class=""><a href="#tab_2" data-toggle="tab" aria-expanded="false">@lang('invoice.invoice_layouts')</a></li>
+                    <li class=""><a href="#tab_3" data-toggle="tab" aria-expanded="false">@lang('invoice.BL_layout')</a></li>
+                    <li class=""><a href="#tab_4" data-toggle="tab" aria-expanded="false">@lang('invoice.BR_layout')</a></li>
                 </ul>
                 <div class="tab-content">
                     <div class="tab-pane active" id="tab_1">
@@ -106,6 +108,13 @@
                         <br>
                     </div>
                     <!-- /.tab-pane -->
+                    <div class="tab-pane" id="tab_3">
+                        @include('delivery_layout.form', ['layout' => $bl_layout])
+                    </div>
+                    <!-- /.tab-pane -->
+                    <div class="tab-pane" id="tab_4">
+                        @include('delivery_layout.form', ['layout' => $br_layout])
+                    </div>
                 </div>
                 <!-- /.tab-content -->
             </div>
@@ -113,7 +122,6 @@
             <!-- nav-tabs-custom -->
         </div>
     </div>
-
     <div class="modal fade invoice_modal" tabindex="-1" role="dialog" aria-labelledby="gridSystemModalLabel">
     </div>
     <div class="modal fade invoice_edit_modal" tabindex="-1" role="dialog" aria-labelledby="gridSystemModalLabel">
@@ -122,4 +130,8 @@
 </section>
 <!-- /.content -->
 
+@endsection
+
+@section('javascript')
+    @include('delivery_layout.script')
 @endsection

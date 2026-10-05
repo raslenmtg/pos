@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\DeliveryLayout;
 use App\InvoiceLayout;
 use App\InvoiceScheme;
 use Datatables;
@@ -72,9 +73,11 @@ class InvoiceSchemeController extends Controller
         $invoice_layouts = InvoiceLayout::where('business_id', $business_id)
                                         ->with(['locations'])
                                         ->get();
+        $bl_layout = DeliveryLayout::resolve((int) $business_id, DeliveryLayout::TYPE_DELIVERY); // BL
+        $br_layout = DeliveryLayout::resolve((int) $business_id, DeliveryLayout::TYPE_RECEIPT);  // BR
 
         return view('invoice_scheme.index')
-                    ->with(compact('invoice_layouts'));
+                    ->with(compact('invoice_layouts','bl_layout','br_layout'));
     }
 
     /**

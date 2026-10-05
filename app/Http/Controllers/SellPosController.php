@@ -63,7 +63,7 @@ use Razorpay\Api\Api;
 use Stripe\Charge;
 use Stripe\Stripe;
 use Yajra\DataTables\Facades\DataTables;
-//use App\Events\SellCreatedOrModified;
+use App\DeliveryLayout;
 
 class SellPosController extends Controller
 {
@@ -726,7 +726,17 @@ class SellPosController extends Controller
 
         $invoice_layout_id = !empty($invoice_layout_id) ? $invoice_layout_id : $location_details->invoice_layout_id;
         $invoice_layout = $this->businessUtil->invoiceLayout($business_id, $invoice_layout_id);
+        $doc_layout = null;
+        if ($is_delivery_note) {
+            $doc_layout = DeliveryLayout::resolve((int) $business_id, DeliveryLayout::TYPE_DELIVERY);   // BL
+        } elseif ($is_package_slip) {
+            $doc_layout = DeliveryLayout::resolve((int) $business_id, DeliveryLayout::TYPE_RECEIPT);    // BR
+        }
 
+        if ($doc_layout) {
+            // getReceiptDetails() reads the flags of the layout it receives, so give it the delivery settings
+            $invoice_layout = $doc_layout->toInvoiceLayout($invoice_layout, $business_details->date_format);
+        }
         //Check if printer setting is provided.
         $receipt_printer_type = is_null($printer_type) ? $location_details->receipt_printer_type : $printer_type;
 
@@ -738,7 +748,18 @@ class SellPosController extends Controller
             'decimal_separator' => $business_details->decimal_separator,
         ];
         $receipt_details->currency = $currency_details;
+        if ($doc_layout) {
+            $layout = $doc_layout;
+            $balance = $layout->show_previous_bal
+                ? $receipt_details->all_due
+                : null;
 
+            $view = $is_delivery_note ? 'sale_pos.receipts.delivery_note' : 'sale_pos.receipts.packing_slip';
+            $output['html_content'] = view($view, compact('receipt_details', 'layout', 'balance'))->render();
+
+            return $output;
+        }
+/*
         if ($is_package_slip) {
             $output['html_content'] = view('sale_pos.receipts.packing_slip', compact('receipt_details'))->render();
 
@@ -749,7 +770,7 @@ class SellPosController extends Controller
             $output['html_content'] = view('sale_pos.receipts.delivery_note', compact('receipt_details'))->render();
 
             return $output;
-        }
+        }*/
 
         $output['print_title'] = $receipt_details->invoice_no;
 

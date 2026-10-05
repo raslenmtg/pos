@@ -134,7 +134,7 @@ return [
     'assigned_to' => 'Peut voir que',
     'attach_pdf_in_email' => 'Joindre une facture PDF dans le courrier électronique',
     'attachments' => 'Pièces jointes',
-    'authorized_signatory' => 'Signataire autorisé',
+    'authorized_signatory' => 'signature et cachet',
     'auto_backup_instruction' => 'Pour activer la sauvegarde automatique et le nettoyage de la sauvegarde, vous devez configurer une tâche cron avec cette commande',
     'auto_send_wa_notif' => 'Envoi automatique de la notification Whatsapp',
     'automatic' => 'Automatique',

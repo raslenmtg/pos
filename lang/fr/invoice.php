@@ -56,6 +56,8 @@
      'invoice_heading_not_paid' => 'Suffixe de titre pour impayé',
      'invoice_heading_paid' => 'Suffixe de titre pour payé',
      'show_payments' => 'Afficher les informations de méthode paiement',
+     'show_total_due' => 'Afficher montant total reste à payer',
+     'show_total_payed' => 'Afficher montant total payé',
      'show_customer' => 'Afficher les informations client',
      'paid_label' => 'Étiquette Montant payé',
      'customer_label' => 'Étiquette client',
