@@ -47,7 +47,6 @@ return new class extends Migration
             $table->boolean('show_reward_point')->default(false);
             $table->text('footer_text')->nullable();
             $table->text('common_settings')->nullable();
-            $table->integer('business_id');
             $table->foreignId('business_id')
                 ->constrained('business')
                 ->onDelete('cascade');
