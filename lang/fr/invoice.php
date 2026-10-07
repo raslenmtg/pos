@@ -45,7 +45,7 @@
      'show_alternate_number' => 'Autre numéro',
      'show_email' => 'Email',
      'show_tax_1' => 'Afficher matricule fiscale',
-     'show_bal' => 'Afficher total impayées',
+     'show_bal' => 'Afficher le solde dû',
      'show_tax_2' => 'Détails Taxe 2',
      'fields_to_shown_for_communication' => 'Champs pour les détails de la communication',
      'fields_to_shown_for_tax' => 'Champs pour les détails fiscaux',

@@ -1,6 +1,7 @@
 @php
     $totals = ['taxable_value' => 0];
 @endphp
+<title> Facture n°_{{$receipt_details->invoice_no}}</title>
 <style>
     @media print {
         @page {
@@ -120,10 +121,10 @@
                                     <div>{{ $receipt_details->website }}</div>
                                 @endif
                                 @if(!empty($receipt_details->tax_info1))
-                                    <div>{{ $receipt_details->tax_label1 }} {{ $receipt_details->tax_info1 }}</div>
+                                    <div>{{ $receipt_details->tax_label1 }}: {{ $receipt_details->tax_info1 }}</div>
                                 @endif
                                 @if(!empty($receipt_details->tax_info2))
-                                    <div>{{ $receipt_details->tax_label2 }} {{ $receipt_details->tax_info2 }}</div>
+                                    <div>{{ $receipt_details->tax_label2 }}: {{ $receipt_details->tax_info2 }}</div>
                                 @endif
                                 @if(!empty($receipt_details->location_custom_fields))
                                     <div>{{ $receipt_details->location_custom_fields }}</div>
@@ -363,11 +364,12 @@
             @endif
                 <!-- Payment Details -->
                 @if(!empty($receipt_details->payments))
+                    <span style="font-size: 14px;font-weight:bold">Mode de règlement:</span>
                     <table style="width: fit-content; border-collapse: collapse; border: 1px solid #000;" class="payment-section no-break">
                         <thead>
                         <tr style="background-color: #f0f0f0 !important;">
                             <th style="border: 1px solid #000; padding: 5px;">Méthode paiement</th>
-                            <th style="border: 1px solid #000; padding: 5px;">Montant</th>
+                            <th style="border: 1px solid #000; padding: 5px;">Montant réglé</th>
                             <th style="border: 1px solid #000; padding: 5px;">Date</th>
                         </tr>
                         </thead>
@@ -380,6 +382,11 @@
                             </tr>
                         @endforeach
                         </tbody>
+                    </table>
+                @endif
+                @if(!empty($receipt_details->all_due))
+                    <table style="margin-top: 10px;border: none !important;   width: 100%;">
+                        <tr><td><strong>Solde dû</strong></td><td class="text-left" colspan="2"><strong>{{ $receipt_details->all_due }}</strong></td></tr>
                     </table>
                 @endif
         </td>

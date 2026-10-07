@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@if(!empty($receipt_details->invoice_heading)){{$receipt_details->invoice_heading}}@else Facture @endif</title>
+    <title> Facture n°_{{$receipt_details->invoice_no}}</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
     <style>
         /* --- Print Styles --- */
@@ -113,6 +113,22 @@
         .summary-section p, .summary-section table { color: var(--text-muted-color); font-size: 14px; }
         .payments-table td { padding: 5px 0; }
         .payments-table td:last-child { text-align: right; }
+
+            .payments-table {
+                border-collapse: collapse;
+                width: 100%; /* Optional */
+            }
+
+            /* Horizontal border under the header and each row */
+            .payments-table th,
+            .payments-table td {
+                border-bottom: 1px solid #ccc; /* Adjust color and width as needed */
+                padding: 8px; /* Optional: adds spacing inside cells */
+                text-align: left;
+            }
+
+            /* Optional: Remove the bottom line from the very last row */
+
 
         /* --- Footer --- */
         .invoice-footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border-color); text-align: center; font-size: 12px; color: var(--text-muted-color); }
@@ -276,11 +292,11 @@
             <div class="summary-left">
                 @if(!empty($receipt_details->payments))
                     <div class="summary-section">
-                        <h3>Mode de réglement</h3>
+                        <h3>Mode de réglement:</h3>
                         <table class="payments-table">
                             <tr>
                                 <th>Mode</th>
-                                <th>Montant à payer</th>
+                                <th>Montant réglé</th>
                                 <td>Date</td>
                             </tr>
                             @foreach($receipt_details->payments as $payment)
@@ -295,13 +311,18 @@
                 @endif
                 @if(!empty($receipt_details->additional_notes))
                     <div class="summary-section" style="margin-top: 20px;">
-                        <h3>Notes</h3>
+                        <h3>Notes:</h3>
                         <p>{!! nl2br($receipt_details->additional_notes) !!}</p>
                     </div>
                 @endif
+                    @if(!empty($receipt_details->all_due))
+                        <table style="margin-top: 10px;border: none !important;   width: 100%;">
+                            <tr><td><strong>Solde dû</strong></td><td class="text-left" colspan="2"><strong>{{ $receipt_details->all_due }}</strong></td></tr>
+                        </table>
+                    @endif
                       @if(!empty($receipt_details->total_in_words))
                     <p class="total-in-words">Arrêté la présente {!! $receipt_details->invoice_heading !!} à la somme de : {{$receipt_details->total_in_words}}.</p>
-                @endif
+                      @endif
             </div>
 
             <div class="summary-right">

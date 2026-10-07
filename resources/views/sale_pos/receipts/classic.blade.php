@@ -419,7 +419,13 @@
                         <td><strong>Total TTC</strong></td>
                         <td><strong>{{$receipt_details->total}}</strong></td>
                     </tr>
+
                 </table>
+                @if(!empty($receipt_details->all_due))
+                    <table style="margin-top: 10px;border: none !important;   width: 100%;">
+                    <tr><td><strong>Solde dû</strong></td><td ><strong>{{ $receipt_details->all_due }}</strong></td></tr>
+                    </table>
+                @endif
             </div>
         </section>
 

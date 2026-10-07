@@ -664,7 +664,7 @@ return [
     'ledger_attacment_help' => 'Le grand livre sera joint au format PDF avec cet e-mail',
     'ledger_discount' => 'Réduction du grand livre',
     'ledger_format' => 'Format de grand livre',
-    'ledger_table_heading' => 'Affichage de toutes les factures et de tous les paiements entre :start_date et :end_date',
+    'ledger_table_heading' => 'Affichage de toutes les ventes et de tous les paiements entre :start_date et :end_date',
     'ledger_due_table_heading' => 'Affichage de toutes les transactions impayé entre :start_date et :end_date',
     'letter_head' => 'Chef de lettre',
     'letter_head_help' => 'Téléchargez une image à papier contenant tous les détails de votre entreprise.

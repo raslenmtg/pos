@@ -134,7 +134,7 @@
             {!! $cb('show_total_payed', __('invoice.show_total_payed'), $layout->show_total_payed, 'price-dependent') !!}
             {!! $cb('show_total_due', __('invoice.show_total_due'), $layout->show_total_due, 'price-dependent') !!}
             <div class="clearfix"></div>
-            {!! $cb('show_previous_bal', 'Afficher le solde dû', $layout->show_previous_bal) !!}
+            {!! $cb('show_previous_bal', __('invoice.show_bal'), $layout->show_previous_bal) !!}
         </div>
     </div>
 </div>

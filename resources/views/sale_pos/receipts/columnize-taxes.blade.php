@@ -6,7 +6,7 @@
 <html lang="fr">
 <head>
 	<meta charset="UTF-8">
-	<title>{!! $receipt_details->invoice_heading ?? 'Facture' !!} - {{$receipt_details->invoice_no}}</title>
+	<title> Facture n°_{{$receipt_details->invoice_no}}</title>
 	<style>
 		/* --- ALL STYLES ARE NOW SCOPED TO .invoice-container-bon --- */
 		.invoice-container-bon {
@@ -256,7 +256,7 @@
 
 		<table class="doc-info-table">
 			<tr>
-				<td><strong>Date le :</strong> {{$receipt_details->invoice_date}}</td>
+				<td><strong>Date :</strong> {{$receipt_details->invoice_date}}</td>
 				<td class="doc-number" style="font-size: 14px">
 					<strong>{!! $receipt_details->invoice_heading !!} N° :</strong> {{$receipt_details->invoice_no}} <br>
 
@@ -463,17 +463,16 @@
 
         @if(!empty($receipt_details->total_in_words))
             Arrêté Le Présent {!! $receipt_details->invoice_heading !!} à la somme de : {{$receipt_details->total_in_words}}
-        @endif
+        @endif<br>
         @if(!empty($receipt_details->payments))
-            <table class="payments-table">
-
-
+			<p style="margin-top: 5px">Mode de règlement:</p>
+            <table class="payments-table" style="margin-top: 0px!important;">
                 <tr>
                     <th>
                         <strong>Méthode paiement</strong>
                     </th>
                     <th>
-                        <strong>Montant</strong>
+                        <strong>Montant réglé</strong>
                     </th>
                     <th>
                         <strong>Date</strong>
@@ -486,9 +485,11 @@
                         <td >{{$payment['date']}}</td>
                     </tr>
                 @endforeach
-
             </table>
         @endif
+		@if(!empty($receipt_details->all_due))
+			<p style="font-size: 12px;font-weight:bold;padding-top: 5px">Solde dû: {{ $receipt_details->all_due }}</p>
+		@endif
     </div>
 </body>
 </html>
