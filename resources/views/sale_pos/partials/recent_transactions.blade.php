@@ -29,12 +29,7 @@
 	    			</a>
     			@endif
 
-{{--					@if(!auth()->user()->can('sell.update') && auth()->user()->can('edit_pos_payment'))--}}{{--
-						<a href="{{route('edit-pos-payment', ['id' => $transaction->id])}}" 
-						title="@lang('lang_v1.add_edit_payment')" class="tw-dw-btn tw-dw-btn-sm tw-p-1 tw-dw-btn-outline tw-dw-btn-info ">
-						    <i class="fas fa-money-bill-alt text-muted"></i>
-						</a>
---}}{{--					@endif--}}
+
 
 	    			<a href="{{action([\App\Http\Controllers\SellPosController::class, 'printInvoice'], [$transaction->id,'delivery_note'=>true])}}" class="print-invoice-link tw-dw-btn tw-dw-btn-sm tw-p-1 tw-dw-btn-outline tw-dw-btn-success ">
 	    				<i class="fa fa-print text-muted" aria-hidden="true"></i>
