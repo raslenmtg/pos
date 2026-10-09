@@ -282,6 +282,19 @@
                 <div class="checkbox">
                 <br>
                   <label>
+                    {!! Form::checkbox('pos_settings[no_print_on_finalize]', 1,
+                        !empty($pos_settings['no_print_on_finalize']) ,
+                    [ 'class' => 'input-icheck']); !!} {{ __( 'lang_v1.no_print_on_finalize' ) }}
+                  </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-sm-4">
+            <div class="form-group">
+                <div class="checkbox">
+                <br>
+                  <label>
                     {!! Form::checkbox('pos_settings[allow_overselling]', 1,
                         !empty($pos_settings['allow_overselling']) ,
                     [ 'class' => 'input-icheck']); !!} {{ __( 'lang_v1.allow_overselling' ) }}

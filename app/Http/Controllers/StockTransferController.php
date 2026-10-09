@@ -59,7 +59,7 @@ class StockTransferController extends Controller
 
         if (request()->ajax()) {
             $business_id = request()->session()->get('user.business_id');
-            $edit_days = request()->session()->get('business.transaction_edit_days');
+           // $edit_days = request()->session()->get('business.transaction_edit_days');
 
             $stock_transfers = Transaction::join(
                 'business_locations AS l1',
@@ -97,16 +97,12 @@ class StockTransferController extends Controller
 
 
             return Datatables::of($stock_transfers)
-                ->addColumn('action', function ($row) use ($edit_days) {
+                ->addColumn('action', function ($row)  {
                     $html = '<button type="button" title="'.__('stock_adjustment.view_details').'" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline  tw-dw-btn-accent btn-modal" data-container=".view_modal" data-href="'.action([\App\Http\Controllers\StockTransferController::class, 'show'], [$row->id]).'"><i class="fa fa-eye" aria-hidden="true"></i> '.__('messages.view').'</button>';
 
                     $html .= ' <a href="#" class="print-invoice tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline  tw-dw-btn-info" data-href="'.action([\App\Http\Controllers\StockTransferController::class, 'printInvoice'], [$row->id]).'"><i class="fa fa-print" aria-hidden="true"></i> '.__('messages.print').'</a>';
 
-                    $date = \Carbon::parse($row->transaction_date)
-                        ->addDays($edit_days);
-                    $today = today();
-
-                    if ($date->gte($today) && auth()->user()->can('purchase.delete')) {
+                    if (auth()->user()->can('purchase.delete')) {
                         $html .= '&nbsp;
                         <button type="button" data-href="'.action([\App\Http\Controllers\StockTransferController::class, 'destroy'], [$row->id]).'" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline  tw-dw-btn-error delete_stock_transfer"><i class="fa fa-trash" aria-hidden="true"></i> '.__('messages.delete').'</button>';
                     }
@@ -448,11 +444,11 @@ class StockTransferController extends Controller
         }
         try {
             if (request()->ajax()) {
-                $edit_days = request()->session()->get('business.transaction_edit_days');
+             /*   $edit_days = request()->session()->get('business.transaction_edit_days');
                 if (! $this->transactionUtil->canBeEdited($id, $edit_days)) {
                     return ['success' => 0,
                         'msg' => __('messages.transaction_edit_not_allowed', ['days' => $edit_days]), ];
-                }
+                }*/
 
                 //Get sell transfer transaction
                 $sell_transfer = Transaction::where('id', $id)

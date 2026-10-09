@@ -920,6 +920,7 @@ return [
     'print_invoice' => 'Imprimer la facture',
     'print_lot_number' => 'Imprimer le numéro de lot',
     'print_on_suspend' => 'Imprimer la facture en cas de suspension',
+    'no_print_on_finalize' => 'Désactiver l\'impression de la facture/ticket',
     'print_packing_date' => 'Date d\'emballage d\'impression',
     'printer_name_help' => 'Nom descriptif court pour reconnaître l\'imprimante',
     'priority' => 'Ordre de calcul',

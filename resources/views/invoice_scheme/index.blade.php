@@ -25,7 +25,7 @@
                     <li class="active"><a href="#tab_1" data-toggle="tab" aria-expanded="true">@lang('invoice.invoice_schemes')</a></li>
                     <li class=""><a href="#tab_2" data-toggle="tab" aria-expanded="false">@lang('invoice.invoice_layouts')</a></li>
                     <li class=""><a href="#tab_3" data-toggle="tab" aria-expanded="false">@lang('invoice.BL_layout')</a></li>
-                    <li class=""><a href="#tab_4" data-toggle="tab" aria-expanded="false">@lang('invoice.BR_layout')</a></li>
+{{--                    <li class=""><a href="#tab_4" data-toggle="tab" aria-expanded="false">@lang('invoice.BR_layout')</a></li>--}}
                 </ul>
                 <div class="tab-content">
                     <div class="tab-pane active" id="tab_1">
@@ -112,9 +112,9 @@
                         @include('delivery_layout.form', ['layout' => $bl_layout])
                     </div>
                     <!-- /.tab-pane -->
-                    <div class="tab-pane" id="tab_4">
-                        @include('delivery_layout.form', ['layout' => $br_layout])
-                    </div>
+{{--                    <div class="tab-pane" id="tab_4">--}}
+{{--                        @include('delivery_layout.form', ['layout' => $br_layout])--}}
+{{--                    </div>--}}
                 </div>
                 <!-- /.tab-content -->
             </div>
