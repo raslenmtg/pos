@@ -1501,8 +1501,8 @@ class TransactionUtil extends Util
 
             if ($il->show_previous_bal == 1) {
                 $all_due = $this->getContactDue($transaction->contact_id);
-                    $output['all_bal_label'] = 'Solde dû';
-                    $output['all_due'] = $this->num_f($all_due, $show_currency, $business_details);
+                $output['all_due'] = $this->num_f($all_due, $show_currency, $business_details);
+                $output['previous_due']= $this->num_f($all_due-max($due,0), $show_currency, $business_details);
             }
 
             //Get payment details

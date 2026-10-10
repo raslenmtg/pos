@@ -171,6 +171,7 @@
                 }
             }
         </style>
+		<title> Ticket n°_{{$receipt_details->invoice_no}}</title>
     </head>
     <body>
         <div class="ticket">

@@ -315,14 +315,13 @@
                         <p>{!! nl2br($receipt_details->additional_notes) !!}</p>
                     </div>
                 @endif
-                    @if(!empty($receipt_details->all_due))
-                        <table style="margin-top: 10px;border: none !important;   width: 100%;">
-                            <tr><td><strong>Solde dû</strong></td><td class="text-left" colspan="2"><strong>{{ $receipt_details->all_due }}</strong></td></tr>
-                        </table>
-                    @endif
                       @if(!empty($receipt_details->total_in_words))
                     <p class="total-in-words">Arrêté la présente {!! $receipt_details->invoice_heading !!} à la somme de : {{$receipt_details->total_in_words}}.</p>
                       @endif
+                    @if(!empty($receipt_details->all_due))
+                        <p style="margin-top:3px;">ANCIEN SOLDE: {{ $receipt_details->previous_due }}</p>
+                        <p style="margin-top:3px;">NOUVEAU SOLDE: {{ $receipt_details->all_due }}</p>
+                    @endif
             </div>
 
             <div class="summary-right">

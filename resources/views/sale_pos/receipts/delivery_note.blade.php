@@ -177,23 +177,22 @@
                         @endforeach
                     </table>
                 @endif
-                    @if($show_prices && $layout->show_total_payed)
-                        <p style="margin-top:6px;">TOTAL PAYÉ: {{ $receipt_details->total_paid }}</p>
-                    @endif
+
                 @if($show_prices && $layout->setting('show_total_in_words') && !empty($receipt_details->total_in_words))
                     <p style="margin-top:6px;">Arrêté le présent document à la somme de : {{ $receipt_details->total_in_words }}.</p>
                 @endif
-
-                @if($show_prices && $layout->show_total_due)
-                        <p style="margin-top:6px;">RESTE À PAYER: {{ $receipt_details->total_due }}</p>
+                    @if(!empty($balance))
+                        <p style="margin-top:3px;">ANCIEN SOLDE: {{ $balance['previous_due'] }}</p>
+                        <p style="margin-top:3px;">NOUVEAU SOLDE: {{ $balance['all_due'] }}</p>
                     @endif
+
 </td>
 <td style="width:50%;">
 <table class="border">
     @if($show_prices)
         <tr><td>Sous-total TTC</td><td class="text-right">{{ $receipt_details->subtotal }}</td></tr>
-        @if($layout->setting('show_discount') && !empty($receipt_details->discount))
-            <tr><td>{!! $receipt_details->discount_label !!}</td><td class="text-right">(-) {{ $receipt_details->discount }}</td></tr>
+        @if(!empty($receipt_details->discount))
+            <tr><td>Remise</td><td class="text-right">(-) {{ $receipt_details->discount }}</td></tr>
         @endif
         @if(!empty($receipt_details->shipping_charges))
             <tr><td>{!! $receipt_details->shipping_charges_label !!}</td><td class="text-right">(+) {{ $receipt_details->shipping_charges }}</td></tr>
@@ -206,9 +205,12 @@
 
 </table>
 <table>
-@if(!empty($balance))
-<tr style="border: none !important;"><td><strong>Solde dû</strong></td><td class="text-right"><strong>{{ $balance }}</strong></td></tr>
-@endif
+    @if($show_prices && $layout->show_total_payed)
+        <p style="margin-top:5px;">TOTAL PAYÉ: {{ $receipt_details->total_paid }}</p>
+    @endif
+    @if($show_prices && $layout->show_total_due)
+        <p style="margin-top:5px;">RESTE À PAYER: {{ $receipt_details->total_due }}</p>
+    @endif
 </table>
 </td>
 </tr>

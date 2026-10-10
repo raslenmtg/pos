@@ -755,7 +755,7 @@ class SellPosController extends Controller
         if ($doc_layout) {
             $layout = $doc_layout;
             $balance = $layout->show_previous_bal
-                ? $receipt_details->all_due
+                ? ['all_due'=>$receipt_details->all_due,'previous_due'=>$receipt_details->previous_due]
                 : null;
 
             $view = $is_delivery_note ? 'sale_pos.receipts.delivery_note' : 'sale_pos.receipts.packing_slip';

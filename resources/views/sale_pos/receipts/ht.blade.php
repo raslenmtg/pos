@@ -1,6 +1,7 @@
 @php
     $totals = ['taxable_value' => 0];
 @endphp
+<title> Facture n°_{{$receipt_details->invoice_no}}</title>
 <style>
     @media print {
         @page {
@@ -380,6 +381,10 @@
             </table>
             @if(!empty($receipt_details->total_in_words))
                 <p class="total-in-words" style="margin-top:10px; text-align:end;">Arrêté la présente {!! $receipt_details->invoice_heading !!} à la somme de : {{$receipt_details->total}}.</p>
+            @endif
+            @if(!empty($receipt_details->all_due))
+                <p style="margin-top:3px;">ANCIEN SOLDE: {{ $receipt_details->previous_due }}</p>
+                <p style="margin-top:3px;">NOUVEAU SOLDE: {{ $receipt_details->all_due }}</p>
             @endif
         </td>
     </tr>

@@ -385,9 +385,8 @@
                     </table>
                 @endif
                 @if(!empty($receipt_details->all_due))
-                    <table style="margin-top: 10px;border: none !important;   width: 100%;">
-                        <tr><td><strong>Solde dû</strong></td><td class="text-left" colspan="2"><strong>{{ $receipt_details->all_due }}</strong></td></tr>
-                    </table>
+                    <p style="margin-top:3px;">ANCIEN SOLDE: {{ $receipt_details->previous_due }}</p>
+                    <p style="margin-top:3px;">NOUVEAU SOLDE: {{ $receipt_details->all_due }}</p>
                 @endif
         </td>
         <td  style="width: 50%;vertical-align: top; padding-left: 10px; text-align: -webkit-right;">

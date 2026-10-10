@@ -128,7 +128,6 @@
         <div class="row">
             <div class="col-sm-12"><h4>Prix et solde :</h4></div>
             {!! $cb('show_prices', 'Afficher les prix (P.U, sous-total, total)', $layout->show_prices) !!}
-            {!! $cb('common_settings[show_discount]', 'Afficher les remises', $layout->setting('show_discount'), 'price-dependent') !!}
             {!! $cb('common_settings[show_total_in_words]', __('lang_v1.show_total_in_words'), $layout->setting('show_total_in_words'), 'price-dependent') !!}
             {!! $cb('show_payments', __('invoice.show_payments'), $layout->show_payments, 'price-dependent') !!}
             {!! $cb('show_total_payed', __('invoice.show_total_payed'), $layout->show_total_payed, 'price-dependent') !!}
