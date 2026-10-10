@@ -132,15 +132,7 @@
                             </div>
                         @endif
 
-                        <!-- Table information-->
-                        @if(!empty($receipt_details->table_label) || !empty($receipt_details->table))
-                            <div style="margin-bottom: 5px;">
-                                @if(!empty($receipt_details->table_label))
-                                    <strong>{!! $receipt_details->table_label !!}</strong>
-                                @endif
-                                {{$receipt_details->table}}
-                            </div>
-                        @endif
+
                     </td>
 
                     <td style="width: 50%; vertical-align: top; border-left: 1px solid #000; padding-left: 15px;">

@@ -23,7 +23,7 @@ class DeliveryLayout extends Model
         'show_time', 'show_brand', 'show_prices', 'show_sku', 'show_cat_code','show_total_payed','show_total_due',
         'show_image', 'show_sale_description', 'show_sales_person', 'show_logo', 'show_business_name',
         'show_location_name', 'show_landmark', 'show_city', 'show_state', 'show_zip_code',
-        'show_mobile_number', 'show_alternate_number', 'show_email',
+        'show_mobile_number', 'show_alternate_number', 'show_email','show_tax_1',
         'show_payments', 'show_customer', 'show_commission_agent', 'show_reward_point',
         'show_previous_bal',
     ];
@@ -33,7 +33,7 @@ class DeliveryLayout extends Model
         'show_time', 'show_brand', 'show_prices', 'show_sku', 'show_cat_code', 'show_image','show_total_payed','show_total_due',
         'show_sale_description', 'show_sales_person', 'show_logo', 'show_business_name', 'show_location_name',
         'show_landmark', 'show_city', 'show_state', 'show_zip_code', 'show_mobile_number',
-        'show_alternate_number', 'show_email', 'show_payments', 'show_customer',
+        'show_alternate_number', 'show_email', 'show_payments', 'show_customer','show_tax_1',
         'show_commission_agent', 'show_reward_point',  'show_previous_bal',
     ];
 
