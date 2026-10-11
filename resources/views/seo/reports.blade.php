@@ -635,6 +635,22 @@
         .family-head h3 { font-size: 1.2rem; font-weight: 800; }
         .family-head p { font-size: 0.85rem; color: var(--text-muted); margin-top: 2px; }
 
+        .sg-solution-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; }
+        .sg-solution-card { height: 100%; padding: 24px; color: inherit; background: #fff; border: 1px solid var(--sg-border); border-radius: 17px; text-decoration: none; transition: .2s ease; }
+        .sg-solution-card:hover { transform: translateY(-3px); border-color: #b9c5ff; box-shadow: var(--sg-shadow); }
+        .sg-solution-card .sg-icon { margin-bottom: 14px; }
+        .sg-solution-card h3 { color: var(--sg-ink); font-size: 1.04rem; font-weight: 800; }
+        .sg-solution-card p { margin-bottom: 0; color: var(--text-muted); font-size: .9rem; }
+        .sg-section-head { max-width: 760px; margin-bottom: 34px; }
+        .sg-section-head.center { margin-right: auto; margin-left: auto; text-align: center; }
+        .sg-eyebrow { margin-bottom: 10px; color: var(--sg-primary); font-size: .77rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+        .sg-section h2 { margin: 0 0 14px; font-size: clamp(1.7rem, 3.6vw, 2.55rem); font-weight: 800; letter-spacing: -.045em; line-height: 1.2; }
+        .sg-section-head p { margin: 0; color: var(--sg-muted); font-size: 1rem; }
+        .sg-card-link { display: inline-flex; align-items: center; gap: 5px; color: var(--sg-primary); font-size: .88rem; font-weight: 800; text-decoration: none; }
+        .sg-card-link:hover { gap: 9px; }
+        .sg-icon { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; margin-bottom: 17px; border-radius: 14px; color: var(--sg-primary); background: #edf1ff; font-size: 1.6rem; }
+
+
     </style>
 </head>
 <body>
@@ -1655,7 +1671,23 @@
 
 <div class="divider"></div>
 
-<!-- ═══════════════════════════════════════════════════════ -->
+    <section class="section" id="integration">
+        <div class="container">
+            <div class="sg-section-head center">
+                <div class="sg-eyebrow">Une vue transversale de votre gestion</div>
+                <h2>Les rapports prolongent le travail des autres modules</h2>
+                <p>Les rapports prennent leur sens lorsqu’ils sont reliés aux opérations quotidiennes : achats, ventes, stock, paiements et dépenses.</p>
+            </div>
+            <div class="sg-solution-grid">
+                <a class="sg-solution-card" href="{{ url('/fonctionnalites/gestion-ventes') }}"><div class="sg-icon"><i class="bx bx-receipt"></i></div><h3>Gestion des ventes</h3><p>Retrouvez les rapports liés aux ventes, aux règlements et aux remises.</p><span class="sg-card-link">Voir le module ventes <i class="bx bx-right-arrow-alt"></i></span></a>
+                <a class="sg-solution-card" href="{{ url('/fonctionnalites/gestion-stock') }}"><div class="sg-icon"><i class="bx bx-package"></i></div><h3>Gestion du stock</h3><p>Complétez le suivi des quantités, des pertes et des produits.</p><span class="sg-card-link">Voir le module stock <i class="bx bx-right-arrow-alt"></i></span></a>
+                <a class="sg-solution-card" href="{{ url('/fonctionnalites') }}"><div class="sg-icon"><i class="bx bx-grid-alt"></i></div><h3>Tous les modules</h3><p>Explorez les autres fonctionnalités proposées par Simplex Gestion.</p><span class="sg-card-link">Voir les fonctionnalités <i class="bx bx-right-arrow-alt"></i></span></a>
+            </div>
+        </div>
+    </section>
+
+
+    <!-- ═══════════════════════════════════════════════════════ -->
 <!--  CTA                                                    -->
 <!-- ═══════════════════════════════════════════════════════ -->
 <section class="cta-section">

@@ -913,8 +913,10 @@
             <div class="col-lg-6">
                 <div class="feature-card">
                     <div class="d-flex align-items-center mb-4">
+                        <a class="text-decoration-none d-inline-flex align-items-center" href="{{ url('/fonctionnalites/gestion-ventes') }}">
                         <div class="feature-icon mb-0 me-3" style="width: 60px; height: 60px; font-size: 1.5rem;"><i class="bx bx-cart"></i></div>
                         <h3 class="mb-0">Gestion des Ventes</h3>
+                        </a>
                     </div>
                     <p>Du devis à l'encaissement, fluidifiez votre cycle de vente. Idéal pour la vente au comptoir ou en gros.</p>
                     <div class="row">
@@ -939,8 +941,10 @@
             <div class="col-lg-6">
                 <div class="feature-card">
                     <div class="d-flex align-items-center mb-4">
+                        <a class="text-decoration-none d-inline-flex align-items-center" href="{{ url('/fonctionnalites/gestion-stock') }}">
                         <div class="feature-icon mb-0 me-3" style="width: 60px; height: 60px; font-size: 1.5rem;"><i class="bx bx-package"></i></div>
                         <h3 class="mb-0">Stock &amp; Approvisionnement</h3>
+                        </a>
                     </div>
                     <p>Ne soyez plus jamais en rupture. Une gestion proactive pour assurer la continuité de votre activité.</p>
                     <div class="row">
@@ -965,9 +969,11 @@
             <div class="col-lg-6">
                 <div class="feature-card">
                     <div class="d-flex align-items-center mb-4">
+                        <a class="text-decoration-none d-inline-flex align-items-center" href="{{ url('/fonctionnalites/gestion-achats') }}">
                         <div class="feature-icon mb-0 me-3" style="width: 60px; height: 60px; font-size: 1.5rem;">
                             <i class="bx bx-purchase-tag"></i></div>
                         <h3 class="mb-0">Achats &amp; Dépenses</h3>
+                        </a>
                     </div>
                     <p>Maîtrisez vos coûts et gérez vos relations fournisseurs.</p>
                     <ul class="feature-list">
@@ -982,10 +988,12 @@
             <div class="col-lg-6">
                 <div class="feature-card">
                     <div class="d-flex align-items-center mb-4">
+                        <a class="text-decoration-none d-inline-flex align-items-center" href="{{ url('/fonctionnalites/rapports-statistiques') }}">
                         <div class="feature-icon mb-0 me-3" style="width: 60px; height: 60px; font-size: 1.5rem;">
                             <i class="bx bx-stats"></i>
                         </div>
                         <h3 class="mb-0">Statistiques & Décisions</h3>
+                        </a>
                     </div>
                     <p>Des rapports clairs pour savoir exactement où vous gagnez de l'argent.</p>
                     <ul class="feature-list">
