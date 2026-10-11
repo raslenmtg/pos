@@ -3,9 +3,39 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simplex Gestion vs Méthodes Traditionnelles | Pourquoi Switcher ?</title>
-    <meta name="description" content="Comparez Simplex Gestion avec Excel et les logiciels classiques. Découvrez pourquoi les entreprises tunisiennes choisissent la digitalisation.">
+    <!-- Primary Meta Tags -->
+    <title>Comparatif Logiciel de Gestion Commerciale | Simplex Gestion</title>
+    <meta name="title" content="Comparatif Logiciel de Gestion Commerciale | Simplex Gestion">
+    <meta name="description" content="Comparez Simplex Gestion à Excel, au papier et aux logiciels installés localement. Découvrez une solution cloud adaptée aux grossistes et distributeurs en Tunisie.">
+    <meta name="author" content="Simplex Gestion">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <meta name="googlebot" content="index, follow">
 
+    <!-- Canonical URL -->
+    <link rel="canonical" href="https://simplexgestion.tn/compare">
+
+    <!-- Language and Region -->
+    <meta name="language" content="French">
+    <meta name="geo.region" content="TN">
+    <meta name="geo.placename" content="Tunisia">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://simplexgestion.tn/compare">
+    <meta property="og:title" content="Pourquoi Choisir Simplex Gestion ? | Comparatif">
+    <meta property="og:description" content="Comparez les méthodes traditionnelles de gestion avec Simplex Gestion : accessibilité cloud, gestion des stocks, collaboration, facturation et spécificités fiscales tunisiennes.">
+    <meta property="og:image" content="https://simplexgestion.tn/img/logo.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:locale" content="fr_TN">
+    <meta property="og:site_name" content="Simplex Gestion">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://simplexgestion.tn/compare">
+    <meta name="twitter:title" content="Simplex Gestion : Comparatif des Solutions de Gestion">
+    <meta name="twitter:description" content="Découvrez les différences entre Excel, les logiciels locaux et Simplex Gestion pour piloter votre activité commerciale en Tunisie.">
+    <meta name="twitter:image" content="https://simplexgestion.tn/img/logo.png">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/boxicons/2.1.4/css/boxicons.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -219,25 +249,11 @@
     </style>
 </head>
 <body>
-<div class="navbar fixed-top">
-    <div class="container">
-        <div class="d-flex justify-content-between align-items-center w-100 py-2 py-md-3">
-            <a class="d-flex align-items-center" style="text-decoration: none" href="/">
-                <span class="navbar-brand m-0">Simplex<span class="text-primary">.</span></span>
-                <img src="img/logo.png" alt="Simplex Gestion" width="36" height="36" class="ms-2">
-            </a>
-            <div class="d-flex align-items-center gap-2">
-                <a href="{{ route('business.getRegister') }}" class="btn btn-outline">Inscription</a>
-                <a href="{{ route('login') }}" class="btn btn-primary">Se connecter</a>
-            </div>
-        </div>
-    </div>
-</div>
+@include('seo.navbar')
 
 <main>
     <section class="comparison-hero">
         <div class="container text-center">
-            <span class="comparison-badge"><i class='bx bx-git-compare'></i> Comparatif</span>
             <h1>Pourquoi passer à Simplex Gestion ?</h1>
             <p class="mx-auto">Comparez votre solution actuelle avec une gestion moderne, intelligente et adaptée au marché tunisien.</p>
         </div>
@@ -394,19 +410,6 @@
         </div>
     </section>
 </main>
-
-<footer class="bg-dark text-white pt-5 pb-3">
-    <div class="container">
-        <div class="row align-items-center">
-            <div class="col-md-6 text-center text-md-start text-secondary small">
-                &copy; 2026 Simplex Gestion. Tous droits réservés.
-            </div>
-            <div class="col-md-6 text-center text-md-end text-secondary small mt-2 mt-md-0">
-                <a href="{{ url('/cgu') }}" class="text-secondary text-decoration-none me-3">CGU</a>
-                <a href="{{ url('/privacy') }}" class="text-secondary text-decoration-none">Politique de Confidentialité</a>
-            </div>
-        </div>
-    </div>
-</footer>
+@include('seo.footer')
 </body>
 </html>

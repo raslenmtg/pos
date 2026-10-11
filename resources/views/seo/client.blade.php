@@ -69,17 +69,7 @@
             overflow-x: hidden;
         }
 
-        .navbar {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(12px);
-            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-        }
 
-        .navbar-brand {
-            font-weight: 800;
-            font-size: 1.4rem;
-            letter-spacing: -0.4px;
-        }
 
         .navbar .btn-primary,
         .navbar .btn-outline {
@@ -163,8 +153,7 @@
         .section-tag.warn::before   { background: var(--warn); }
         .section-tag.danger { color: var(--danger); }
         .section-tag.danger::before { background: var(--danger); }
-        .section-tag.green  { color: var(--accent); }
-        .section-tag.green::before  { background: var(--accent); }
+
 
         .section-title    { font-size: clamp(1.6rem, 3.5vw, 2.4rem); font-weight: 800; line-height: 1.25; margin-bottom: 16px; }
         .section-subtitle { font-size: 1.05rem; color: var(--text-light); max-width: 720px; margin-bottom: 56px; }
@@ -185,7 +174,7 @@
         .card:hover { border-color: rgba(41,72,255,0.35); transform: translateY(-3px); }
         .card.rose:hover   { border-color: rgba(29,78,216,0.35); }
         .card.indigo:hover { border-color: rgba(59,130,246,0.35); }
-        .card.green:hover  { border-color: rgba(41,72,255,0.35); }
+
 
         .card-icon {
             width: 44px; height: 44px;
@@ -198,8 +187,7 @@
         .icon-indigo { background: rgba(99,102,241,0.12); }
         .icon-green  { background: rgba(0,194,123,0.12); }
         .icon-warn   { background: rgba(245,158,11,0.12); }
-        .icon-red    { background: rgba(239,68,68,0.12); }
-        .icon-purple { background: rgba(167,139,250,0.12); }
+
         .icon-blue   { background: rgba(26,107,250,0.12); }
 
         .card h3 { font-size: 1.02rem; font-weight: 700; margin-bottom: 10px; }
@@ -239,9 +227,7 @@
         .feature-list li.indigo::before { background: rgba(99,102,241,0.15); color: var(--indigo); }
         .feature-list li.warn::before   { background: rgba(245,158,11,0.15); color: var(--warn); }
         .feature-list li.danger::before { background: rgba(239,68,68,0.15); color: var(--danger); }
-        .feature-list li.green::before  { background: rgba(0,194,123,0.15); color: var(--accent); }
 
-        /* ─── MOCK SCREEN ─────────────────────────────────── */
         .mock {
             background: #ffffff;
             border: 1px solid var(--dark-border);
@@ -453,7 +439,7 @@
             font-size: 0.95rem; color: #fff;
         }
         .ai-teal   { background: var(--teal); }
-        .ai-rose   { background: var(--rose); }
+
         .ai-indigo { background: var(--indigo); }
         .ai-green  { background: var(--accent); }
         .ai-blue   { background: var(--primary); }
@@ -487,13 +473,7 @@
             font-size: 0.78rem;
             align-items: center;
         }
-        .ledger-row.head {
-            font-size: 0.68rem; font-weight: 700;
-            color: var(--text-muted);
-            text-transform: uppercase; letter-spacing: 0.06em;
-            border-bottom: 1px solid var(--dark-border);
-            padding-bottom: 8px;
-        }
+
         .ledger-row.total {
             font-weight: 700;
             background: rgba(20,184,166,0.05);
@@ -507,7 +487,7 @@
         }
         .ledger-debit  { color: var(--danger); font-weight: 600; text-align: right; }
         .ledger-credit { color: var(--accent); font-weight: 600; text-align: right; }
-        .ledger-balance { font-weight: 700; text-align: right; }
+
 
         /* ─── CREDIT GAUGE ─────────────────────────────────── */
         .credit-card {
@@ -566,39 +546,9 @@
             display: flex; align-items: flex-start; gap: 10px;
             margin-top: 14px;
         }
-        .alert-teal   { background: rgba(20,184,166,0.08); border: 1px solid rgba(20,184,166,0.3); color: #5eead4; }
-        .alert-rose   { background: rgba(236,72,153,0.08); border: 1px solid rgba(236,72,153,0.3); color: #f9a8d4; }
-        .alert-indigo { background: rgba(99,102,241,0.08); border: 1px solid rgba(99,102,241,0.3); color: #a5b4fc; }
-        .alert-warn   { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.3); color: #fbbf24; }
-        .alert-danger { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.3); color: #fca5a5; }
-        .alert-green  { background: rgba(0,194,123,0.08); border: 1px solid rgba(0,194,123,0.3); color: #1fd89b; }
 
-        /* ─── COMPARISON TABLE ───────────────────────────────── */
-        .compare {
-            background: var(--dark-card);
-            border: 1px solid var(--dark-border);
-            border-radius: var(--radius);
-            overflow: hidden;
-            box-shadow: 0 12px 24px rgba(15, 23, 42, 0.06);
-        }
-        .compare table {
-            width: 100%; border-collapse: collapse;
-        }
-        .compare th, .compare td {
-            padding: 14px 16px;
-            text-align: left;
-            border-bottom: 1px solid var(--dark-border);
-            font-size: 0.9rem;
-        }
-        .compare th {
-            background: #f8fafc;
-            font-size: 0.85rem; font-weight: 700;
-        }
-        .compare th.col-rose   { color: var(--rose); }
-        .compare th.col-indigo { color: var(--indigo); }
-        .compare td:first-child { font-weight: 600; color: var(--text-main); width: 35%; }
-        .compare td .yes { color: var(--accent); font-weight: 700; }
-        .compare td .no  { color: var(--text-muted); }
+        .alert-warn   { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.3); color: #fbbf24; }
+
 
         /* ─── DOC NOTE MOCK ─────────────────────────────────── */
         .doc-mock {
@@ -739,20 +689,7 @@
     </style>
 </head>
 <body>
-<div class="navbar fixed-top">
-    <div class="container">
-        <div class="d-flex justify-content-between align-items-center w-100 py-2 py-md-3">
-            <a class="d-flex align-items-center" style="text-decoration: none" href="/">
-                <span class="navbar-brand m-0">Simplex<span class="text-primary">.</span></span>
-                <img src="/img/logo.png" alt="Simplex Gestion" width="36" height="36" class="ms-2">
-            </a>
-            <div class="d-flex align-items-center gap-2">
-                <a href="{{ route('business.getRegister') }}" class="btn btn-outline">Inscription</a>
-                <a href="{{ route('login') }}" class="btn btn-primary">Se connecter</a>
-            </div>
-        </div>
-    </div>
-</div>
+@include('seo.navbar')
 
 <main>
 
@@ -1682,19 +1619,7 @@
 </section>
 
 </main>
-<footer class="bg-dark text-white pt-5 pb-3">
-    <div class="container">
-        <div class="row align-items-center">
-            <div class="col-md-6 text-center text-md-start text-secondary small">
-                &copy; 2026 Simplex Gestion. Tous droits réservés.
-            </div>
-            <div class="col-md-6 text-center text-md-end text-secondary small mt-2 mt-md-0">
-                <a href="{{ url('/cgu') }}" class="text-secondary text-decoration-none me-3">CGU</a>
-                <a href="{{ url('/privacy') }}" class="text-secondary text-decoration-none">Politique de Confidentialité</a>
-            </div>
-        </div>
-    </div>
-</footer>
+@include('seo.footer')
 
 </body>
 </html>

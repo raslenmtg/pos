@@ -64,18 +64,6 @@
             overflow-x: hidden;
         }
 
-        .navbar {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(12px);
-            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-        }
-
-        .navbar-brand {
-            font-weight: 800;
-            font-size: 1.4rem;
-            letter-spacing: -0.4px;
-        }
-
         .navbar .btn-primary,
         .navbar .btn-outline {
             padding: 8px 14px;
@@ -279,9 +267,9 @@
             border-radius: 6px; margin-bottom: 2px; align-items: center;
         }
         .tbl-row:hover { background: rgba(41,72,255,0.05); }
-        .cols-5 { grid-template-columns: 1fr 1.2fr 1fr 1fr 1fr; }
+
         .cols-6 { grid-template-columns: 1fr 1fr 1.2fr 1fr 1fr 1fr; }
-        .cols-4 { grid-template-columns: 2fr 1fr 1fr 1fr; }
+
 
         .badge {
             display: inline-block; padding: 2px 9px;
@@ -289,15 +277,14 @@
         }
         .badge-green  { background: rgba(0,194,123,0.12); color: #1fd89b; }
         .badge-orange { background: rgba(245,158,11,0.12); color: #f5a623; }
-        .badge-red    { background: rgba(239,68,68,0.12);  color: #f87171; }
+
         .badge-blue   { background: rgba(26,107,250,0.12); color: #60a5fa; }
         .badge-purple { background: rgba(167,139,250,0.12); color: #a78bfa; }
-        .badge-ai     { background: rgba(56,189,248,0.12); color: var(--ai); }
+
 
         .val-blue   { color: var(--primary); font-weight: 600; }
         .val-purple { color: var(--accent2); font-weight: 600; }
-        .val-green  { color: var(--accent); font-weight: 600; }
-        .val-orange { color: var(--warn); font-weight: 600; }
+
         .val-red    { color: var(--danger); font-weight: 600; }
         .val-muted  { color: var(--text-muted); }
         .val-bold   { font-weight: 700; }
@@ -338,11 +325,7 @@
         }
         .alert-red    { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); color: #f87171; }
         .alert-orange { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.25); color: #fbbf24; }
-        .alert-green  { background: rgba(0,194,123,0.08); border: 1px solid rgba(0,194,123,0.25); color: #34d399; }
-        .alert-ai     { background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.3);  color: #7dd3fc; }
-        .alert-blue   { background: rgba(26,107,250,0.08); border: 1px solid rgba(26,107,250,0.25); color: #93c5fd; }
 
-        /* ─── PROCESS STEPS ──────────────────────────────────── */
         .process-steps {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
@@ -487,35 +470,14 @@
             font-weight: 800;
             color: var(--primary);
         }
-        .traite-row {
-            display: flex; justify-content: space-between;
-            padding: 6px 0; font-size: 0.82rem;
-        }
-        .traite-row .trl { color: var(--text-muted); }
-        .traite-row .trv { color: var(--text-light); font-weight: 600; }
+
+
         .traite-footer {
             margin-top: 14px; padding-top: 12px;
             border-top: 1px dashed var(--dark-border);
             display: flex; justify-content: space-between; align-items: center;
         }
 
-        /* ─── STAT CARDS ─────────────────────────────────────── */
-        .stat-row {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 16px; margin-top: 32px;
-        }
-        .stat-card {
-            background: var(--dark-card);
-            border: 1px solid var(--dark-border);
-            border-radius: var(--radius-sm);
-            padding: 22px;
-        }
-        .stat-card .slabel { font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.07em; font-weight: 600; margin-bottom: 10px; }
-        .stat-card .sval   { font-size: 1.75rem; font-weight: 800; margin-bottom: 6px; }
-        .stat-card .strend { font-size: 0.78rem; }
-
-        /* ─── AI BENEFITS ────────────────────────────────────── */
         .ai-benefits {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -639,20 +601,7 @@
     </style>
 </head>
 <body>
-<div class="navbar fixed-top">
-    <div class="container">
-        <div class="d-flex justify-content-between align-items-center w-100 py-2 py-md-3">
-            <a class="d-flex align-items-center" style="text-decoration: none" href="/">
-                <span class="navbar-brand m-0">Simplex<span class="text-primary">.</span></span>
-                <img src="/img/logo.png" alt="Simplex Gestion" width="36" height="36" class="ms-2">
-            </a>
-            <div class="d-flex align-items-center gap-2">
-                <a href="{{ route('business.getRegister') }}" class="btn btn-outline">Inscription</a>
-                <a href="{{ route('login') }}" class="btn btn-primary">Se connecter</a>
-            </div>
-        </div>
-    </div>
-</div>
+@include('seo.navbar')
 
 <main>
 
@@ -1338,19 +1287,6 @@
 </section>
 
 </main>
-<footer class="bg-dark text-white pt-5 pb-3">
-    <div class="container">
-        <div class="row align-items-center">
-            <div class="col-md-6 text-center text-md-start text-secondary small">
-                &copy; 2026 Simplex Gestion. Tous droits réservés.
-            </div>
-            <div class="col-md-6 text-center text-md-end text-secondary small mt-2 mt-md-0">
-                <a href="{{ url('/cgu') }}" class="text-secondary text-decoration-none me-3">CGU</a>
-                <a href="{{ url('/privacy') }}" class="text-secondary text-decoration-none">Politique de Confidentialité</a>
-            </div>
-        </div>
-    </div>
-</footer>
-
+@include('seo.footer')
 </body>
 </html>

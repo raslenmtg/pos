@@ -158,25 +158,11 @@
     </style>
 </head>
 <body>
-<div class="navbar fixed-top">
-    <div class="container">
-        <div class="d-flex justify-content-between align-items-center w-100 py-2 py-md-3">
-            <a class="d-flex align-items-center" style="text-decoration: none" href="/">
-                <span class="navbar-brand m-0">Simplex<span class="text-primary">.</span></span>
-                <img src="img/logo.png" alt="Simplex Gestion" width="36" height="36" class="ms-2">
-            </a>
-            <div class="d-flex align-items-center gap-2">
-                <a href="{{ route('business.getRegister') }}" class="btn btn-outline">Inscription</a>
-                <a href="{{ route('login') }}" class="btn btn-primary">Se connecter</a>
-            </div>
-        </div>
-    </div>
-</div>
+@include('seo.navbar')
 
 <main>
     <section class="legal-hero">
         <div class="container">
-            <span class="legal-badge"><i class='bx bx-check-shield'></i>Conditions d'utilisation</span>
             <h1>Politique d’utilisation </h1>
             <p>La présente Politique d’utilisation fait partie des Conditions d’utilisation ou d’un autre accord régissant l’utilisation des Services de <strong>simplexgestion.tn</strong> (« Accord ») et reflète les activités interdites dans le cadre de l’utilisation des Services et/ou de l’un des sites de <strong>simplexgestion.tn</strong> (collectivement, les « Services »), en plus des restrictions prévues dans l’Accord.</p>
         </div>
@@ -242,18 +228,6 @@
     </section>
 </main>
 
-<footer class="bg-dark text-white pt-5 pb-3">
-    <div class="container">
-        <div class="row align-items-center">
-            <div class="col-md-6 text-center text-md-start text-secondary small">
-                &copy; 2026 Simplex Gestion. Tous droits réservés.
-            </div>
-            <div class="col-md-6 text-center text-md-end text-secondary small mt-2 mt-md-0">
-                <a href="{{ url('/cgu') }}" class="text-secondary text-decoration-none me-3">CGU</a>
-                <a href="{{ url('/privacy') }}" class="text-secondary text-decoration-none">Politique de Confidentialité</a>
-            </div>
-        </div>
-    </div>
-</footer>
+@include('seo.footer')
 </body>
 </html>

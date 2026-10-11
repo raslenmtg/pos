@@ -304,35 +304,6 @@
             max-width: 100vw;
         }
 
-        /* --- UI COMPONENTS --- */
-
-        /* Navbar */
-        .navbar {
-            background: rgba(255, 255, 255, 0.95); /* Fallback */
-            background: var(--glass-bg);
-            -webkit-backdrop-filter: blur(12px); /* Safari */
-            backdrop-filter: blur(12px);
-            border-bottom: 1px solid rgba(0,0,0,0.05);
-            padding: 0;
-            transition: all 0.3s;
-            width: 100%;
-        }
-
-        .navbar .container-fluid {
-            width: 100%;
-            padding-left: 2rem;
-            padding-right: 2rem;
-        }
-
-        .navbar-brand {
-            font-weight: 800;
-            font-size: 1.6rem;
-            letter-spacing: -0.5px;
-        }
-
-
-
-        /* Buttons */
         .btn-primary {
             background: #2948ff; /* Fallback */
             background: var(--primary);
@@ -351,24 +322,7 @@
             box-shadow: 0 8px 25px rgba(41, 72, 255, 0.4);
         }
 
-        .btn-outline {
-            border: 2px solid #e2e8f0;
-            color: #0f172a; /* Fallback */
-            color: var(--dark);
-            padding: 12px 30px;
-            border-radius: 12px;
-            font-weight: 700;
-            background: transparent;
-            transition: all 0.3s;
-        }
 
-        .btn-outline:hover {
-            border-color: #0f172a; /* Fallback */
-            border-color: var(--dark);
-            background: #0f172a; /* Fallback */
-            background: var(--dark);
-            color: white;
-        }
 
         /* --- HERO SECTION --- */
         .hero-section {
@@ -694,136 +648,12 @@
             .feature-card { padding: 25px; }
         }
 
-        @media (max-width: 768px) {
-            .navbar .container-fluid {
-                padding-left: 1rem;
-                padding-right: 1rem;
-            }
 
-            .navbar .d-flex.justify-content-between {
-                flex-direction: column;
-                gap: 1rem;
-            }
-
-            .navbar .d-flex.align-items-center {
-                flex-wrap: wrap;
-                justify-content: center;
-                gap: 0.5rem;
-            }
-
-            .navbar .btn {
-                font-size: 0.875rem;
-                padding: 0.5rem 1rem;
-                margin: 0 0.25rem !important;
-            }
-
-            .navbar-brand {
-                font-size: 1.25rem;
-            }
-
-            .navbar .me-5 {
-                margin-right: 0.5rem !important;
-            }
-
-            .navbar svg {
-                width: 30px !important;
-                height: 25px !important;
-            }
-
-            .navbar img {
-                width: 30px !important;
-                height: 30px !important;
-            }
-
-            /* Prevent horizontal overflow */
-            .container, .container-fluid {
-                overflow-x: hidden;
-                max-width: 100%;
-            }
-
-            .row {
-                margin-left: 0;
-                margin-right: 0;
-            }
-
-            /* Hide floating stat cards on mobile that cause overflow */
-            .position-absolute.top-0.end-0,
-            .position-absolute.bottom-0.start-0 {
-                display: none !important;
-            }
-
-            .hero-section .position-relative {
-                overflow: visible;
-            }
-        }
-
-        @media (max-width: 480px) {
-            .navbar .container-fluid {
-                padding-left: 0.5rem;
-                padding-right: 0.5rem;
-            }
-
-            .navbar .py-3 {
-                padding-top: 1rem !important;
-                padding-bottom: 1rem !important;
-            }
-
-            .navbar .btn {
-                font-size: 0.75rem;
-                padding: 0.4rem 0.75rem;
-                white-space: nowrap;
-            }
-
-            .navbar .btn i {
-                display: none;
-            }
-
-            .navbar-brand {
-                font-size: 1rem;
-            }
-
-            .navbar svg {
-                width: 25px !important;
-                height: 20px !important;
-            }
-
-            .navbar img {
-                width: 25px !important;
-                height: 25px !important;
-            }
-        }
     </style>
 </head>
 <body data-bs-spy="scroll" data-bs-target="#navbar" data-bs-offset="100">
 
-<div class="navbar fixed-top">
-    <div class="container-fluid">
-        <div class="d-flex justify-content-between align-items-center w-100 py-1 py-md-3 flex-wrap">
-            <div class="d-flex align-items-center order-md-2 order-1 mb-2 mb-md-0">
-                <span class="me-3 me-md-5">
-                    <a href="/ar" aria-label="Version arabe">
-                     <svg width="40px" height="35px" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" class="iconify iconify--twemoji" preserveAspectRatio="xMidYMid meet"><path fill="#E70013" d="M32 5H4a4 4 0 0 0-4 4v18a4 4 0 0 0 4 4h28a4 4 0 0 0 4-4V9a4 4 0 0 0-4-4z"></path><circle fill="#FFF" cx="18" cy="18" r="6.5"></circle><path fill="#E70013" d="M15.4 18a3.9 3.9 0 0 1 6.541-2.869a4.875 4.875 0 1 0 0 5.738A3.9 3.9 0 0 1 15.4 18z"></path><path fill="#E70013" d="M19.645 16.937l-1.249-1.719v2.125L16.375 18l2.021.657v2.125l1.249-1.719l2.021.656L20.417 18l1.249-1.719z"></path></svg>
-                    </a>
-                </span>
-                <span class="navbar-brand m-0" style="align-self: end"> Simplex<span class="text-primary">.</span></span>
-                <a href="/" class="navbar-brand">
-                    <img src="img/logo.png" alt="Logo Simplex Gestion Tunisie - Logiciel Gestion commerciale" width="40" height="40">
-                </a>
-            </div>
-
-            <div class="d-flex align-items-center order-md-1 order-2">
-                <a href="{{ route('business.getRegister') }}" class="btn btn-outline" style="margin: 0 5px">
-                    Inscription
-                    <i class='bx bx-plus'></i>
-                </a>
-                <a href="{{ route('login') }}" class="btn btn-primary" style="margin: 0 5px">
-                    <i class='bx bx-log-in'></i>
-                    Se connecter
-                </a>
-            </div>
-        </div>
-    </div>
-</div>
+@include('seo.navbar')
 
 
 <section class="hero-section" id="accueil">
@@ -1090,7 +920,7 @@
                     <div class="row">
                         <div class="col-md-6">
                             <ul class="feature-list mt-0">
-                                <li>6 Modèles du facture personnalisables</li>
+                                <li>7 Modèles du facture personnalisables</li>
                                 <li>Impression tickets/factures instantanée</li>
                                 <li>Grilles tarifaires par client</li>
                             </ul>
@@ -1277,92 +1107,7 @@
 <a href="https://wa.me/21693796501" class="whatsapp-float" target="_blank" title="Contactez-nous sur WhatsApp">
     <i class='bx bxl-whatsapp'></i>
 </a>
-<footer class="bg-dark text-white pt-5 pb-3" id="footer-nav">
-    <div class="container">
-        <h3 class="fw-bold mb-4">Simplex<span class="text-primary">Gestion</span></h3>
-        <div class="row">
-            <nav class="col-lg-2 col-6 mb-4">
-                <h5 class="fw-bold mb-3">Navigation</h5>
-                <ul class="list-unstyled text-secondary">
-                    <li class="mb-2"><a href="/" class="text-decoration-none text-secondary hover-white">Accueil</a></li>
-                    <li class="mb-2"><a href="/fonctionnalites" class="text-decoration-none text-secondary hover-white">Fonctionnalités</a></li>
-                    <li class="mb-2"><a href="/pricing" class="text-decoration-none text-secondary hover-white">Tarifs</a></li>
-                    <li class="mb-2"><a href="/about" class="text-decoration-none text-secondary hover-white">À propos</a></li>
-                    <li class="mb-2"><a href="/contact" class="text-decoration-none text-secondary hover-white">Contact</a></li>
-                </ul>
-
-
-            </nav>
-            <nav class="col-lg-2 col-6 mb-4">
-                <h5 class="fw-bold mb-3">Fonctionnalités</h5>
-                <ul class="list-unstyled text-secondary">
-                    <li class="mb-2"><a href="/fonctionnalites/gestion-ventes" class="text-decoration-none text-secondary hover-white">Ventes</a></li>
-                    <li class="mb-2"><a href="/fonctionnalites/gestion-stock" class="text-decoration-none text-secondary hover-white">Stock</a></li>
-                    <li class="mb-2"><a href="/fonctionnalites/gestion-achats" class="text-decoration-none text-secondary hover-white">Achats</a></li>
-                    <li class="mb-2"><a href="/fonctionnalites/gestion-depenses" class="text-decoration-none text-secondary hover-white">Dépenses</a></li>
-                    <li class="mb-2"><a href="/fonctionnalites/caisse-enregistreuse" class="text-decoration-none text-secondary hover-white">Caisse</a></li>
-                    <li class="mb-2"><a href="/fonctionnalites/gestion-client-fournisseur" class="text-decoration-none text-secondary hover-white">Client & fournisseur</a></li>
-                    <li class="mb-2"><a href="/fonctionnalites/rapports-statistiques" class="text-decoration-none text-secondary hover-white">Rapports & Statistiques</a></li>
-                </ul>
-            </nav>
-
-
-            </nav>
-            <nav class="col-lg-2 col-6 mb-4">
-                <h5 class="fw-bold mb-3">Solutions Pour</h5>
-                <ul class="list-unstyled text-secondary">
-                    <li class="mb-2"><a href="/solution/grossiste-fournisseur-distributeur" class="text-decoration-none text-secondary hover-white">Fournisseurs / Grossistes / Distributeurs</a></li>
-                    <li class="mb-2"><a href="/solution/detaillant" class="text-decoration-none text-secondary hover-white">Détaillants</a></li>
-                    <li class="mb-2"><a href="/solution/vente-en-camion" class="text-decoration-none text-secondary hover-white">Vente en camion & vente terrain</a></li>
-                </ul>
-
-
-            </nav>
-
-            <nav class="col-lg-2 col-6 mb-4">
-                <h5 class="fw-bold mb-3">Ressources</h5>
-                <ul class="list-unstyled text-secondary">
-                    <li class="mb-2"><a href="/blog" class="text-decoration-none text-secondary hover-white">Blog</a></li>
-                    <li class="mb-2"><a href="/affiliate" class="text-decoration-none text-secondary hover-white">Affiliation</a></li>
-                    <li class="mb-2"><a href="/jobs" class="text-decoration-none text-secondary hover-white">Carrières</a></li>
-                    <li class="mb-2"><a href="/compare" class="text-decoration-none text-secondary hover-white">Comparatifs</a></li>
-                    <li class="mb-2"><a href="/faq" class="text-decoration-none text-secondary hover-white">FAQ</a></li>
-                </ul>
-            </nav>
-
-            <nav class="col-lg-2 col-6 mb-4">
-                <h5 class="fw-bold mb-3">Légal</h5>
-                <ul class="list-unstyled text-secondary">
-                    <li class="mb-2"><a href="/legal" class="text-decoration-none text-secondary hover-white">Mentions Légales</a></li>
-                    <li class="mb-2"><a href="/privacy" class="text-decoration-none text-secondary hover-white">Confidentialité</a></li>
-                    <li class="mb-2"><a href="/cgu" class="text-decoration-none text-secondary hover-white">Conditions d'utilisation</a></li>
-                </ul>
-            </nav>
-            <div class="col-lg-2 mb-4">
-                <h5 class="fw-bold mb-3">Nous Contacter</h5>
-                <ul class="list-unstyled text-secondary">
-                    <li class="mb-3 d-flex align-items-center"><i class='bx bx-phone me-2 text-primary'></i> +216 93 796 501</li>
-                    <li class="mb-3 d-flex align-items-center"><i class='bx bx-envelope me-2 text-primary'></i> contact@simplexgestion.tn</li>
-                    <div class="d-flex gap-3 mt-4">
-                        <a href="https://www.facebook.com/simplexgestion" aria-label="Facebook" class="text-white fs-4"><i class='bx bxl-facebook-circle'></i></a>
-                        <a href="https://www.tiktok.com/@simplexgestion" aria-label="tiktok" class="text-white fs-4"><i class='bx bxl-tiktok'></i></a>
-                        <a href="https://www.instagram.com/simplexgestion" aria-label="instagram" class="text-white fs-4"><i class='bx bxl-instagram-alt'></i></a>
-                    </div>
-                </ul>
-            </div>
-        </div>
-        <hr class="border-secondary my-4 opacity-25">
-        <div class="row align-items-center">
-            <div class="col-md-6 text-center text-md-start text-secondary small">
-                &copy; 2026 Simplex Gestion. Tous droits réservés.
-            </div>
-            <div class="col-md-6 text-center text-md-end text-secondary small">
-                <a href="/cgu" class="text-secondary text-decoration-none me-3">Mentions Légales</a>
-                <a href="/privacy" class="text-secondary text-decoration-none">Politique de Confidentialité</a>
-            </div>
-        </div>
-    </div>
-</footer>
+@include('seo.footer')
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.js"></script>

@@ -3,9 +3,39 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Programme Partenaire Simplex Gestion | Digitalisons la Tunisie Ensemble</title>
-    <meta name="description" content="Rejoignez le programme d'affiliation Simplex Gestion. Solutions dédiées pour experts-comptables, entreprises IT et apporteurs d'affaires en Tunisie.">
+    <!-- Primary Meta Tags -->
+    <title>Programme Partenaire Simplex Gestion | Devenez Partenaire</title>
+    <meta name="title" content="Programme Partenaire Simplex Gestion | Devenez Partenaire">
+    <meta name="description" content="Devenez partenaire de Simplex Gestion en Tunisie. Comptables, entreprises et apporteurs d'affaires : recommandez notre logiciel de gestion commerciale et bénéficiez de commissions.">
+    <meta name="author" content="Simplex Gestion">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <meta name="googlebot" content="index, follow">
 
+    <!-- Canonical URL -->
+    <link rel="canonical" href="https://simplexgestion.tn/affiliate">
+
+    <!-- Language and Region -->
+    <meta name="language" content="French">
+    <meta name="geo.region" content="TN">
+    <meta name="geo.placename" content="Tunisia">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://simplexgestion.tn/affiliate">
+    <meta property="og:title" content="Devenez Partenaire de Simplex Gestion">
+    <meta property="og:description" content="Développez votre activité avec Simplex Gestion. Découvrez notre programme partenaire destiné aux comptables, entreprises et apporteurs d'affaires en Tunisie.">
+    <meta property="og:image" content="https://simplexgestion.tn/img/logo.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:locale" content="fr_TN">
+    <meta property="og:site_name" content="Simplex Gestion">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://simplexgestion.tn/affiliate">
+    <meta name="twitter:title" content="Programme Partenaire Simplex Gestion">
+    <meta name="twitter:description" content="Recommandez Simplex Gestion à vos clients et développez vos revenus grâce à notre programme partenaire en Tunisie.">
+    <meta name="twitter:image" content="https://simplexgestion.tn/img/logo.png">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/boxicons/2.1.4/css/boxicons.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -249,25 +279,11 @@
     </style>
 </head>
 <body>
-<div class="navbar fixed-top">
-    <div class="container">
-        <div class="d-flex justify-content-between align-items-center w-100 py-2 py-md-3">
-            <a class="d-flex align-items-center" style="text-decoration: none" href="/">
-                <span class="navbar-brand m-0">Simplex<span class="text-primary">.</span></span>
-                <img src="img/logo.png" alt="Simplex Gestion" width="36" height="36" class="ms-2">
-            </a>
-            <div class="d-flex align-items-center gap-2">
-                <a href="{{ route('business.getRegister') }}" class="btn btn-outline">Inscription</a>
-                <a href="{{ route('login') }}" class="btn btn-primary">Se connecter</a>
-            </div>
-        </div>
-    </div>
-</div>
+@include('seo.navbar')
 
 <main>
     <section class="affiliate-hero">
         <div class="container text-center">
-            <span class="affiliate-badge"><i class='bx bx-network-chart'></i> Partenariat</span>
             <h1>Grandissez avec Simplex Gestion</h1>
             <p class="mx-auto">Développez vos revenus en recommandant une solution de gestion moderne adaptée aux grossistes, distributeurs et fournisseurs.</p>
             <div class="mt-4 d-flex justify-content-center flex-wrap gap-2">
@@ -374,19 +390,7 @@
     </section>
 </main>
 
-<footer class="bg-dark text-white pt-5 pb-3">
-    <div class="container">
-        <div class="row align-items-center">
-            <div class="col-md-6 text-center text-md-start text-secondary small">
-                &copy; 2026 Simplex Gestion. Tous droits réservés.
-            </div>
-            <div class="col-md-6 text-center text-md-end text-secondary small mt-2 mt-md-0">
-                <a href="{{ url('/cgu') }}" class="text-secondary text-decoration-none me-3">CGU</a>
-                <a href="{{ url('/privacy') }}" class="text-secondary text-decoration-none">Politique de Confidentialité</a>
-            </div>
-        </div>
-    </div>
-</footer>
+@include('seo.footer')
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
 </body>

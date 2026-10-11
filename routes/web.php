@@ -137,6 +137,14 @@ Route::prefix('solution')->group(function () {
             return view('seo.reports'); // Added this to match your nav
         })->name('features.reports');
 
+        Route::get('/e-commerce', function () {
+            return view('seo.ecommerce');
+        })->name('features.ecommerce');
+
+        Route::get('/fabrication', function () {
+            return view('seo.manufacture');
+        })->name('features.fabrication');
+
     });
     Route::get('/compare', function () {
         return view('seo.comparison');

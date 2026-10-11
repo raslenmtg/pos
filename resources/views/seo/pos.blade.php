@@ -64,17 +64,7 @@
             overflow-x: hidden;
         }
 
-        .navbar {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(12px);
-            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-        }
 
-        .navbar-brand {
-            font-weight: 800;
-            font-size: 1.4rem;
-            letter-spacing: -0.4px;
-        }
 
         .navbar .btn-primary,
         .navbar .btn-outline {
@@ -515,31 +505,7 @@
         .search-card h4 { font-size: 0.95rem; font-weight: 700; margin-bottom: 8px; }
         .search-card p  { font-size: 0.82rem; color: var(--text-muted); line-height: 1.55; }
 
-        /* ─── PRICE TYPES ────────────────────────────────────── */
-        .price-cards {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 16px;
-        }
-        .price-card {
-            background: var(--dark-card);
-            border: 1px solid var(--dark-border);
-            border-radius: var(--radius-sm);
-            padding: 22px;
-            text-align: center;
-            position: relative;
-        }
-        .price-card .pc-tag {
-            display: inline-block;
-            font-size: 0.7rem; font-weight: 700;
-            padding: 3px 10px; border-radius: 100px;
-            margin-bottom: 12px;
-        }
-        .pct-blue   { background: rgba(26,107,250,0.12); color: var(--primary); }
-        .pct-green  { background: rgba(0,194,123,0.12); color: var(--accent); }
-        .pct-purple { background: rgba(167,139,250,0.12); color: var(--accent2); }
         .price-card h4 { font-size: 1rem; font-weight: 700; margin-bottom: 6px; }
-        .price-card .price-val { font-size: 1.4rem; font-weight: 800; color: var(--pos); margin-bottom: 8px; }
         .price-card p { font-size: 0.83rem; color: var(--text-muted); line-height: 1.55; }
 
         /* ─── CUSTOMIZATION ────────────────────────────────────── */
@@ -708,25 +674,10 @@
             border-radius: 100px; font-size: 0.7rem; font-weight: 700;
         }
         .badge-pos    { background: rgba(41,72,255,0.12); color: var(--pos); }
-        .badge-green  { background: rgba(0,194,123,0.12); color: #1fd89b; }
-        .badge-orange { background: rgba(245,158,11,0.12); color: #f5a623; }
     </style>
 </head>
 <body>
-<div class="navbar fixed-top">
-    <div class="container">
-        <div class="d-flex justify-content-between align-items-center w-100 py-2 py-md-3">
-            <a class="d-flex align-items-center" style="text-decoration: none" href="/">
-                <span class="navbar-brand m-0">Simplex<span class="text-primary">.</span></span>
-                <img src="/img/logo.png" alt="Simplex Gestion" width="36" height="36" class="ms-2">
-            </a>
-            <div class="d-flex align-items-center gap-2">
-                <a href="{{ route('business.getRegister') }}" class="btn btn-outline">Inscription</a>
-                <a href="{{ route('login') }}" class="btn btn-primary">Se connecter</a>
-            </div>
-        </div>
-    </div>
-</div>
+@include('seo.navbar')
 
 <main>
 
@@ -1662,19 +1613,7 @@
 </section>
 
 </main>
-<footer class="bg-dark text-white pt-5 pb-3">
-    <div class="container">
-        <div class="row align-items-center">
-            <div class="col-md-6 text-center text-md-start text-secondary small">
-                &copy; 2026 Simplex Gestion. Tous droits réservés.
-            </div>
-            <div class="col-md-6 text-center text-md-end text-secondary small mt-2 mt-md-0">
-                <a href="{{ url('/cgu') }}" class="text-secondary text-decoration-none me-3">CGU</a>
-                <a href="{{ url('/privacy') }}" class="text-secondary text-decoration-none">Politique de Confidentialité</a>
-            </div>
-        </div>
-    </div>
-</footer>
+@include('seo.footer')
 
 </body>
 </html>

@@ -73,16 +73,6 @@
             line-height: 1.7;
             overflow-x: hidden;
         }
-
-        .navbar {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(12px);
-            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-        }
-
-        .navbar-brand { font-weight: 800; font-size: 1.4rem; letter-spacing: -0.4px; }
-        .navbar .btn-primary, .navbar .btn-outline { padding: 8px 14px; font-size: 0.85rem; border-radius: 12px; }
-
         .hero {
             background: radial-gradient(circle at 100% 0%, #eff4ff 0%, #ffffff 70%);
             padding: 130px 24px 70px;
@@ -220,83 +210,6 @@
         .badge-orange { background: var(--badge-orange-bg); color: var(--badge-orange-text); }
         .badge-blue   { background: rgba(41,72,255,0.12); color: var(--primary); }
 
-        .mobile-device {
-            background: linear-gradient(145deg, #f8fafc, #eef3ff);
-            border: 1px solid var(--dark-border);
-            border-radius: 28px;
-            padding: 10px;
-            max-width: 330px;
-            margin: 0 auto;
-            box-shadow: 0 18px 50px rgba(15, 23, 42, 0.10);
-        }
-
-        .mobile-device .screen {
-            background: #fff;
-            border: 1px solid var(--dark-border);
-            border-radius: 21px;
-            overflow: hidden;
-        }
-
-        .phone-head {
-            padding: 14px 16px;
-            border-bottom: 1px solid var(--dark-border);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .phone-title { font-size: 0.88rem; font-weight: 800; }
-        .phone-meta { font-size: 0.7rem; color: var(--text-muted); }
-        .phone-body { padding: 14px; }
-
-        .phone-card {
-            background: #f8fafc;
-            border: 1px solid var(--dark-border);
-            border-radius: 10px;
-            padding: 12px;
-            margin-bottom: 10px;
-        }
-
-        .phone-card .label { font-size: 0.68rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; }
-        .phone-card .value { font-size: 1rem; font-weight: 800; margin-top: 3px; }
-        .phone-line { display:flex; justify-content:space-between; gap:12px; font-size:0.76rem; padding:8px 0; border-bottom:1px solid var(--dark-border); }
-        .phone-line:last-child { border-bottom:none; }
-
-        .transfer-flow {
-            display: grid; grid-template-columns: 1fr 100px 1fr; gap: 18px; align-items: center;
-            margin-top: 34px;
-        }
-
-        .transfer-node {
-            background: #fff; border: 1px solid var(--dark-border);
-            border-radius: var(--radius); padding: 24px; text-align: center;
-        }
-
-        .transfer-node .node-icon {
-            width: 50px; height: 50px; border-radius: 14px;
-            margin: 0 auto 12px;
-            display:flex; align-items:center; justify-content:center; font-size:1.5rem;
-        }
-
-        .node-blue { background: rgba(41,72,255,0.12); }
-        .node-green { background: rgba(16,185,129,0.12); }
-        .transfer-node h4 { font-size: 0.95rem; font-weight: 800; margin-bottom: 6px; }
-        .transfer-node p { font-size: 0.8rem; color: var(--text-muted); margin: 0; }
-
-        .transfer-arrow {
-            text-align:center; color:var(--primary); font-size:2rem; font-weight:700;
-        }
-
-        .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
-        .metric-card { background: var(--dark-card); border: 1px solid var(--dark-border); border-radius: var(--radius-sm); padding: 24px; }
-        .metric-card .metric-label { font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.07em; font-weight: 600; margin-bottom: 10px; }
-        .metric-card .metric-value { font-size: 1.7rem; font-weight: 800; margin-bottom: 6px; }
-        .metric-card .metric-trend { font-size: 0.8rem; color: var(--accent); }
-        .color-blue { color: var(--primary); }
-        .color-green { color: var(--accent); }
-        .color-orange { color: #f59e0b; }
-        .color-purple { color: #7c3aed; }
-
         .workflow-steps {
             display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
             gap: 0; position: relative; margin: 48px 0;
@@ -318,10 +231,6 @@
         .workflow-step h4 { font-size: 0.92rem; font-weight: 700; margin-bottom: 8px; }
         .workflow-step p  { font-size: 0.82rem; color: var(--text-muted); }
 
-        .faq-list { display: flex; flex-direction: column; gap: 12px; max-width: 900px; margin: 0 auto; }
-        .faq-item { background: #ffffff; border: 1px solid var(--dark-border); border-radius: var(--radius-sm); padding: 20px 24px; }
-        .faq-item h4 { font-size: 1rem; font-weight: 700; margin-bottom: 10px; color: var(--text-main); }
-        .faq-item p  { font-size: 0.9rem; color: var(--text-light); }
 
         .cta-section {
             padding: 80px 24px; text-align: center;
@@ -351,14 +260,6 @@
 
         .divider { height: 1px; background: #e2e8f0; margin: 0; }
 
-        .highlight-box {
-            background: rgba(41,72,255,0.06);
-            border: 1px solid rgba(41,72,255,0.14);
-            border-radius: var(--radius);
-            padding: 24px 26px;
-            margin-top: 28px;
-        }
-        /* ─── FORM MOCK ───────────────────────────────────── */
         .form-mock {
             background: var(--dark-card);
             border: 1px solid var(--dark-border);
@@ -473,8 +374,6 @@
 
 
         @media (max-width: 768px) {
-            .transfer-flow { grid-template-columns: 1fr; }
-            .transfer-arrow { transform: rotate(90deg); }
             .workflow-step:not(:last-child)::after { display:none; }
         }
 
@@ -487,21 +386,7 @@
 </head>
 
 <body>
-
-<div class="navbar fixed-top">
-    <div class="container">
-        <div class="d-flex justify-content-between align-items-center w-100 py-2 py-md-3">
-            <a class="d-flex align-items-center" style="text-decoration: none" href="/">
-                <span class="navbar-brand m-0">Simplex<span class="text-primary">.</span></span>
-                <img src="/img/logo.png" alt="Simplex Gestion" width="36" height="36" class="ms-2">
-            </a>
-            <div class="d-flex align-items-center gap-2">
-                <a href="{{ route('business.getRegister') }}" class="btn btn-outline">Inscription</a>
-                <a href="{{ route('login') }}" class="btn btn-primary">Se connecter</a>
-            </div>
-        </div>
-    </div>
-</div>
+@include('seo.navbar')
 
 <main>
 
@@ -929,19 +814,7 @@
 
 </main>
 
-<footer class="bg-dark text-white pt-5 pb-3">
-    <div class="container">
-        <div class="row align-items-center">
-            <div class="col-md-6 text-center text-md-start text-secondary small">
-                &copy; 2026 Simplex Gestion. Tous droits réservés.
-            </div>
-            <div class="col-md-6 text-center text-md-end text-secondary small mt-2 mt-md-0">
-                <a href="{{ url('/cgu') }}" class="text-secondary text-decoration-none me-3">CGU</a>
-                <a href="{{ url('/privacy') }}" class="text-secondary text-decoration-none">Politique de Confidentialité</a>
-            </div>
-        </div>
-    </div>
-</footer>
+@include('seo.footer')
 
 </body>
 </html>

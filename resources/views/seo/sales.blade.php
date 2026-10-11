@@ -64,24 +64,8 @@
             overflow-x: hidden;
         }
 
-        .navbar {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(12px);
-            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-        }
 
-        .navbar-brand {
-            font-weight: 800;
-            font-size: 1.4rem;
-            letter-spacing: -0.4px;
-        }
 
-        .navbar .btn-primary,
-        .navbar .btn-outline {
-            padding: 8px 14px;
-            font-size: 0.85rem;
-            border-radius: 12px;
-        }
 
         /* ─── HERO ──────────────────────────────────────────── */
         .hero {
@@ -129,16 +113,7 @@
             font-size: 1.15rem;
             color: var(--text-light);
         }
-        .hero-stats {
-            display: flex;
-            justify-content: center;
-            gap: 48px;
-            flex-wrap: wrap;
-            position: relative;
-        }
-        .hero-stat {
-            text-align: center;
-        }
+
         .hero-stat strong {
             display: block;
             font-size: 2rem;
@@ -518,66 +493,10 @@
         .workflow-step h4 { font-size: 0.92rem; font-weight: 700; margin-bottom: 8px; }
         .workflow-step p  { font-size: 0.82rem; color: var(--text-muted); }
 
-        /* ─── METRICS ─────────────────────────────────────── */
-        .metrics-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 16px;
-            margin-top: 16px;
-        }
-        .metric-card {
-            background: var(--dark-card);
-            border: 1px solid var(--dark-border);
-            border-radius: var(--radius-sm);
-            padding: 24px;
-        }
-        .metric-card .metric-label {
-            font-size: 0.8rem;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.07em;
-            font-weight: 600;
-            margin-bottom: 10px;
-        }
-        .metric-card .metric-value {
-            font-size: 1.85rem;
-            font-weight: 800;
-            margin-bottom: 6px;
-        }
-        .metric-card .metric-trend {
-            font-size: 0.8rem;
-            color: var(--accent);
-        }
-        .color-blue   { color: var(--primary); }
-        .color-green  { color: var(--accent); }
-        .color-purple { color: #a78bfa; }
-        .color-orange { color: #f59e0b; }
-
-        /* ─── FEATURE TABS ─────────────────────────────────── */
         .tabs-section {
             margin-top: 48px;
         }
-        .tabs-nav {
-            display: flex;
-            gap: 4px;
-            border-bottom: 1px solid var(--dark-border);
-            margin-bottom: 32px;
-            overflow-x: auto;
-        }
-        .tab-btn {
-            padding: 10px 20px;
-            font-size: 0.88rem;
-            font-weight: 600;
-            color: var(--text-muted);
-            border-bottom: 2px solid transparent;
-            cursor: default;
-            white-space: nowrap;
-            transition: color 0.2s;
-        }
-        .tab-btn.active {
-            color: var(--primary);
-            border-bottom-color: var(--primary);
-        }
+
         .tab-content-grid {
             display: grid;
             grid-template-columns: 1fr 1fr 1fr;
@@ -751,20 +670,7 @@
     </style>
 </head>
 <body>
-<div class="navbar fixed-top">
-    <div class="container">
-        <div class="d-flex justify-content-between align-items-center w-100 py-2 py-md-3">
-            <a class="d-flex align-items-center" style="text-decoration: none" href="/">
-                <span class="navbar-brand m-0">Simplex<span class="text-primary">.</span></span>
-                <img src="/img/logo.png" alt="Simplex Gestion" width="36" height="36" class="ms-2">
-            </a>
-            <div class="d-flex align-items-center gap-2">
-                <a href="{{ route('business.getRegister') }}" class="btn btn-outline">Inscription</a>
-                <a href="{{ route('login') }}" class="btn btn-primary">Se connecter</a>
-            </div>
-        </div>
-    </div>
-</div>
+@include('seo.navbar')
 
 <main>
 <!-- ═══════════════════════════════════════════════════════ -->
@@ -786,7 +692,7 @@
 <!-- ═══════════════════════════════════════════════════════ -->
 <section class="section">
     <div class="section-tag">Vue d'ensemble</div>
-    <h2 class="section-title">Tout votre cycle de vente en un seul endroit</h2>
+    <h3 class="section-title">Tout votre cycle de vente en un seul endroit</h3>
     <p class="section-subtitle">
         Du premier devis à la livraison finale, Simplex Gestion vous offre un tableau de bord complet pour maîtriser chaque étape de votre processus commercial.
     </p>
@@ -794,8 +700,8 @@
     <div class="overview-grid">
         <div class="overview-card">
             <div class="card-icon icon-blue">🧾</div>
-            <h3>Factures & devis</h3>
-            <p>Créez des factures conformes à la loi de finances en choisissant parmi ces 7 modèles de factures. Gérez vos devis clients et convertissez-les en factures en un seul clic.</p>
+            <h3>Factures, devis, bon de livraison et bordereau</h3>
+            <p>Créez des factures conformes à la loi de finances en choisissant parmi ces 7 modèles de factures. Gérez vos devis clients et convertissez-les en factures en un seul clic. </p>
         </div>
         <div class="overview-card">
             <div class="card-icon icon-green">💰</div>
@@ -820,7 +726,7 @@
         <div class="overview-card">
             <div class="card-icon icon-red">📊</div>
             <h3>Remises & promotion</h3>
-            <p>Exportez vos ventes au format CSV, Excel ou PDF. Filtrez par date, client, emplacement, mode de paiement ou statut pour des analyses précises.</p>
+            <p>Appliquez facilement des réductions ciblées sur vos produits et gérez vos promotion en toute simplicité pour fidéliser vos clients..</p>
         </div>
     </div>
 </section>
@@ -833,7 +739,7 @@
 <div class="section-alt">
     <section class="section">
         <div class="section-tag">Tableau de bord des ventes</div>
-        <h2 class="section-title">Toutes vos ventes, visibles en un coup d'œil</h2>
+        <h3 class="section-title">Toutes vos ventes, visibles en un coup d'œil</h3>
         <p class="section-subtitle">
             Un tableau de bord puissant et filtrable qui affiche l'intégralité de votre activité commerciale : numéro de facture, client, montant, mode de paiement et statut d'expédition.
         </p>
@@ -955,7 +861,7 @@
 <div class="section-alt">
     <section class="section">
         <div class="section-tag">Encaissement</div>
-        <h2 class="section-title">Tous les modes de paiement, dans une seule interface</h2>
+        <h3 class="section-title">Tous les modes de paiement, dans une seule interface</h3>
         <p class="section-subtitle">
             Simplex Gestion s'adapte à votre réalité terrain. Que votre client paie en espèces, par chèque ou en plusieurs fois, le système enregistre chaque règlement avec précision et calcule automatiquement le rendu-monnaie et le reste à percevoir.
         </p>
@@ -1095,7 +1001,7 @@
 <!-- ═══════════════════════════════════════════════════════ -->
 <section class="section">
     <div class="section-tag">Des prix sur mesure</div>
-    <h2 class="section-title">Grilles Tarifaires Personnalisées</h2>
+    <h3 class="section-title">Grilles Tarifaires Personnalisées</h3>
     <p class="section-subtitle">
         Définissez des grilles tarifaires par client ou choisissez-les manuellement lors de la vente : gros, demi-gros, détail, fidèle, occasionnel, ou tout autre niveau personnalisé.
     </p>
@@ -1187,7 +1093,7 @@
 <div class="section-alt">
     <section class="section">
         <div class="section-tag">Retours & Remises</div>
-        <h2 class="section-title">Retours de vente</h2>
+        <h3 class="section-title">Retours de vente</h3>
         <p class="section-subtitle">
             Les retours font partie du quotidien du négoce. Simplex Gestion vous permet de les traiter proprement, de les relier à la vente d'origine et de mettre à jour votre stock en conséquence.
         </p>
@@ -1246,7 +1152,7 @@
 <!-- ═══════════════════════════════════════════════════════ -->
 <section class="section">
     <div class="section-tag">Exports & Impressions</div>
-    <h2 class="section-title">Vos données, dans le format qu'il vous faut</h2>
+    <h3 class="section-title">Vos données, dans le format qu'il vous faut</h3>
     <p class="section-subtitle">
         Exportez vos ventes et factures en un clic dans les formats les plus utilisés, pour votre comptable, votre direction ou vos archives.
     </p>
@@ -1290,7 +1196,7 @@
 <!-- ═══════════════════════════════════════════════════════ -->
 <section class="section">
     <div class="section-tag">Importation</div>
-    <h2 class="section-title">Importez vos ventes existantes en masse</h2>
+    <h3 class="section-title">Importez vos ventes existantes en masse</h3>
     <p class="section-subtitle">
         Vous migrez depuis un autre système ? Simplex Gestion vous permet d'importer vos données de ventes historiques directement par fichier — sans ressaisie manuelle, sans perte de données.
     </p>
@@ -1322,7 +1228,7 @@
 <!-- ═══════════════════════════════════════════════════════ -->
 <section class="section">
     <div class="section-tag">Processus de vente</div>
-    <h2 class="section-title">Un flux de travail complet, de A à Z</h2>
+    <h3 class="section-title">Un flux de travail complet, de A à Z</h3>
     <p class="section-subtitle">
         Simplex Gestion couvre l'intégralité du cycle commercial. Chaque étape s'enchaîne naturellement, sans double saisie et sans perte d'information.
     </p>
@@ -1358,7 +1264,7 @@
 <!--  CTA                                                    -->
 <!-- ═══════════════════════════════════════════════════════ -->
 <section class="cta-section">
-    <h2>Prêt à transformer votre gestion commerciale ?</h2>
+    <h3>Prêt à transformer votre gestion commerciale ?</h3>
     <p>
         Rejoignez des centaines de grossistes et distributeurs tunisiens qui pilotent leurs ventes avec Simplex Gestion. Commencez dès aujourd'hui, sans engagement.
     </p>
@@ -1368,25 +1274,13 @@
     </div>
     <div style="margin-top:32px; display:flex; justify-content:center; gap:40px; flex-wrap:wrap;">
         <span style="font-size:0.85rem; color:white;">✓ Aucune carte bancaire requise</span>
-        <span style="font-size:0.85rem; color:white">✓ Language en arabe & français</span>
+        <span style="font-size:0.85rem; color:white">✓ Langue en arabe & français</span>
         <span style="font-size:0.85rem; color:white">✓ service client 7j/7</span>
     </div>
 </section>
 
 </main>
-<footer class="bg-dark text-white pt-5 pb-3">
-    <div class="container">
-        <div class="row align-items-center">
-            <div class="col-md-6 text-center text-md-start text-secondary small">
-                &copy; 2026 Simplex Gestion. Tous droits réservés.
-            </div>
-            <div class="col-md-6 text-center text-md-end text-secondary small mt-2 mt-md-0">
-                <a href="{{ url('/cgu') }}" class="text-secondary text-decoration-none me-3">CGU</a>
-                <a href="{{ url('/privacy') }}" class="text-secondary text-decoration-none">Politique de Confidentialité</a>
-            </div>
-        </div>
-    </div>
-</footer>
+@include('seo.footer')
 
 </body>
 </html>

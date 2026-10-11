@@ -68,17 +68,6 @@
             overflow-x: hidden;
         }
 
-        .navbar {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(12px);
-            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-        }
-
-        .navbar-brand {
-            font-weight: 800;
-            font-size: 1.4rem;
-            letter-spacing: -0.4px;
-        }
 
         .navbar .btn-primary,
         .navbar .btn-outline {
@@ -189,7 +178,6 @@
         .icon-purple { background: rgba(167,139,250,0.12); }
         .icon-teal   { background: rgba(20,184,166,0.12); }
         .icon-rose   { background: rgba(236,72,153,0.12); }
-        .icon-red    { background: rgba(239,68,68,0.12); }
 
         .card h3 { font-size: 1.02rem; font-weight: 700; margin-bottom: 10px; }
         .card p  { font-size: 0.9rem; color: var(--text-muted); line-height: 1.65; }
@@ -269,7 +257,6 @@
             border-radius: 8px;
         }
         .form-section:first-of-type { margin-top: 12px; }
-        .form-section.no-bg { background: transparent; border: none; padding: 0; margin: 0; }
 
         .form-grid-3 {
             display: grid;
@@ -365,7 +352,7 @@
             border-radius: 3px;
             background: #fff;
         }
-        .form-check .cbx.checked { background: var(--amber); border-color: var(--amber); }
+
 
         .form-bottom-bar {
             background: #fff;
@@ -431,8 +418,6 @@
         .ci-purple { background: rgba(167,139,250,0.15); color: var(--accent2); }
         .ci-rose   { background: rgba(236,72,153,0.15); color: var(--rose); }
         .ci-amber  { background: rgba(245,158,11,0.15); color: var(--amber); }
-        .ci-teal   { background: rgba(20,184,166,0.15); color: var(--teal); }
-        .ci-red    { background: rgba(239,68,68,0.15); color: var(--danger); }
 
         .cat-amount {
             margin-left: auto;
@@ -456,11 +441,7 @@
             margin-top: 14px;
         }
         .alert-amber  { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.3); color: #fbbf24; }
-        .alert-blue   { background: rgba(26,107,250,0.08); border: 1px solid rgba(26,107,250,0.3); color: #93c5fd; }
-        .alert-green  { background: rgba(0,194,123,0.08); border: 1px solid rgba(0,194,123,0.3); color: #1fd89b; }
-        .alert-rose   { background: rgba(236,72,153,0.08); border: 1px solid rgba(236,72,153,0.3); color: #f9a8d4; }
 
-        /* ─── RECURRENCE MOCK ─────────────────────────────── */
         .recur-mock {
             background: var(--dark-card);
             border: 1px solid var(--dark-border);
@@ -680,7 +661,6 @@
         .fi-purple { background: var(--accent2); }
         .fi-teal   { background: var(--teal); }
         .fi-rose   { background: var(--rose); }
-        .fi-red    { background: var(--danger); }
         .fi-dark   { background: #ffffff; border: 1px solid var(--dark-border); color: var(--text-light); }
         .feat-card h4 { font-size: 0.92rem; font-weight: 700; margin-bottom: 4px; }
         .feat-card p  { font-size: 0.82rem; color: var(--text-muted); line-height: 1.55; }
@@ -745,8 +725,6 @@
             color: var(--primary);
             border-color: #fff;
         }
-
-
         .divider { height: 1px; background: #e2e8f0; }
 
         .badge {
@@ -756,24 +734,10 @@
         .badge-amber  { background: rgba(245,158,11,0.12); color: var(--amber); }
         .badge-green  { background: rgba(0,194,123,0.12); color: #1fd89b; }
         .badge-red    { background: rgba(239,68,68,0.12); color: #f87171; }
-        .badge-blue   { background: rgba(26,107,250,0.12); color: var(--primary); }
     </style>
 </head>
 <body>
-<div class="navbar fixed-top">
-    <div class="container">
-        <div class="d-flex justify-content-between align-items-center w-100 py-2 py-md-3">
-            <a class="d-flex align-items-center" style="text-decoration: none" href="/">
-                <span class="navbar-brand m-0">Simplex<span class="text-primary">.</span></span>
-                <img src="/img/logo.png" alt="Simplex Gestion" width="36" height="36" class="ms-2">
-            </a>
-            <div class="d-flex align-items-center gap-2">
-                <a href="{{ route('business.getRegister') }}" class="btn btn-outline">Inscription</a>
-                <a href="{{ route('login') }}" class="btn btn-primary">Se connecter</a>
-            </div>
-        </div>
-    </div>
-</div>
+@include('seo.navbar')
 
 <main>
 
@@ -1605,19 +1569,7 @@
 </section>
 
 </main>
-<footer class="bg-dark text-white pt-5 pb-3">
-    <div class="container">
-        <div class="row align-items-center">
-            <div class="col-md-6 text-center text-md-start text-secondary small">
-                &copy; 2026 Simplex Gestion. Tous droits réservés.
-            </div>
-            <div class="col-md-6 text-center text-md-end text-secondary small mt-2 mt-md-0">
-                <a href="{{ url('/cgu') }}" class="text-secondary text-decoration-none me-3">CGU</a>
-                <a href="{{ url('/privacy') }}" class="text-secondary text-decoration-none">Politique de Confidentialité</a>
-            </div>
-        </div>
-    </div>
-</footer>
+@include('seo.footer')
 
 </body>
 </html>

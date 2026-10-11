@@ -65,18 +65,6 @@
             overflow-x: hidden;
         }
 
-        .navbar {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(12px);
-            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-        }
-
-        .navbar-brand {
-            font-weight: 800;
-            font-size: 1.4rem;
-            letter-spacing: -0.4px;
-        }
-
         .navbar .btn-primary,
         .navbar .btn-outline {
             padding: 8px 14px;
@@ -130,13 +118,7 @@
             font-size: 1.15rem;
             color: var(--text-light);
         }
-        .hero-stats {
-            display: flex;
-            justify-content: center;
-            gap: 48px;
-            flex-wrap: wrap;
-            position: relative;
-        }
+
         .hero-stat strong { display: block; font-size: 2rem; font-weight: 800; color: var(--accent); }
         .hero-stat span   { font-size: 0.88rem; color: var(--text-muted); }
 
@@ -274,17 +256,6 @@
         .mock-topbar .mtitle { font-size: 0.78rem; color: var(--text-muted); margin-left: auto; }
         .mock-body { padding: 20px; }
 
-        .mock-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-        .mock-btn {
-            padding: 5px 12px;
-            border-radius: 5px; font-size: 0.73rem; font-weight: 600;
-            border: 1px solid var(--dark-border);
-            background: transparent; color: var(--text-muted);
-        }
-        .mock-btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
-        .mock-btn.green   { background: rgba(41,72,255,0.15); color: var(--accent); border-color: rgba(41,72,255,0.3); }
-        .mock-btn.orange  { background: rgba(245,158,11,0.12); color: var(--warn); border-color: rgba(245,158,11,0.3); }
-
         .tbl-head {
             display: grid; gap: 8px;
             padding: 8px 10px;
@@ -299,26 +270,21 @@
             border-radius: 6px; margin-bottom: 2px; align-items: center;
         }
         .tbl-row:hover { background: rgba(41,72,255,0.06); }
-        .cols-5 { grid-template-columns: 2fr 1fr 1fr 1fr 1fr; }
-        .cols-6 { grid-template-columns: 1fr 1fr 1fr 1fr 1fr 1fr; }
+
         .cols-4 { grid-template-columns: 2fr 1fr 1fr 1fr; }
 
         .badge {
             display: inline-block; padding: 2px 9px;
             border-radius: 100px; font-size: 0.7rem; font-weight: 700;
         }
-        .badge-green  { background: rgba(41,72,255,0.12); color: #1d4ed8; }
+
         .badge-orange { background: rgba(245,158,11,0.12); color: #f5a623; }
         .badge-red    { background: rgba(239,68,68,0.12);  color: #f87171; }
-        .badge-blue   { background: rgba(26,107,250,0.12); color: #60a5fa; }
+
         .badge-purple { background: rgba(167,139,250,0.12); color: #a78bfa; }
 
-        .val-blue   { color: var(--primary); font-weight: 600; }
-        .val-green  { color: var(--accent); font-weight: 600; }
-        .val-orange { color: var(--warn); font-weight: 600; }
+
         .val-red    { color: var(--danger); font-weight: 600; }
-        .val-muted  { color: var(--text-muted); }
-        .val-bold   { font-weight: 700; }
 
         /* ─── ALERT BOX ───────────────────────────────────────── */
         .alert-box {
@@ -332,28 +298,7 @@
         .alert-orange { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.25); color: #fbbf24; }
         .alert-green  { background: rgba(41,72,255,0.08); border: 1px solid rgba(41,72,255,0.25); color: #2563eb; }
 
-        /* ─── STAT CARDS ─────────────────────────────────────── */
-        .stat-row {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 16px;
-        }
-        .stat-card {
-            background: var(--dark-card);
-            border: 1px solid var(--dark-border);
-            border-radius: var(--radius-sm);
-            padding: 22px;
-        }
-        .stat-card .slabel { font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.07em; font-weight: 600; margin-bottom: 10px; }
-        .stat-card .sval   { font-size: 1.75rem; font-weight: 800; margin-bottom: 6px; }
-        .stat-card .strend { font-size: 0.78rem; }
 
-        /* ─── VALUATION TABLE ─────────────────────────────────── */
-        .val-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 0.85rem;
-        }
         .val-table th {
             text-align: left;
             padding: 10px 14px;
@@ -414,61 +359,7 @@
         .reason-card h4 { font-size: 0.88rem; font-weight: 700; margin-bottom: 4px; }
         .reason-card p  { font-size: 0.78rem; color: var(--text-muted); }
 
-        /* ─── VALUATION METHODS ──────────────────────────────── */
-        .method-cards {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 18px;
-            margin-top: 32px;
-        }
-        .method-card {
-            background: var(--dark-card);
-            border: 1px solid var(--dark-border);
-            border-radius: var(--radius-sm);
-            padding: 24px;
-            position: relative;
-            overflow: hidden;
-        }
-        .method-card::before {
-            content: '';
-            position: absolute; top: 0; left: 0; right: 0; height: 3px;
-        }
-        .method-card.green::before { background: var(--accent); }
-        .method-card.blue::before  { background: var(--primary); }
-        .method-card.purple::before { background: var(--accent2); }
-        .method-card.orange::before { background: var(--warn); }
-        .method-card h4 { font-size: 1rem; font-weight: 700; margin-bottom: 8px; }
-        .method-card .method-tag {
-            display: inline-block; font-size: 0.7rem; font-weight: 700;
-            padding: 2px 10px; border-radius: 100px; margin-bottom: 12px;
-        }
-        .tag-green  { background: rgba(41,72,255,0.12); color: var(--accent); }
-        .tag-blue   { background: rgba(26,107,250,0.12); color: var(--primary); }
-        .tag-purple { background: rgba(167,139,250,0.12); color: var(--accent2); }
-        .tag-orange { background: rgba(245,158,11,0.12); color: var(--warn); }
-        .method-card p { font-size: 0.85rem; color: var(--text-muted); line-height: 1.6; }
 
-        /* ─── INVENTORY PROGRESS ─────────────────────────────── */
-        .inventory-item {
-            display: flex; align-items: center; gap: 14px;
-            padding: 12px 0;
-            border-bottom: 1px solid var(--dark-border);
-        }
-        .inventory-item:last-child { border-bottom: none; }
-        .inv-name { flex: 1; font-size: 0.88rem; font-weight: 600; }
-        .inv-ref  { font-size: 0.75rem; color: var(--text-muted); }
-        .inv-bar-wrap { flex: 2; }
-        .inv-bar-bg {
-            background: #f1f5f9;
-            border-radius: 100px; height: 8px; overflow: hidden;
-        }
-        .inv-bar { height: 100%; border-radius: 100px; }
-        .bar-green  { background: var(--accent); }
-        .bar-orange { background: var(--warn); }
-        .bar-red    { background: var(--danger); }
-        .inv-qty { font-size: 0.85rem; font-weight: 700; min-width: 80px; text-align: right; }
-
-        /* ─── TRANSFER VISUAL ────────────────────────────────── */
         .transfer-visual {
             display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
             background: var(--dark-card);
@@ -488,7 +379,7 @@
         .transfer-loc .loc-label { font-size: 0.7rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; margin-bottom: 4px; }
         .transfer-loc .loc-name  { font-size: 0.95rem; font-weight: 700; }
         .transfer-arrow { font-size: 1.4rem; color: var(--primary); }
-        .transfer-badge { font-size: 0.8rem; font-weight: 600; }
+
 
         /* ─── CTA ─────────────────────────────────────────────── */
         .cta-section {
@@ -576,26 +467,12 @@
         }
 
         @media (max-width: 640px) {
-            .cols-5, .cols-6 { grid-template-columns: 1fr 1fr 1fr; }
             .tbl-row .hide-sm, .tbl-head .hide-sm { display: none; }
         }
     </style>
 </head>
 <body>
-<div class="navbar fixed-top">
-    <div class="container">
-        <div class="d-flex justify-content-between align-items-center w-100 py-2 py-md-3">
-            <a class="d-flex align-items-center" style="text-decoration: none" href="/">
-                <span class="navbar-brand m-0">Simplex<span class="text-primary">.</span></span>
-                <img src="/img/logo.png" alt="Simplex Gestion" width="36" height="36" class="ms-2">
-            </a>
-            <div class="d-flex align-items-center gap-2">
-                <a href="{{ route('business.getRegister') }}" class="btn btn-outline">Inscription</a>
-                <a href="{{ route('login') }}" class="btn btn-primary">Se connecter</a>
-            </div>
-        </div>
-    </div>
-</div>
+@include('seo.navbar')
 
 <main>
 <!-- ═══════════════════════════════════════════════════════ -->
@@ -1109,19 +986,7 @@
 </section>
 
 </main>
-<footer class="bg-dark text-white pt-5 pb-3">
-    <div class="container">
-        <div class="row align-items-center">
-            <div class="col-md-6 text-center text-md-start text-secondary small">
-                &copy; 2026 Simplex Gestion. Tous droits réservés.
-            </div>
-            <div class="col-md-6 text-center text-md-end text-secondary small mt-2 mt-md-0">
-                <a href="{{ url('/cgu') }}" class="text-secondary text-decoration-none me-3">CGU</a>
-                <a href="{{ url('/privacy') }}" class="text-secondary text-decoration-none">Politique de Confidentialité</a>
-            </div>
-        </div>
-    </div>
-</footer>
+@include('seo.footer')
 
 </body>
 </html>

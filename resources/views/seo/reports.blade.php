@@ -15,7 +15,7 @@
     <meta property="og:url" content="{{ url()->current() }}">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="Rapports et statistiques de gestion en Tunisie | Simplex Gestion">
-    <meta name="twitter:description" content="17+ rapports prêts à l'emploi pour piloter ventes, stock, achats et performance financière.">
+    <meta name="twitter:description" content="19 rapports prêts à l'emploi pour piloter ventes, stock, achats et performance financière.">
     <script type="application/ld+json">
         {
             "@context": "https://schema.org",
@@ -70,24 +70,7 @@
             overflow-x: hidden;
         }
 
-        .navbar {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(12px);
-            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-        }
 
-        .navbar-brand {
-            font-weight: 800;
-            font-size: 1.4rem;
-            letter-spacing: -0.4px;
-        }
-
-        .navbar .btn-primary,
-        .navbar .btn-outline {
-            padding: 8px 14px;
-            font-size: 0.85rem;
-            border-radius: 12px;
-        }
 
         /* ─── HERO ────────────────────────────────────────────── */
         .hero {
@@ -127,9 +110,6 @@
             max-width: 720px; margin: 0 auto 40px;
             font-size: 1.15rem; color: var(--text-light);
         }
-        .hero-stats { display: flex; justify-content: center; gap: 48px; flex-wrap: wrap; position: relative; }
-        .hero-stat strong { display: block; font-size: 2rem; font-weight: 800; color: var(--cyan); }
-        .hero-stat span   { font-size: 0.88rem; color: var(--text-muted); }
 
         /* ─── SECTION ─────────────────────────────────────────── */
         .section { padding: 80px 24px; max-width: 1200px; margin: 0 auto; }
@@ -156,10 +136,7 @@
         .section-tag.amber::before  { background: var(--amber); }
         .section-tag.rose   { color: var(--rose); }
         .section-tag.rose::before   { background: var(--rose); }
-        .section-tag.danger { color: var(--danger); }
-        .section-tag.danger::before { background: var(--danger); }
-        .section-tag.teal   { color: var(--teal); }
-        .section-tag.teal::before   { background: var(--teal); }
+
 
         .section-title    { font-size: clamp(1.6rem, 3.5vw, 2.4rem); font-weight: 800; line-height: 1.25; margin-bottom: 16px; }
         .section-subtitle { font-size: 1.05rem; color: var(--text-light); max-width: 720px; margin-bottom: 56px; }
@@ -186,15 +163,11 @@
             font-size: 1.3rem; margin-bottom: 16px;
         }
         .icon-cyan   { background: rgba(6,182,212,0.12); }
-        .icon-blue   { background: rgba(26,107,250,0.12); }
+
         .icon-green  { background: rgba(0,194,123,0.12); }
-        .icon-purple { background: rgba(167,139,250,0.12); }
+
         .icon-amber  { background: rgba(245,158,11,0.12); }
         .icon-rose   { background: rgba(236,72,153,0.12); }
-        .icon-teal   { background: rgba(20,184,166,0.12); }
-        .icon-red    { background: rgba(239,68,68,0.12); }
-        .icon-indigo { background: rgba(99,102,241,0.12); }
-        .icon-pos    { background: rgba(255,138,61,0.12); }
 
         .card h3 { font-size: 1.02rem; font-weight: 700; margin-bottom: 10px; }
         .card p  { font-size: 0.9rem; color: var(--text-muted); line-height: 1.65; }
@@ -233,9 +206,9 @@
         .feature-list li.green::before  { background: rgba(0,194,123,0.15); color: var(--accent); }
         .feature-list li.purple::before { background: rgba(167,139,250,0.15); color: var(--accent2); }
         .feature-list li.amber::before  { background: rgba(245,158,11,0.15); color: var(--amber); }
-        .feature-list li.danger::before { background: rgba(239,68,68,0.15); color: var(--danger); }
+
         .feature-list li.rose::before   { background: rgba(236,72,153,0.15); color: var(--rose); }
-        .feature-list li.teal::before   { background: rgba(20,184,166,0.15); color: var(--teal); }
+
 
         /* ─── REPORTS MENU MOCK ───────────────────────────── */
         .menu-mock {
@@ -365,7 +338,7 @@
         }
         .bar-pair .bar.b1 { background: var(--cyan); }
         .bar-pair .bar.b2 { background: var(--rose); }
-        .bar-pair .bar.b3 { background: var(--amber); }
+
         .bar-pair .lbl-x {
             position: absolute;
             bottom: -22px; left: 50%; transform: translateX(-50%);
@@ -426,7 +399,7 @@
         .kpi-card .kp-val { font-size: 1.4rem; font-weight: 800; margin-top: 4px; }
         .kpi-card .kp-trend { font-size: 0.7rem; margin-top: 4px; }
         .kp-up   { color: var(--accent); }
-        .kp-down { color: var(--danger); }
+
 
         /* Donut */
         .donut-wrap {
@@ -471,26 +444,6 @@
         }
         .donut-legend .dl-row .pct {
             margin-left: auto; font-weight: 700;
-        }
-
-        /* Line chart simulation */
-        .line-chart {
-            height: 180px;
-            background: #ffffff;
-            border: 1px solid var(--dark-border);
-            border-radius: 8px;
-            padding: 16px;
-            position: relative;
-            overflow: hidden;
-        }
-        .line-chart svg { width: 100%; height: 100%; }
-        .line-grid {
-            stroke: #d1d5db;
-            stroke-width: 1;
-        }
-        .line-path {
-            fill: none;
-            stroke-width: 2.5;
         }
 
         /* Stock badges */
@@ -557,29 +510,13 @@
             border-radius: 100px; cursor: pointer;
         }
         .pt.active { background: var(--cyan); color: #fff; border-color: var(--cyan); font-weight: 700; }
-
-        .export-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
-        .export-btn-d {
-            background: #ffffff; border: 1px solid var(--dark-border);
-            color: var(--text-light);
-            padding: 7px 12px; border-radius: 6px;
-            font-size: 0.78rem;
-            display: inline-flex; align-items: center; gap: 6px;
-        }
-
-        /* ─── ALERT BOX ───────────────────────────────────────── */
         .alert-box {
             border-radius: var(--radius-sm);
             padding: 12px 16px; font-size: 0.85rem;
             display: flex; align-items: flex-start; gap: 10px;
             margin-top: 14px;
         }
-        .alert-cyan   { background: rgba(6,182,212,0.08); border: 1px solid rgba(6,182,212,0.3); color: var(--cyan-light); }
-        .alert-amber  { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.3); color: #fbbf24; }
         .alert-green  { background: rgba(0,194,123,0.08); border: 1px solid rgba(0,194,123,0.3); color: #1fd89b; }
-        .alert-rose   { background: rgba(236,72,153,0.08); border: 1px solid rgba(236,72,153,0.3); color: #f9a8d4; }
-
-        /* ─── REPORT GRID (17 reports list) ─────────────────── */
         .reports-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -701,20 +638,7 @@
     </style>
 </head>
 <body>
-<div class="navbar fixed-top">
-    <div class="container">
-        <div class="d-flex justify-content-between align-items-center w-100 py-2 py-md-3">
-            <a class="d-flex align-items-center" style="text-decoration: none" href="/">
-                <span class="navbar-brand m-0">Simplex<span class="text-primary">.</span></span>
-                <img src="/img/logo.png" alt="Simplex Gestion" width="36" height="36" class="ms-2">
-            </a>
-            <div class="d-flex align-items-center gap-2">
-                <a href="{{ route('business.getRegister') }}" class="btn btn-outline">Inscription</a>
-                <a href="{{ route('login') }}" class="btn btn-primary">Se connecter</a>
-            </div>
-        </div>
-    </div>
-</div>
+@include('seo.navbar')
 
 <main>
 
@@ -725,7 +649,7 @@
     <div class="hero-label">Module Rapports & Statistiques — Simplex Gestion</div>
     <h1>Toute votre activité,<br><span>en données claires & exploitables</span></h1>
     <p>
-        17 rapports prêts à l'emploi pour piloter votre activité au quotidien : profit & perte, marges, stocks, ventes, achats, encaissements, dépenses, performance commerciaux. Filtrez par période, exportez en un clic, prenez les bonnes décisions.
+        19 rapports prêts à l'emploi pour piloter votre activité au quotidien : profit & perte, marges, stocks, ventes, achats, encaissements, dépenses, performance commerciaux. Filtrez par période, exportez en un clic, prenez les bonnes décisions.
     </p>
 </section>
 
@@ -775,12 +699,12 @@
         <div class="feature-row">
             <div class="feature-content">
                 <div class="section-tag">Le menu Rapports</div>
-                <h3>17 rapports, accessibles depuis un seul menu</h3>
+                <h3>19 rapports, accessibles depuis un seul menu</h3>
                 <p>
                     Un clic sur le menu <strong>Rapports</strong> et vous accédez à l'ensemble des rapports disponibles, classés logiquement et identifiables d'un coup d'œil. Chaque rapport est interactif : filtrez par période, par lieu d'affaires, par utilisateur, exportez ou imprimez en un clic.
                 </p>
                 <ul class="feature-list">
-                    <li>17 rapports métier prêts à l'emploi</li>
+                    <li>19 rapports métier prêts à l'emploi</li>
                     <li>Accès instantané depuis le menu latéral</li>
                     <li>Filtres communs : période, lieu d'affaires, utilisateur, statut</li>
                     <li>Données toujours à jour, calculées en temps réel</li>
@@ -823,12 +747,10 @@
 
 <div class="divider"></div>
 
-<!-- ═══════════════════════════════════════════════════════ -->
-<!--  LISTE COMPLÈTE DES 17 RAPPORTS                         -->
-<!-- ═══════════════════════════════════════════════════════ -->
+
 <section class="section">
     <div class="section-tag">Catalogue complet</div>
-    <h2 class="section-title">Les 17 rapports en un coup d'œil</h2>
+    <h2 class="section-title">Les 19 rapports en un coup d'œil</h2>
     <p class="section-subtitle">
         Voici la liste exhaustive des rapports disponibles, regroupés par famille. Chacun est détaillé plus bas avec un aperçu visuel.
     </p>
@@ -1739,33 +1661,21 @@
 <section class="cta-section">
     <h2>Pilotez votre commerce<br>avec des données, pas avec votre intuition</h2>
     <p>
-        17 rapports prêts à l'emploi, alimentés en temps réel. Fini les tableaux Excel manuels et les bilans de fin de mois bricolés.
+        19 rapports prêts à l'emploi, alimentés en temps réel. Fini les tableaux Excel manuels et les bilans de fin de mois bricolés.
     </p>
     <div class="cta-buttons">
         <a href="/business/register" style="text-decoration:none" class="btn-primary">Démarrer gratuitement</a>
         <a href="https://wa.me/21693796501" style="text-decoration:none" class="btn-outline">Demander une démo</a>
     </div>
     <div style="margin-top:32px; display:flex; justify-content:center; gap:40px; flex-wrap:wrap;">
-        <span style="font-size:0.85rem; color:white;">✓ 17 rapports prêts à l'emploi</span>
+        <span style="font-size:0.85rem; color:white;">✓ 19 rapports prêts à l'emploi</span>
         <span style="font-size:0.85rem; color:white;">✓ Séléction par période</span>
         <span style="font-size:0.85rem; color:white;">✓ Données en temps réel</span>
     </div>
 </section>
 
 </main>
-<footer class="bg-dark text-white pt-5 pb-3">
-    <div class="container">
-        <div class="row align-items-center">
-            <div class="col-md-6 text-center text-md-start text-secondary small">
-                &copy; 2026 Simplex Gestion. Tous droits réservés.
-            </div>
-            <div class="col-md-6 text-center text-md-end text-secondary small mt-2 mt-md-0">
-                <a href="{{ url('/cgu') }}" class="text-secondary text-decoration-none me-3">CGU</a>
-                <a href="{{ url('/privacy') }}" class="text-secondary text-decoration-none">Politique de Confidentialité</a>
-            </div>
-        </div>
-    </div>
-</footer>
+@include('seo.footer')
 
 </body>
 </html>
