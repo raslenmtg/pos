@@ -1745,7 +1745,7 @@ class ProductController extends Controller
             foreach ($product->variations as $variation) {
                 $variation_group_prices = [];
                 foreach ($request->input('group_prices') as $key => $value) {
-                    if (isset($value[$variation->id])) {
+                    if (isset($value[$variation->id]) && (float)$value[$variation->id]['price']!=0) {
                         $variation_group_price =
                         VariationGroupPrice::where('variation_id', $variation->id)
                                             ->where('price_group_id', $key)
