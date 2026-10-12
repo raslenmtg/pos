@@ -5,7 +5,7 @@
      'welcome_message' => 'Bienvenue :name,',
      'total_sell' => 'Total des ventes',
      'total_purchase' => 'Total des achats',
-     'invoice_due' => 'Factures impayées',
+     'invoice_due' => 'Ventes impayées',
      'purchase_due' => 'Achats impayés',
      'today' => "Aujourd'hui",
      'this_week' => 'Cette semaine',

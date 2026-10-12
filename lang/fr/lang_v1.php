@@ -762,7 +762,7 @@ return [
     'name' => 'prénom',
     'name_ins' => 'Nom du produit',
     'net' => 'Net',
-    'net_home_tooltip' => 'Net = ventes totales - factures impayées - dépenses',
+    'net_home_tooltip' => 'Net = ventes totales - ventes impayées - dépenses',
     'net_price' => 'Prix net',
     'network' => 'Réseau',
     'new_booking' => 'Nouvelle réservation',
