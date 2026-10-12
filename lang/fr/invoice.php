@@ -10,6 +10,7 @@
      'add_invoice' => 'Ajouter un nouveau schéma de facture',
      'edit_invoice' => 'Modifier le schéma de facture',
      'name' => 'Nom',
+     'invoice' => 'Facture',
      'prefix' => 'Préfixe',
      'start_number' => 'Commencer à partir de',
      'total_digits' => 'Nombre de chiffres',

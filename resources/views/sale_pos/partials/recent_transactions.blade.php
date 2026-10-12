@@ -38,7 +38,7 @@
 
 						<a href="{{action([\App\Http\Controllers\SellPosController::class, 'printInvoice'], [$transaction->id])}}" class="print-invoice-link tw-dw-btn tw-dw-btn-sm tw-p-1 tw-dw-btn-outline tw-dw-btn-success">
 	    				<i class="fa fa-print text-muted" aria-hidden="true" title="{{__('lang_v1.click_to_print')}}"></i>
-                        @lang('messages.print')
+                        @lang('invoice.invoice')
 	    			</a>
 
                     @if(auth()->user()->can('sell.delete') || auth()->user()->can('direct_sell.delete'))
