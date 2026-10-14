@@ -177,7 +177,7 @@
     <table class="table table-condensed">
       <tr>
         <td>
-          @lang('cash_register.total_sales'):
+          @lang('cash_register.total_sales_paid'):
         </td>
         <td>
           <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_sale }}</span>

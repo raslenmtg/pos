@@ -5103,9 +5103,9 @@ class TransactionUtil extends Util
             $bal += ($credit - $debit);
             $balance = $this->num_f(abs($bal));
 
-            if ($bal < 0) {
-                $balance .= ' '.__('lang_v1.dr');
-            } /*elseif ($bal > 0) {
+            /*if ($bal < 0) {
+                $balance .= ' ';
+            } elseif ($bal > 0) {
                 $balance .= ' '.__('lang_v1.cr');
             }*/
 

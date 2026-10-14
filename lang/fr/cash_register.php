@@ -15,6 +15,7 @@
      'bank_transfer' => 'Virement',
      'other_payments' => 'Autres paiements',
      'total_sales' => 'Total des ventes',
+     'total_sales_paid' => 'Total des réglements',
      'total_cash' => 'Paiement en espèces',
      'current_register' => 'Caisse actuel',
      'close_register' => 'Clôturer la caisse',
