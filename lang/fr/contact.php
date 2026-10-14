@@ -29,5 +29,7 @@
      'total_purchase_paid' => "Total des paiements d'achat",
      'total_sale_paid' => 'Total des paiements de vente',
      'total_sale_due' => 'Total des ventes impayées',
+     'add_balance_reduction' => 'Ajouter une réduction du solde',
+     'balance_reduction_for' => 'Réduction du solde pour ',
      'customer' => 'Client',
  ];

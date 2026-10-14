@@ -51,7 +51,7 @@
 		<thead>
 			<tr class="row-border blue-heading">
 				<th>@lang('lang_v1.date')</th>
-				<th>@lang('lang_v1.transaction')</th>
+				<th>@lang('business.sale')</th>
 				<th>@lang('sale.amount')</th>
 				<th>@lang('lang_v1.balance')</th>
 			</tr>

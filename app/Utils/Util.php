@@ -1258,7 +1258,7 @@ class Util
         // aad type sell_return for to calculate total_sell_return 
         $query = Contact::where('contacts.id', $contact_id)
             ->join('transactions AS t', 'contacts.id', '=', 't.contact_id')
-            ->whereIn('t.type', ['sell', 'opening_balance', 'purchase', 'sell_return'])
+            ->whereIn('t.type', ['sell', 'opening_balance', 'purchase', 'sell_return','ledger_discount'])
             ->select(
                 DB::raw("SUM(IF(t.status = 'final' AND t.type = 'sell', final_total, 0)) as total_invoice"),
                 DB::raw("SUM(IF(t.type = 'purchase', final_total, 0)) as total_purchase"),
@@ -1266,7 +1266,8 @@ class Util
                 DB::raw("SUM(IF(t.type = 'purchase', (SELECT SUM(amount) FROM transaction_payments WHERE transaction_payments.transaction_id=t.id), 0)) as purchase_paid"),
                 DB::raw("SUM(IF(t.type = 'opening_balance', final_total, 0)) as opening_balance"),
                 DB::raw("SUM(IF(t.type = 'sell_return', final_total, 0)) as total_sell_return"),
-                DB::raw("SUM(IF(t.type = 'opening_balance', (SELECT SUM(amount) FROM transaction_payments WHERE transaction_payments.transaction_id=t.id), 0)) as opening_balance_paid")
+                DB::raw("SUM(IF(t.type = 'opening_balance', (SELECT SUM(amount) FROM transaction_payments WHERE transaction_payments.transaction_id=t.id), 0)) as opening_balance_paid"),
+                DB::raw("SUM(IF(t.type = 'ledger_discount', final_total, 0)) as total_ledger_discount")
             );
         if (! empty($business_id)) {
             $query->where('contacts.business_id', $business_id);
@@ -1274,7 +1275,7 @@ class Util
 
         $contact_payments = $query->first();
 
-        $due = $contact_payments->total_invoice + $contact_payments->total_purchase - $contact_payments->total_paid - $contact_payments->purchase_paid + $contact_payments->opening_balance - $contact_payments->opening_balance_paid - $contact_payments->total_sell_return;
+        $due = $contact_payments->total_invoice + $contact_payments->total_purchase - $contact_payments->total_paid - $contact_payments->purchase_paid + $contact_payments->opening_balance - $contact_payments->opening_balance_paid - $contact_payments->total_sell_return  - $contact_payments->total_ledger_discount;
 
         return $due;
     }

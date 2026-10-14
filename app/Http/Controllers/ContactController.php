@@ -306,7 +306,7 @@ class ContactController extends Controller
         $query = $this->contactUtil->getContactQuery($business_id, 'customer');
 
         if (request()->has('has_sell_due')) {
-            $query->havingRaw('(total_invoice - invoice_received) > 0');
+            $query->havingRaw('(total_invoice - invoice_received + opening_balance - opening_balance_paid - total_ledger_discount - total_sell_return) > 0');
         }
 
         if (request()->has('has_sell_return')) {
@@ -375,7 +375,7 @@ class ContactController extends Controller
             ->addColumn('address', '{{implode(", ", array_filter([$address_line_1, $address_line_2, $city, $state, $country, $zip_code]))}}')
             ->addColumn(
                 'due',
-                '<span class="contact_due" data-orig-value="{{$total_invoice - $invoice_received - $total_ledger_discount - $total_sell_return}}" data-highlight=true>@format_currency($total_invoice - $invoice_received - $total_ledger_discount -  $total_sell_return)</span>'
+                '<span class="contact_due" data-orig-value="{{$total_invoice - $invoice_received + $opening_balance - $opening_balance_paid - $total_ledger_discount - $total_sell_return}}" data-highlight=true>@format_currency($total_invoice - $invoice_received + $opening_balance - $opening_balance_paid - $total_ledger_discount - $total_sell_return)</span>'
             )
             ->addColumn(
                 'return_due',

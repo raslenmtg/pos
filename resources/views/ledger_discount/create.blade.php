@@ -6,7 +6,7 @@
             <input type="hidden" name="contact_id" value="{{$contact->id}}">
             <div class="modal-header">
                 <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-                <h4 class="modal-title">@lang('lang_v1.add_discount')</h4>
+                <h4 class="modal-title">@lang('contact.add_balance_reduction')</h4>
             </div>
             <div class="modal-body">
                 <div class="form-group">
@@ -21,7 +21,7 @@
 
                 @if($contact->type == 'both')
                 <div class="form-group">
-                    {!! Form::label('sub_type', __( 'lang_v1.discount_for' ) . ':') !!}
+                    {!! Form::label('sub_type', __( 'contact.balance_reduction_for' ) . ':') !!}
                       {!! Form::select('sub_type', ['sell_discount' => __('sale.sale'), 'purchase_discount' => __('lang_v1.purchase')], 'sell', ['class' => 'form-control', 'required' ]); !!}
                 </div>
                 @endif
