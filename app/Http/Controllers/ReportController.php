@@ -2501,7 +2501,11 @@ class ReportController extends Controller
                 ->where('transaction_payments.business_id', $business_id)
                 ->where(function ($q) use ($business_id, $contact_filter1, $contact_filter2, $parent_payment_query_part) {
                     $q->whereRaw("(transaction_payments.transaction_id IS NOT NULL AND t.type IN ('sell', 'opening_balance') $parent_payment_query_part $contact_filter1)")
-                        ->orWhereRaw("EXISTS(SELECT * FROM transaction_payments as tp JOIN transactions ON tp.transaction_id = transactions.id WHERE transactions.type IN ('sell', 'opening_balance') AND transactions.business_id = $business_id AND tp.parent_id=transaction_payments.id $contact_filter2)");
+                        ->orWhereRaw("(transaction_payments.is_advance = 0
+            AND EXISTS(SELECT * FROM transaction_payments as tp JOIN transactions ON tp.transaction_id = transactions.id
+                WHERE transactions.type IN ('sell', 'opening_balance')
+                AND transactions.business_id = $business_id
+                AND tp.parent_id = transaction_payments.id $contact_filter2))");
                 })
                 ->select(
                     'customer_subquery.customer_name as customer',
@@ -2613,6 +2617,7 @@ class ReportController extends Controller
                 ->leftJoin('customer_groups as CG', 'c.customer_group_id', '=', 'CG.id')
                 ->where('transaction_payments.business_id', $business_id)
                 ->where('transaction_payments.payment_type', 'credit')
+                ->where('transaction_payments.is_advance', 1)
                 ->whereNull('transaction_payments.transaction_id')   // not linked to an invoice = advance
                 ->whereNull('transaction_payments.parent_id')        // parent payment only, not allocations
                 ->whereIn('c.type', ['customer', 'both'])
