@@ -11,12 +11,20 @@
             font-size: 12px;
             line-height: 1.4;
         }
+        .top-row, .summary-row {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .top-row > div, .summary-row > div {
+            flex: 1;
+            margin-bottom: 0;
+        }
+        body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         .ledger-container {
             width: 100%;
             margin: 0 auto;
         }
-        /* Header section */
-     /* Header section */
 .header {
     display: flex; /* Changed from display: table */
     width: 100%;
@@ -111,45 +119,43 @@
 </head>
 <body>
 
-<div class="ledger-container">
+<h1 style="text-align:center; margin:0 0 25px 0; font-size:24px; color:#000;">
+    @lang('lang_v1.account_summary')
+</h1>
 
-    <div class="header">
-		  <div class="header-center">
-            <h1>@lang('lang_v1.account_summary')</h1>
-        </div>
-        <div class="header-left word-wrap">
-            <strong>{{$contact->business->name}}</strong><br>
+{{-- Row 1: business | client --}}
+<table width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:20px; table-layout:fixed;">
+    <tr>
+        <td width="49%" valign="top" style="border:1px solid #e9e9e9; border-radius:5px; padding:15px; word-wrap:break-word;">
+            <div style="font-size:14px; font-weight:bold; border-bottom:1px solid #e9e9e9; padding-bottom:5px; margin-bottom:10px;">
+                {{$contact->business->name}}
+            </div>
             @if(!empty($location))
                 {!! $location->location_address !!}
             @else
                 {!! $contact->business->business_address !!}
             @endif
-        </div>
-
-    </div>
-
-    <div class="party-info">
-        <h3>Client</h3>
-        <div class="word-wrap">
+        </td>
+        <td width="2%" style="border:none;"></td>
+        <td width="49%" valign="top" style="border:1px solid #e9e9e9; border-radius:5px; padding:15px; word-wrap:break-word;">
+            <div style="font-size:14px; font-weight:bold; border-bottom:1px solid #e9e9e9; padding-bottom:5px; margin-bottom:10px;">
+                Client
+            </div>
             {{$contact->name}}
             <br>@lang('contact.mobile'): {{$contact->mobile}}
             <br> {!! $contact->contact_address !!}
             @if(!empty($contact->tax_number)) <br>@lang('contact.tax_no'): {{$contact->tax_number}} @endif
-        </div>
-    </div>
+        </td>
+    </tr>
+</table>
 
-    <div style="  display:flex;flex-direction:row">
-
-
-    <div class="summary-box" style="width: 50%;">
-        <h3>@lang('lang_v1.summary_for_period')</h3>
-        <b>{{$ledger_details['start_date']}} @lang('lang_v1.to') {{$ledger_details['end_date']}}</b>
-        <table class="summary-table">
-            {{-- Original commented-out lines are preserved --}}
-            {{-- <tr class="summary_hidden">
-                    <td>@lang('lang_v1.opening_balance')</td>
-                    <td class="align-right">@format_currency($ledger_details['beginning_balance'])</td>
-                </tr> --}}
+{{-- Row 2: period summary | overall summary --}}
+<table width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:20px; table-layout:fixed;">
+    <tr>
+        <td width="49%" valign="top" style="border:1px solid #e9e9e9; border-radius:5px; padding:15px; background-color:#f9f9f9;">
+            <div style="font-size:14px; font-weight:bold; margin-bottom:10px;">@lang('lang_v1.summary_for_period')</div>
+            <b>{{$ledger_details['start_date']}} @lang('lang_v1.to') {{$ledger_details['end_date']}}</b>
+            <table class="summary-table" width="100%">
             @if( $contact->type == 'supplier' || $contact->type == 'both')
                 <tr>
                     <td>@lang('report.total_purchase')</td>
@@ -173,11 +179,11 @@
                 </tr>
             @endif
         </table>
-    </div>
-
-    <div class="summary-box"  style="width: 50%;">
-        <h3>@lang('lang_v1.overall_summary')</h3>
-        <table class="summary-table">
+        </td>
+        <td width="2%" style="border:none;"></td>
+        <td width="49%" valign="top" style="border:1px solid #e9e9e9; border-radius:5px; padding:15px; background-color:#f9f9f9;">
+            <div style="font-size:14px; font-weight:bold; margin-bottom:10px;">@lang('lang_v1.overall_summary')</div>
+            <table class="summary-table" width="100%">
             @if( $contact->type == 'supplier' || $contact->type == 'both')
                 <tr>
                     <td>@lang('report.total_purchase')</td>
@@ -207,10 +213,9 @@
                 <td class="align-right"><strong>@format_currency($ledger_details['all_balance_due'])</strong></td>
             </tr>
         </table>
-    </div>
-
-      </div>
-
+        </td>
+    </tr>
+</table>
 
 
 
