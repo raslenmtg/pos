@@ -1660,16 +1660,25 @@ class ReportController extends Controller
         $business_id = $request->session()->get('user.business_id');
 
         if ($request->ajax()) {
-            $query = Transaction::leftjoin('customer_groups AS CG', 'transactions.customer_group_id', '=', 'CG.id')
-                        ->where('transactions.business_id', $business_id)
-                        ->where('transactions.type', 'sell')
-                        ->where('transactions.status', 'final')
-                        ->groupBy('transactions.customer_group_id')
-                        ->select(DB::raw('SUM(final_total) as total_sell'), 'CG.name');
+            $query = Transaction::join('contacts AS c', 'transactions.contact_id', '=', 'c.id')
+                ->leftJoin('customer_groups AS CG', 'c.customer_group_id', '=', 'CG.id')
+                ->where('transactions.business_id', $business_id)
+                ->where('transactions.type', 'sell')
+                ->where('transactions.status', 'final')
+                ->groupBy('c.customer_group_id', 'CG.name')
+                ->select(
+                    DB::raw("COALESCE(CG.name, 'Sans groupe') as name"),
+                    DB::raw('COUNT(DISTINCT c.id) as customers_count'),
+                    DB::raw('COUNT(transactions.id) as invoices_count'),
+                    DB::raw('SUM(transactions.final_total) as total_sell'),
+                    DB::raw('SUM((SELECT COALESCE(SUM(IF(is_return = 1, -1*amount, amount)), 0)
+                      FROM transaction_payments
+                      WHERE transaction_payments.transaction_id = transactions.id)) as total_paid')
+                );
 
             $group_id = $request->get('customer_group_id', null);
             if (! empty($group_id)) {
-                $query->where('transactions.customer_group_id', $group_id);
+                $query->where('c.customer_group_id', $group_id);   // was transactions.customer_group_id
             }
 
             $permitted_locations = auth()->user()->permitted_locations();
@@ -1690,10 +1699,11 @@ class ReportController extends Controller
             }
 
             return Datatables::of($query)
-                ->editColumn('total_sell', function ($row) {
-                    return '<span class="display_currency" data-currency_symbol = true>'.$row->total_sell.'</span>';
-                })
-                ->rawColumns(['total_sell'])
+                ->editColumn('total_sell', fn ($row) => '<span class="display_currency" data-currency_symbol="true">'.$row->total_sell.'</span>')
+                ->editColumn('total_paid', fn ($row) => '<span class="display_currency" data-currency_symbol="true">'.$row->total_paid.'</span>')
+                ->addColumn('total_due', fn ($row) => '<span class="display_currency" data-currency_symbol="true">'.($row->total_sell - $row->total_paid).'</span>')
+                ->addColumn('avg_invoice', fn ($row) => '<span class="display_currency" data-currency_symbol="true">'.($row->invoices_count ? $row->total_sell / $row->invoices_count : 0).'</span>')
+                ->rawColumns(['total_sell', 'total_paid', 'total_due', 'avg_invoice'])
                 ->make(true);
         }
 

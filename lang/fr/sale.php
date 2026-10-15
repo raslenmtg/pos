@@ -37,6 +37,7 @@
      'payment_status' => 'Statut de paiement',
      'status' => 'Statut',
      'total_amount' => 'Montant total',
+     'sale_count' => 'Nombre des ventes',
      'total_paid' => 'Total payé',
      'total_remaining' => 'Total restant',
      'total_sale_between' => 'Total des ventes de la période',

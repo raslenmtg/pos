@@ -48,7 +48,12 @@
                     <thead>
                         <tr>
                             <th>@lang('lang_v1.customer_group')</th>
+                            <th>Clients</th>
+                            <th>@lang('sale.sale_count')</th>
                             <th>@lang('report.total_sell')</th>
+                            <th>@lang('sale.total_paid')</th>
+                            <th>Impayé (ventes)</th>
+                            <th>Panier moyen</th>
                         </tr>
                     </thead>
                 </table>
@@ -95,7 +100,12 @@
                             },
                             columns: [
                                 {data: 'name', name: 'CG.name'},
-                                {data: 'total_sell', name: 'total_sell', searchable: false}
+                                {data: 'customers_count', name: 'customers_count', searchable: false},
+                                {data: 'invoices_count', name: 'invoices_count', searchable: false},
+                                {data: 'total_sell', name: 'total_sell', searchable: false},
+                                {data: 'total_paid', name: 'total_paid', searchable: false},
+                                {data: 'total_due', name: 'total_due', searchable: false, orderable: false},
+                                {data: 'avg_invoice', name: 'avg_invoice', searchable: false, orderable: false}
                             ],
                             "fnDrawCallback": function (oSettings) {
                                 __currency_convert_recursively($('#cg_report_table'));
