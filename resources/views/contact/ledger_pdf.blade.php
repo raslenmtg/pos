@@ -135,13 +135,15 @@
             @else
                 {!! $contact->business->business_address !!}
             @endif
+            @if(!empty($contact->business->tax_number_1)) <br>@lang('contact.tax_no'): {{$contact->business->tax_number_1}} @endif
+
         </td>
         <td width="2%" style="border:none;"></td>
         <td width="49%" valign="top" style="border:1px solid #e9e9e9; border-radius:5px; padding:15px; word-wrap:break-word;">
             <div style="font-size:14px; font-weight:bold; border-bottom:1px solid #e9e9e9; padding-bottom:5px; margin-bottom:10px;">
                 Client
             </div>
-            {{$contact->name}}
+            {{$contact->contact_type=='business'?$contact->supplier_business_name: $contact->name}}
             <br>@lang('contact.mobile'): {{$contact->mobile}}
             <br> {!! $contact->contact_address !!}
             @if(!empty($contact->tax_number)) <br>@lang('contact.tax_no'): {{$contact->tax_number}} @endif

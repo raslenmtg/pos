@@ -8,7 +8,7 @@
      'all_your_contact' => 'Tous vos :contacts',
      'add_contact' => 'Ajouter un nouveau contact',
      'contact_type' => 'Type de contact',
-     'tax_no' => "Numéro d'identification fiscale",
+     'tax_no' => "M.F",
      'pay_term' => 'Conditions de paiement',
      'pay_term_period' => 'Payer la période',
      'mobile' => 'téléphone',

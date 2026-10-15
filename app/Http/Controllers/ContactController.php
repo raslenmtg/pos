@@ -1314,7 +1314,7 @@ class ContactController extends Controller
             $location = BusinessLocation::where('business_id', $business_id)->find($location_id);
         }
         if (request()->input('action') == 'pdf') {
-            $output_file_name = 'Ledger-'.str_replace(' ', '-', $contact->name).'-'.$start_date.'-'.$end_date.'.pdf';
+            $output_file_name = 'Relevé de compte-'.str_replace(' ', '-', $contact->name).'-'.$start_date.'-'.$end_date.'.pdf';
             $for_pdf = true;
            /* if ($format == 'format_2') {
                 $html = view('contact.ledger_format_2')
