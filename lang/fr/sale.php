@@ -39,6 +39,7 @@
      'total_amount' => 'Montant total',
      'total_paid' => 'Total payé',
      'total_remaining' => 'Total restant',
+     'total_sale_between' => 'Total des ventes de la période',
      'payment_info' => 'Information de paiement',
      'drafts' => 'Brouillons',
      'all_drafts' => 'Tous les brouillons',

@@ -249,10 +249,7 @@ class ReportController extends Controller
 
             return Datatables::of($contacts)
                 ->editColumn('name', function ($row) {
-                    $name = $row->name;
-                    if (! empty($row->supplier_business_name)) {
-                        $name .= ', '.$row->supplier_business_name;
-                    }
+                    $name = ! empty($row->name) ? $row->name : $row->supplier_business_name;
 
                     return '<a href="'.action([\App\Http\Controllers\ContactController::class, 'show'], [$row->id]).'" target="_blank" class="no-print">'.
                             $name.
@@ -277,8 +274,12 @@ class ReportController extends Controller
 
                 ->addColumn('due', function ($row) {
                     $total_ledger_discount_purchase = $row->total_ledger_discount_purchase ?? 0;
-                    $total_ledger_discount_sell = $total_ledger_discount_sell ?? 0;
-                    $due = ($row->total_invoice - $row->invoice_received - $total_ledger_discount_sell) - ($row->total_purchase - $row->purchase_paid - $total_ledger_discount_purchase) - ($row->total_sell_return - $row->sell_return_paid) + ($row->total_purchase_return - $row->purchase_return_received);
+                    $total_ledger_discount_sell = $row->total_ledger_discount_sell ?? 0;   // was missing $row->
+
+                    $due = ($row->total_invoice - $row->invoice_received - $total_ledger_discount_sell)
+                        - ($row->total_purchase - $row->purchase_paid - $total_ledger_discount_purchase)
+                        - ($row->total_sell_return - $row->sell_return_paid)
+                        + ($row->total_purchase_return - $row->purchase_return_received);
 
                     if ($row->contact_type == 'supplier') {
                         $due -= $row->opening_balance - $row->opening_balance_paid;
@@ -292,7 +293,7 @@ class ReportController extends Controller
                 })
                 ->addColumn(
                     'opening_balance_due',
-                    '<span class="opening_balance_due" data-orig-value="{{$opening_balance - $opening_balance_paid}}">@format_currency($opening_balance - $opening_balance_paid)</span>'
+                    '<span class="opening_balance_due" data-orig-value="{{$opening_balance}}">@format_currency($opening_balance)</span>'
                 )
                 ->removeColumn('supplier_business_name')
                 ->removeColumn('invoice_received')

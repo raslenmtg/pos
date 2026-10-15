@@ -40,7 +40,7 @@
 		@endif
 		@if( $contact->type == 'customer' || $contact->type == 'both')
 			<tr>
-				<td>@lang('lang_v1.total_invoice')</td>
+				<td>@lang('sale.total_sale_between')</td>
 				<td class="align-right">@format_currency($ledger_details['total_invoice'])</td>
 			</tr>
 		@endif
@@ -78,7 +78,7 @@
 
 			@if( $contact->type == 'customer' || $contact->type == 'both')
 				<tr>
-					<td>@lang('lang_v1.total_invoice')</td>
+					<td>@lang('report.total_sell')</td>
 					<td class="align-right">@format_currency($ledger_details['all_total_invoice'])</td>
 				</tr>
 			@endif
