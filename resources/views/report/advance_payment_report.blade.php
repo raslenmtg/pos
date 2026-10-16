@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Acomptes clients')
+@section('title', __('lang_v1.advance_payment_report'))
 
 @section('content')
     <section class="content-header">
