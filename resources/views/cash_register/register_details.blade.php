@@ -8,7 +8,7 @@
     <div class="modal-body">
       @include('cash_register.payment_details')
       <hr>
-      @if(!empty($register_details->denominations))
+    {{--  @if(!empty($register_details->denominations))
         @php
           $total = 0;
         @endphp
@@ -50,7 +50,7 @@
             </table>
           </div>
         </div>
-      @endif
+      @endif--}}
       
       <div class="row">
         <div class="col-xs-6">

@@ -216,6 +216,42 @@ class CashRegisterUtil extends Util
         return true;
     }
 
+
+    /**
+     * Records an advance/due payment (is_advance=1) into the currently opened cash register.
+     * This is used when a customer pays their outstanding due from the POS screen.
+     * The payment is stored with transaction_type='advance_payment' so it can be
+     * distinguished from regular sell payments in the register details view.
+     *
+     * @param  \App\TransactionPayment  $transactionPayment
+     * @return bool
+     */
+    public function addAdvancePayment($transactionPayment)
+    {
+        $user_id = auth()->user()->id;
+        $register = CashRegister::where('user_id', $user_id)
+            ->where('status', 'open')
+            ->first();
+
+        if (empty($register)) {
+            return false;
+        }
+
+        $amount = $this->num_uf($transactionPayment->amount);
+        if ($amount != 0) {
+            $register->cash_register_transactions()->create([
+                'amount' => $amount,
+                'pay_method' => $transactionPayment->method,
+                'type' => 'credit',
+                'transaction_type' => 'advance_payment',
+                'transaction_id' => null,
+                'transaction_payment_id' => $transactionPayment->id,
+            ]);
+        }
+
+        return true;
+    }
+
     /**
      * Retrieves details of given rigister id else currently opened register
      *
@@ -300,6 +336,20 @@ class CashRegisterUtil extends Util
             DB::raw("SUM(IF(transaction_type='refund', IF(pay_method='custom_pay_5', amount, 0), 0)) as total_custom_pay_5_refund"),
             DB::raw("SUM(IF(transaction_type='refund', IF(pay_method='custom_pay_6', amount, 0), 0)) as total_custom_pay_6_refund"),
             DB::raw("SUM(IF(transaction_type='refund', IF(pay_method='custom_pay_7', amount, 0), 0)) as total_custom_pay_7_refund"),
+            // Advance/due payment collection totals (transaction_type='advance_payment')
+            DB::raw("SUM(IF(transaction_type='advance_payment', amount, 0)) as total_advance_payment"),
+            DB::raw("SUM(IF(pay_method='cash', IF(transaction_type='advance_payment', amount, 0), 0)) as total_cash_advance_payment"),
+            DB::raw("SUM(IF(pay_method='cheque', IF(transaction_type='advance_payment', amount, 0), 0)) as total_cheque_advance_payment"),
+            DB::raw("SUM(IF(pay_method='card', IF(transaction_type='advance_payment', amount, 0), 0)) as total_card_advance_payment"),
+            DB::raw("SUM(IF(pay_method='bank_transfer', IF(transaction_type='advance_payment', amount, 0), 0)) as total_bank_transfer_advance_payment"),
+            DB::raw("SUM(IF(pay_method='other', IF(transaction_type='advance_payment', amount, 0), 0)) as total_other_advance_payment"),
+            DB::raw("SUM(IF(pay_method='custom_pay_1', IF(transaction_type='advance_payment', amount, 0), 0)) as total_custom_pay_1_advance_payment"),
+            DB::raw("SUM(IF(pay_method='custom_pay_2', IF(transaction_type='advance_payment', amount, 0), 0)) as total_custom_pay_2_advance_payment"),
+            DB::raw("SUM(IF(pay_method='custom_pay_3', IF(transaction_type='advance_payment', amount, 0), 0)) as total_custom_pay_3_advance_payment"),
+            DB::raw("SUM(IF(pay_method='custom_pay_4', IF(transaction_type='advance_payment', amount, 0), 0)) as total_custom_pay_4_advance_payment"),
+            DB::raw("SUM(IF(pay_method='custom_pay_5', IF(transaction_type='advance_payment', amount, 0), 0)) as total_custom_pay_5_advance_payment"),
+            DB::raw("SUM(IF(pay_method='custom_pay_6', IF(transaction_type='advance_payment', amount, 0), 0)) as total_custom_pay_6_advance_payment"),
+            DB::raw("SUM(IF(pay_method='custom_pay_7', IF(transaction_type='advance_payment', amount, 0), 0)) as total_custom_pay_7_advance_payment"),
             DB::raw("SUM(IF(pay_method='cheque', 1, 0)) as total_cheques"),
             DB::raw("SUM(IF(pay_method='card', 1, 0)) as total_card_slips"),
             DB::raw("CONCAT(COALESCE(surname, ''), ' ', COALESCE(first_name, ''), ' ', COALESCE(last_name, '')) as user_name"),

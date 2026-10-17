@@ -483,25 +483,25 @@ $(document).ready((function() {
         var t = e.params.data;
         t.pay_term_number ? $('input#pay_term_number').val(t.pay_term_number) : $('input#pay_term_number').val(''), t.pay_term_type ? ($('#add_sell_form select[name="pay_term_type"]').val(t.pay_term_type), $('#edit_sell_form select[name="pay_term_type"]').val(t.pay_term_type)) : ($('#add_sell_form select[name="pay_term_type"]').val(''), $('#edit_sell_form select[name="pay_term_type"]').val('')), update_shipping_address(t);
 
-                // New logic: Check is_export and set timbre_value to 0 if true
-                if(t.is_export){
-                    // Store original timbre value if not already stored
-                    if(!$('#timbre_value').data('original-val')){
-                        $('#timbre_value').data('original-val', $('#timbre_value').val());
-                    }
-                    $('#timbre_value').val(0);
-                    $('#timbre_label').addClass('hide');
-                } else {
-                     // Restore timbre value
-                    if($('#timbre_value').data('original-val')){
-                        $('#timbre_value').val($('#timbre_value').data('original-val'));
-                    }
-                    $('#timbre_label').removeClass('hide');
-                }
-                pos_total_row(); // Recalculate totals
+        // New logic: Check is_export and set timbre_value to 0 if true
+        if(t.is_export){
+            // Store original timbre value if not already stored
+            if(!$('#timbre_value').data('original-val')){
+                $('#timbre_value').data('original-val', $('#timbre_value').val());
+            }
+            $('#timbre_value').val(0);
+            $('#timbre_label').addClass('hide');
+        } else {
+            // Restore timbre value
+            if($('#timbre_value').data('original-val')){
+                $('#timbre_value').val($('#timbre_value').data('original-val'));
+            }
+            $('#timbre_label').removeClass('hide');
+        }
+        pos_total_row(); // Recalculate totals
 
-                $('#advance_balance_text').text(__currency_trans_from_en(t.balance), !0);
-                $('#advance_balance').val(t.balance), 'selling_price_group' == t.price_calculation_type && ($('#price_group').val(t.selling_price_group_id), $('#price_group').change()), $('.contact_due_text').length && get_contact_due(t.id);
+        $('#advance_balance_text').text(__currency_trans_from_en(t.balance), !0);
+        $('#advance_balance').val(t.balance), 'selling_price_group' == t.price_calculation_type && ($('#price_group').val(t.selling_price_group_id), $('#price_group').change()), $('.contact_due_text').length && get_contact_due(t.id);
     })), set_default_customer(), $('#search_product').length && ($('#search_product').autocomplete({
         delay: 1e3, source: function(e, t) {
             var a = '', n = [];
@@ -1118,3 +1118,84 @@ function update_serial_no() {
     }));
 }
 
+
+// Receive Customer Payment from POS
+$(document).on('click', '#pos-receive-customer-payment', function (e) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    var customer_id = $('select#customer_id').val();
+    if (!customer_id) {
+        return;
+    }
+    $.ajax({
+        url: '/payments/pay-contact-due/' + customer_id + '?type=sell',
+        dataType: 'html',
+        success: function (result) {
+            var $modal = $('#pos_pay_contact_due_modal');
+            $modal.html(result);
+            var $form = $modal.find('#pay_contact_due_form');
+
+            // from_pos flag
+            $form.append('<input type="hidden" name="from_pos" value="1">');
+
+            __currency_convert_recursively($modal);
+            $modal.find('.select2').select2();
+            $modal.find('[name="paid_on"]').datetimepicker({
+                format: moment_date_format + ' ' + moment_time_format,
+                ignoreReadonly: true
+            });
+            $form.validate();
+
+            // Remove any stacked handlers, then bind ours
+            $form.off('submit').on('submit', function (ev) {
+                ev.preventDefault();
+                ev.stopImmediatePropagation();
+
+                $.ajax({
+                    method: 'POST',
+                    url: $form.attr('action'),
+                    data: $form.serialize(),   // plain urlencoded, no FormData
+                    dataType: 'json',
+                    success: function (res) {
+                        if (res.success) {
+                            $modal.modal('hide');
+                            toastr.success(res.msg);
+                            get_contact_due($('select#customer_id').val());
+                        } else {
+                            toastr.error(res.msg);
+                        }
+                    }
+                });
+            });
+
+            $modal.modal('show');
+        }
+    });
+});
+$(document).on('submit', 'form#pay_contact_due_form', function(e){
+    var is_valid = true;
+    var payment_type = $('#pay_contact_due_form .payment_types_dropdown').val();
+    var denomination_for_payment_types = JSON.parse($('#pay_contact_due_form .enable_cash_denomination_for_payment_methods').val());
+    if (denomination_for_payment_types.includes(payment_type) && $('#pay_contact_due_form .is_strict').length && $('#pay_contact_due_form .is_strict').val() === '1' ) {
+        var payment_amount = __read_number($('#pay_contact_due_form .payment_amount'));
+        var total_denomination = $('#pay_contact_due_form').find('input.denomination_total_amount').val();
+        if (payment_amount != total_denomination ) {
+            is_valid = false;
+        }
+    }
+
+    $('#pay_contact_due_form').find('button[type="submit"]')
+        .attr('disabled', false);
+
+    if (!is_valid) {
+        $('#pay_contact_due_form').find('.cash_denomination_error').removeClass('hide');
+        e.preventDefault();
+        return false;
+    } else {
+        $('#pay_contact_due_form').find('.cash_denomination_error').addClass('hide');
+    }
+
+})
+$(document).on('hidden.bs.modal', '#pos_pay_contact_due_modal', function() {
+    $(this).html('');
+});

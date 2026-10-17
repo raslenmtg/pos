@@ -1121,11 +1121,6 @@ class ReportController extends Controller
                     ->with(compact('business_locations'));
     }
 
-    /**
-     * Shows register report of a business
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function getRegisterReport(Request $request)
     {
         if (! auth()->user()->can('register_report.view')) {
@@ -1133,87 +1128,90 @@ class ReportController extends Controller
         }
         $business_id = $request->session()->get('user.business_id');
 
-        //Return the details in ajax call
         if ($request->ajax()) {
+            $cashRegisterUtil = app(\App\Utils\CashRegisterUtil::class);
+            $moduleUtil = app(\App\Utils\ModuleUtil::class);
+            $types_enabled = $moduleUtil->isModuleEnabled('types_of_service');
+            $permitted_locations = auth()->user()->permitted_locations();
 
-        $start_date = request()->input('start_date');
-        $end_date = request()->input('end_date');
-        $user_id = request()->input('user_id');
+            $userNameSql = "CONCAT(COALESCE(u.surname,''),' ',COALESCE(u.first_name,''),' ',COALESCE(u.last_name,''))";
 
-        $permitted_locations = auth()->user()->permitted_locations();
+            $query = \App\CashRegister::join('users as u', 'u.id', '=', 'cash_registers.user_id')
+                ->leftJoin('business_locations as bl', 'bl.id', '=', 'cash_registers.location_id')
+                ->where('cash_registers.business_id', $business_id)
+                ->select(
+                    'cash_registers.id', 'cash_registers.user_id', 'cash_registers.status',
+                    'cash_registers.created_at', 'cash_registers.closed_at', 'cash_registers.closing_amount',
+                    'bl.name as location_name',
+                    DB::raw("$userNameSql as user_name")
+                );
 
-            $registers = $this->transactionUtil->registerReport($business_id, $permitted_locations, $start_date, $end_date, $user_id);
+            if ($permitted_locations != 'all') {
+                $query->whereIn('cash_registers.location_id', $permitted_locations);
+            }
+            if (! empty($request->input('user_id'))) {
+                $query->where('cash_registers.user_id', $request->input('user_id'));
+            }
+            if (! empty($request->input('status'))) {
+                $query->where('cash_registers.status', $request->input('status'));
+            }
+            if (! empty($request->input('start_date')) && ! empty($request->input('end_date'))) {
+                $query->whereDate('cash_registers.created_at', '>=', $request->input('start_date'))
+                    ->whereDate('cash_registers.created_at', '<=', $request->input('end_date'));
+            }
 
-            return Datatables::of($registers)
-                ->editColumn('total_card_payment', function ($row) {
-                    return '<span data-orig-value="'.$row->total_card_payment.'" >'.$this->transactionUtil->num_f($row->total_card_payment, true).' ('.$row->total_card_slips.')</span>';
+            // Same data source as the register details modal, cached per row
+            $cache = [];
+            $details = function ($r) use (&$cache, $cashRegisterUtil, $types_enabled) {
+                if (! isset($cache[$r->id])) {
+                    $d = $cashRegisterUtil->getRegisterDetails($r->id);
+                    $close = ($r->status == 'close' && ! empty($r->closed_at))
+                        ? $r->closed_at : \Carbon::now()->toDateTimeString();
+                    $t = $cashRegisterUtil->getRegisterTransactionDetails($r->user_id, $d->open_time, $close, $types_enabled);
+                    $cache[$r->id] = [$d, $t];
+                }
+                return $cache[$r->id];
+            };
+
+            $fmt = fn ($v) => '<span data-orig-value="'.$v.'">'.$this->transactionUtil->num_f($v, true).'</span>';
+            $expected = fn ($d) => $d->cash_in_hand + $d->total_cash + $d->total_cash_advance_payment
+                - $d->total_cash_refund - $d->total_cash_expense;
+
+            return Datatables::of($query)
+                ->filterColumn('user_name', function ($q, $keyword) use ($userNameSql) {
+                    $q->whereRaw("$userNameSql like ?", ["%{$keyword}%"]);
                 })
-                ->editColumn('total_cheque_payment', function ($row) {
-                    return '<span data-orig-value="'.$row->total_cheque_payment.'" >'.$this->transactionUtil->num_f($row->total_cheque_payment, true).' ('.$row->total_cheques.')</span>';
+                ->editColumn('created_at', fn ($r) => $this->productUtil->format_date($r->created_at, true))
+                ->editColumn('closed_at', fn ($r) => $r->status == 'close'
+                    ? $this->productUtil->format_date($r->closed_at, true)
+                    : '<span class="label bg-green">'.__('cash_register.open').'</span>')
+                ->addColumn('opening', fn ($r) => $fmt($details($r)[0]->cash_in_hand))
+                ->addColumn('sales', fn ($r) => $fmt($details($r)[0]->total_sale))
+                ->addColumn('debt_payments', fn ($r) => $fmt($details($r)[0]->total_advance_payment))
+                ->addColumn('expenses', fn ($r) => $fmt($details($r)[0]->total_expense))
+                ->addColumn('refunds', fn ($r) => $fmt($details($r)[0]->total_refund))
+                ->addColumn('credit_sales', function ($r) use ($details, $fmt) {
+                    [$d, $t] = $details($r);
+                    return $fmt($t['transaction_details']->total_sales - $d->total_sale);
                 })
-                ->editColumn('total_cash_payment', function ($row) {
-                    return '<span data-orig-value="'.$row->total_cash_payment.'" >'.$this->transactionUtil->num_f($row->total_cash_payment, true).'</span>';
-                })
-                ->editColumn('total_bank_transfer_payment', function ($row) {
-                    return '<span data-orig-value="'.$row->total_bank_transfer_payment.'" >'.$this->transactionUtil->num_f($row->total_bank_transfer_payment, true).'</span>';
-                })
-                ->editColumn('total_other_payment', function ($row) {
-                    return '<span data-orig-value="'.$row->total_other_payment.'" >'.$this->transactionUtil->num_f($row->total_other_payment, true).'</span>';
-                })
-                ->editColumn('total_advance_payment', function ($row) {
-                    return '<span data-orig-value="'.$row->total_advance_payment.'" >'.$this->transactionUtil->num_f($row->total_advance_payment, true).'</span>';
-                })
-                ->editColumn('total_custom_pay_1', function ($row) {
-                    return '<span data-orig-value="'.$row->total_custom_pay_1.'" >'.$this->transactionUtil->num_f($row->total_custom_pay_1, true).'</span>';
-                })
-                ->editColumn('total_custom_pay_2', function ($row) {
-                    return '<span data-orig-value="'.$row->total_custom_pay_2.'" >'.$this->transactionUtil->num_f($row->total_custom_pay_2, true).'</span>';
-                })
-                ->editColumn('total_custom_pay_3', function ($row) {
-                    return '<span data-orig-value="'.$row->total_custom_pay_3.'" >'.$this->transactionUtil->num_f($row->total_custom_pay_3, true).'</span>';
-                })
-                ->editColumn('total_custom_pay_4', function ($row) {
-                    return '<span data-orig-value="'.$row->total_custom_pay_4.'" >'.$this->transactionUtil->num_f($row->total_custom_pay_4, true).'</span>';
-                })
-                ->editColumn('total_custom_pay_5', function ($row) {
-                    return '<span data-orig-value="'.$row->total_custom_pay_5.'" >'.$this->transactionUtil->num_f($row->total_custom_pay_5, true).'</span>';
-                })
-                ->editColumn('total_custom_pay_6', function ($row) {
-                    return '<span data-orig-value="'.$row->total_custom_pay_6.'" >'.$this->transactionUtil->num_f($row->total_custom_pay_6, true).'</span>';
-                })
-                ->editColumn('total_custom_pay_7', function ($row) {
-                    return '<span data-orig-value="'.$row->total_custom_pay_7.'" >'.$this->transactionUtil->num_f($row->total_custom_pay_7, true).'</span>';
-                })
-                ->editColumn('closed_at', function ($row) {
-                    if ($row->status == 'close') {
-                        return $this->productUtil->format_date($row->closed_at, true);
-                    } else {
-                        return '';
+                ->addColumn('expected_cash', fn ($r) => $fmt($expected($details($r)[0])))
+                ->editColumn('closing_amount', fn ($r) => $r->status == 'close' ? $fmt($r->closing_amount) : '-')
+                ->addColumn('difference', function ($r) use ($details, $fmt, $expected) {
+                    if ($r->status != 'close') {
+                        return '-';
                     }
+                    $diff = round($r->closing_amount - $expected($details($r)[0]), 4);
+                    $color = $diff < 0 ? 'text-red' : ($diff > 0 ? 'text-green' : 'text-muted');
+                    return '<strong class="'.$color.'">'.$fmt($diff).'</strong>';
                 })
-                ->editColumn('created_at', function ($row) {
-                    return $this->productUtil->format_date($row->created_at, true);
-                })
-                ->addColumn('total', function ($row) {
-                    $total = $row->total_card_payment + $row->total_cheque_payment + $row->total_cash_payment + $row->total_bank_transfer_payment + $row->total_other_payment + $row->total_advance_payment + $row->total_custom_pay_1 + $row->total_custom_pay_2 + $row->total_custom_pay_3 + $row->total_custom_pay_4 + $row->total_custom_pay_5 + $row->total_custom_pay_6 + $row->total_custom_pay_7;
-
-                    return '<span data-orig-value="'.$total.'" >'.$this->transactionUtil->num_f($total, true).'</span>';
-                })
-                ->addColumn('action', '<button type="button" data-href="{{action(\'App\Http\Controllers\CashRegisterController@show\', [$id])}}" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline  tw-dw-btn-info tw-w-max btn-modal" 
-                    data-container=".view_register"><i class="fas fa-eye" aria-hidden="true"></i> @lang("messages.view")</button> @if($status != "close" && auth()->user()->can("close_cash_register"))<button type="button" data-href="{{action(\'App\Http\Controllers\CashRegisterController@getCloseRegister\', [$id])}}" class="tw-dw-btn tw-dw-btn-outline tw-dw-btn-xs tw-dw-btn-error tw-w-max btn-modal" 
-                        data-container=".view_register"><i class="fas fa-window-close"></i> @lang("messages.close")</button> @endif')
-                ->filterColumn('user_name', function ($query, $keyword) {
-                    $query->whereRaw("CONCAT(COALESCE(surname, ''), ' ', COALESCE(first_name, ''), ' ', COALESCE(last_name, ''), '<br>', COALESCE(u.email, '')) like ?", ["%{$keyword}%"]);
-                })
-                ->rawColumns(['action', 'user_name', 'total_card_payment', 'total_cheque_payment', 'total_cash_payment', 'total_bank_transfer_payment', 'total_other_payment', 'total_advance_payment', 'total_custom_pay_1', 'total_custom_pay_2', 'total_custom_pay_3', 'total_custom_pay_4', 'total_custom_pay_5', 'total_custom_pay_6', 'total_custom_pay_7', 'total'])
+                ->addColumn('action', '<button type="button" data-href="{{action(\'App\Http\Controllers\CashRegisterController@show\', [$id])}}" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-info tw-w-max btn-modal" data-container=".view_register"><i class="fas fa-eye"></i> @lang("messages.view")</button> @if($status != "close" && auth()->user()->can("close_cash_register"))<button type="button" data-href="{{action(\'App\Http\Controllers\CashRegisterController@getCloseRegister\', [$id])}}" class="tw-dw-btn tw-dw-btn-outline tw-dw-btn-xs tw-dw-btn-error tw-w-max btn-modal" data-container=".view_register"><i class="fas fa-window-close"></i> @lang("messages.close")</button> @endif')
+                ->rawColumns(['closed_at', 'opening', 'sales', 'debt_payments', 'expenses', 'refunds', 'credit_sales', 'expected_cash', 'closing_amount', 'difference', 'action'])
                 ->make(true);
         }
 
         $users = User::forDropdown($business_id, false);
-        $payment_types = $this->transactionUtil->payment_types(null, true, $business_id);
 
-        return view('report.register_report')
-                    ->with(compact('users', 'payment_types'));
+        return view('report.register_report')->with(compact('users'));
     }
 
     /**

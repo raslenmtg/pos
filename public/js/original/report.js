@@ -292,102 +292,40 @@ $(document).ready(function() {
         scrollX:        true,
         scrollCollapse: true,
         fixedHeader:false,
+        order: [[0, 'desc']],
         ajax: '/reports/register-report',
         columns: [
-            { data: 'created_at', name: 'created_at' },
-            { data: 'closed_at', name: 'closed_at' },
-            { data: 'location_name', name: 'bl.name' },
-            { data: 'user_name', name: 'user_name' },
-            { data: 'total_card_payment', name: 'total_card_payment', searchable: false },
-            { data: 'total_cheque_payment', name: 'total_cheque_payment', searchable: false },
-            { data: 'total_cash_payment', name: 'total_cash_payment', searchable: false },
-            { data: 'total_bank_transfer_payment', name: 'total_bank_transfer_payment', searchable: false },
-            { data: 'total_advance_payment', name: 'total_advance_payment', searchable: false },
-            { data: 'total_custom_pay_1', name: 'total_custom_pay_1', searchable: false },
-            { data: 'total_custom_pay_2', name: 'total_custom_pay_2', searchable: false },
-            { data: 'total_custom_pay_3', name: 'total_custom_pay_3', searchable: false },
-            { data: 'total_custom_pay_4', name: 'total_custom_pay_4', searchable: false },
-            { data: 'total_custom_pay_5', name: 'total_custom_pay_5', searchable: false },
-            { data: 'total_custom_pay_6', name: 'total_custom_pay_6', searchable: false },
-            { data: 'total_custom_pay_7', name: 'total_custom_pay_7', searchable: false },
-            { data: 'total_other_payment', name: 'total_other_payment', searchable: false },
-            { data: 'total', name: 'total', orderable: false, searchable: false },
-            { data: 'action', name: 'action', orderable: false, searchable: false },
+            {data: 'created_at', name: 'cash_registers.created_at'},
+            {data: 'closed_at', name: 'cash_registers.closed_at'},
+            {data: 'user_name', name: 'user_name'},
+            {data: 'location_name', name: 'bl.name'},
+            {data: 'opening', searchable: false, orderable: false},
+            {data: 'sales', searchable: false, orderable: false},
+            {data: 'debt_payments', searchable: false, orderable: false},
+            {data: 'expenses', searchable: false, orderable: false},
+            {data: 'refunds', searchable: false, orderable: false},
+            {data: 'credit_sales', searchable: false, orderable: false},
+
+            {data: 'expected_cash', searchable: false, orderable: false},
+            {data: 'closing_amount', name: 'cash_registers.closing_amount', searchable: false},
+            {data: 'difference', searchable: false, orderable: false},
+            {data: 'action', searchable: false, orderable: false}
         ],
-        "footerCallback": function ( row, data, start, end, display ) {
-            var total_card_payment = 0;
-            var total_cheque_payment = 0;
-            var total_cash_payment = 0;
-            var total_bank_transfer_payment = 0;
-            var total_other_payment = 0;
-            var total_advance_payment = 0;
-            var total_custom_pay_1 = 0;
-            var total_custom_pay_2 = 0;
-            var total_custom_pay_3 = 0;
-            var total_custom_pay_4 = 0;
-            var total_custom_pay_5 = 0;
-            var total_custom_pay_6 = 0;
-            var total_custom_pay_7 = 0;
-            var total = 0;
-            for (var r in data){
-                total_card_payment += $(data[r].total_card_payment).data('orig-value') ?
-                    parseFloat($(data[r].total_card_payment).data('orig-value')) : 0;
+        footerCallback: function () {
+            var api = this.api();
 
-                total_cheque_payment += $(data[r].total_cheque_payment).data('orig-value') ?
-                    parseFloat($(data[r].total_cheque_payment).data('orig-value')) : 0;
+            var origValue = function (html) {
+                var m = /data-orig-value="(-?[\d.]+)"/.exec(String(html));
+                return m ? parseFloat(m[1]) : 0;
+            };
 
-                total_cash_payment += $(data[r].total_cash_payment).data('orig-value') ?
-                    parseFloat($(data[r].total_cash_payment).data('orig-value')) : 0;
-
-                total_bank_transfer_payment += $(data[r].total_bank_transfer_payment).data('orig-value') ?
-                    parseFloat($(data[r].total_bank_transfer_payment).data('orig-value')) : 0;
-
-                total_other_payment += $(data[r].total_other_payment).data('orig-value') ?
-                    parseFloat($(data[r].total_other_payment).data('orig-value')) : 0;
-
-                total_advance_payment += $(data[r].total_advance_payment).data('orig-value') ?
-                    parseFloat($(data[r].total_advance_payment).data('orig-value')) : 0;
-
-                total_custom_pay_1 += $(data[r].total_custom_pay_1).data('orig-value') ?
-                    parseFloat($(data[r].total_custom_pay_1).data('orig-value')) : 0;
-
-                total_custom_pay_2 += $(data[r].total_custom_pay_2).data('orig-value') ?
-                    parseFloat($(data[r].total_custom_pay_2).data('orig-value')) : 0;
-
-                total_custom_pay_3 += $(data[r].total_custom_pay_3).data('orig-value') ?
-                    parseFloat($(data[r].total_custom_pay_3).data('orig-value')) : 0;
-
-                total_custom_pay_4 += $(data[r].total_custom_pay_4).data('orig-value') ?
-                    parseFloat($(data[r].total_custom_pay_4).data('orig-value')) : 0;
-
-                total_custom_pay_5 += $(data[r].total_custom_pay_5).data('orig-value') ?
-                    parseFloat($(data[r].total_custom_pay_5).data('orig-value')) : 0;
-
-                total_custom_pay_6 += $(data[r].total_custom_pay_6).data('orig-value') ?
-                    parseFloat($(data[r].total_custom_pay_6).data('orig-value')) : 0;
-
-                total_custom_pay_7 += $(data[r].total_custom_pay_7).data('orig-value') ?
-                    parseFloat($(data[r].total_custom_pay_7).data('orig-value')) : 0;
-
-                total += $(data[r].total).data('orig-value') ?
-                    parseFloat($(data[r].total).data('orig-value')) : 0;
-            }
-
-            $('.footer_total_card_payment').html(__currency_trans_from_en(total_card_payment));
-            $('.footer_total_cheque_payment').html(__currency_trans_from_en(total_cheque_payment));
-            $('.footer_total_cash_payment').html(__currency_trans_from_en(total_cash_payment));
-            $('.footer_total_bank_transfer_payment').html(__currency_trans_from_en(total_bank_transfer_payment));
-            $('.footer_total_other_payments').html(__currency_trans_from_en(total_other_payment));
-            $('.footer_total_advance_payment').html(__currency_trans_from_en(total_advance_payment));
-            $('.footer_total_custom_pay_1').html(__currency_trans_from_en(total_custom_pay_1));
-            $('.footer_total_custom_pay_2').html(__currency_trans_from_en(total_custom_pay_2));
-            $('.footer_total_custom_pay_3').html(__currency_trans_from_en(total_custom_pay_3));
-            $('.footer_total_custom_pay_4').html(__currency_trans_from_en(total_custom_pay_4));
-            $('.footer_total_custom_pay_5').html(__currency_trans_from_en(total_custom_pay_5));
-            $('.footer_total_custom_pay_6').html(__currency_trans_from_en(total_custom_pay_6));
-            $('.footer_total_custom_pay_7').html(__currency_trans_from_en(total_custom_pay_7));
-            $('.footer_total').html(__currency_trans_from_en(total));
-        },
+            [4, 5, 6, 7, 8, 9, 10, 11, 12].forEach(function (i) {
+                var total = api.column(i, {page: 'current'}).data().reduce(function (a, b) {
+                    return a + origValue(b);
+                }, 0);
+                $(api.column(i).footer()).html(__currency_trans_from_en(total, true));
+            });
+        }
     });
     $('.view_register').on('shown.bs.modal', function() {
         __currency_convert_recursively($(this));

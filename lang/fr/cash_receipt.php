@@ -2,12 +2,16 @@
 
 return [
     'payment' => 'Encaissement',
+    'payments_due' => 'Encaissements de soldes',
     'payment_account' => 'Compte d\'encaissement',
     'payment_account_deleted_success' => 'Compte d\'encaissement supprimé avec succès',
     'payment_account_success' => 'Le compte d\'encaissement a bien été ajouté',
     'payment_account_updated_success' => 'Compte d\'encaissement mis à jour avec succès',
     'payment_accounts' => 'Comptes d\'encaissement',
     'payment_date' => 'Date de réglement',
+    'sale_payment' => 'Réglement des ventes',
+    'total_payment' => 'Total des paiements',
+    'expected_cash' => 'Espèces attendues (Z de caisse)',
     'payment_deleted' => 'Encaissement supprimé',
     'payment_details' => 'Détails de l\'encaissement',
     'payment_edited' => 'Encaissement modifié',

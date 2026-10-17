@@ -93,7 +93,8 @@
 
     <div class="modal fade" id="expense_modal" tabindex="-1" role="dialog" aria-labelledby="gridSystemModalLabel">
     </div>
-
+    <div class="modal fade" id="pos_pay_contact_due_modal" tabindex="-1" role="dialog">
+    </div>
     @include('sale_pos.partials.configure_search_modal')
 
     @include('sale_pos.partials.recent_transactions_modal')

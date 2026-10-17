@@ -4,7 +4,7 @@
      'cash_register' => 'Caisse',
      'manage_your_cash_register' => 'Gérer les caisses',
      'all_your_cash_register' => 'Toutes les caisses',
-     'cash_in_hand' => 'Liquide en main (DT)',
+     'cash_in_hand' => 'Fond de caisse (tnd)',
      'open_cash_register' => 'Ouvrir caisse',
      'enter_amount' => 'Entrer le montant',
      'open_register' => 'Ouvrir',
@@ -27,4 +27,5 @@
      'close' => 'Fermée',
      'total_refund' => 'Total de Remboursement',
      'refunds' => 'Remboursements',
+     'cash_received_due_payment' => 'Espèces reçues (Paiement solde)',
  ];

@@ -3,25 +3,19 @@
     <table class="table table-condensed">
       <tr>
         <th>@lang('lang_v1.payment_method')</th>
-        <th>@lang('sale.sale')</th>
+        <th>@lang('cash_receipt.sale_payment')</th>
+        <th>@lang('cash_receipt.payments_due')</th>
         <th>@lang('lang_v1.expense')</th>
       </tr>
-      <tr>
-        <td>
-          @lang('cash_register.cash_in_hand'):
-        </td>
-        <td>
-          <span class="display_currency" data-currency_symbol="true">{{ $register_details->cash_in_hand }}</span>
-        </td>
-        <td>--</td>
-      </tr>
+
       <tr>
         <td>
           @lang('cash_register.cash_payment'):
-        </th>
+        </td>
         <td>
           <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_cash }}</span>
         </td>
+        <td><span class="display_currency" data-currency_symbol="true">{{ $register_details->total_cash_advance_payment }}</span></td>
         <td>
           <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_cash_expense }}</span>
         </td>
@@ -33,6 +27,7 @@
         <td>
           <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_cheque }}</span>
         </td>
+        <td><span class="display_currency" data-currency_symbol="true">{{ $register_details->total_cheque_advance_payment }}</span></td>
         <td>
           <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_cheque_expense }}</span>
         </td>
@@ -44,6 +39,7 @@
         <td>
           <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_card }}</span>
         </td>
+        <td><span class="display_currency" data-currency_symbol="true">{{ $register_details->total_card_advance_payment }}</span></td>
         <td>
           <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_card_expense }}</span>
         </td>
@@ -55,6 +51,7 @@
         <td>
           <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_bank_transfer }}</span>
         </td>
+        <td><span class="display_currency" data-currency_symbol="true">{{ $register_details->total_bank_transfer_advance_payment }}</span></td>
         <td>
           <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_bank_transfer_expense }}</span>
         </td>
@@ -63,9 +60,11 @@
         <td>
           @lang('lang_v1.advance_payment'):
         </td>
+
         <td>
           <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_advance }}</span>
         </td>
+        <td>--</td>
         <td>
           <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_advance_expense }}</span>
         </td>
@@ -78,6 +77,7 @@
           <td>
             <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_1 }}</span>
           </td>
+          <td><span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_1_advance_payment }}</span></td>
           <td>
             <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_1_expense }}</span>
           </td>
@@ -91,6 +91,7 @@
           <td>
             <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_2 }}</span>
           </td>
+          <td><span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_2_advance_payment }}</span></td>
           <td>
             <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_2_expense }}</span>
           </td>
@@ -104,6 +105,7 @@
           <td>
             <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_3 }}</span>
           </td>
+          <td><span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_3_advance_payment }}</span></td>
           <td>
             <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_3_expense }}</span>
           </td>
@@ -117,6 +119,7 @@
           <td>
             <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_4 }}</span>
           </td>
+          <td><span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_4_advance_payment }}</span></td>
           <td>
             <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_4_expense }}</span>
           </td>
@@ -130,6 +133,7 @@
           <td>
             <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_5 }}</span>
           </td>
+          <td><span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_5_advance_payment }}</span></td>
           <td>
             <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_5_expense }}</span>
           </td>
@@ -143,6 +147,7 @@
           <td>
             <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_6 }}</span>
           </td>
+          <td><span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_6_advance_payment }}</span></td>
           <td>
             <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_6_expense }}</span>
           </td>
@@ -156,6 +161,7 @@
           <td>
             <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_7 }}</span>
           </td>
+          <td><span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_7_advance_payment }}</span></td>
           <td>
             <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_custom_pay_7_expense }}</span>
           </td>
@@ -168,8 +174,21 @@
         <td>
           <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_other }}</span>
         </td>
+        <td><span class="display_currency" data-currency_symbol="true">{{ $register_details->total_other_advance_payment }}</span></td>
         <td>
           <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_other_expense }}</span>
+        </td>
+      </tr>
+      <tr style="font-weight:bold; border-top:2px solid #333;">
+        <td><b>@lang('receipt.total')</b></td>
+        <td class="success" style="border:1px solid #d6e9c6;">
+          <b><span class="display_currency" data-currency_symbol="true">{{ $register_details->total_sale }}</span></b>
+        </td>
+        <td class="info" style="border:1px solid #bce8f1;">
+          <b><span class="display_currency" data-currency_symbol="true">{{ $register_details->total_advance_payment }}</span></b>
+        </td>
+        <td class="danger" style="border:1px solid #ebccd1;">
+          <b><span class="display_currency" data-currency_symbol="true">{{ $register_details->total_expense }}</span></b>
         </td>
       </tr>
     </table>
@@ -177,10 +196,10 @@
     <table class="table table-condensed">
       <tr>
         <td>
-          @lang('cash_register.total_sales_paid'):
+          @lang('cash_register.cash_in_hand'):
         </td>
         <td>
-          <span class="display_currency" data-currency_symbol="true">{{ $register_details->total_sale }}</span>
+          <span class="display_currency" data-currency_symbol="true">{{ $register_details->cash_in_hand }}</span>
         </td>
       </tr>
       <tr class="danger">
@@ -219,13 +238,13 @@
       </tr>
       <tr class="success">
         <th>
-          @lang('lang_v1.total_payment')
+          @lang('cash_register.total_sales'):
         </th>
         <td>
-          <b><span class="display_currency" data-currency_symbol="true">{{ $register_details->cash_in_hand + $register_details->total_cash - $register_details->total_cash_refund }}</span></b>
+          <b><span class="display_currency" data-currency_symbol="true">{{ $details['transaction_details']->total_sales }}</span></b>
         </td>
       </tr>
-      <tr class="success">
+      <tr class="danger">
         <th>
           @lang('lang_v1.credit_sales'):
         </th>
@@ -235,30 +254,23 @@
       </tr>
       <tr class="success">
         <th>
-          @lang('cash_register.total_sales'):
+          @lang('cash_receipt.total_payment')
         </th>
         <td>
-          <b><span class="display_currency" data-currency_symbol="true">{{ $details['transaction_details']->total_sales }}</span></b>
-        </td>
-      </tr>
-      <tr class="danger">
-        <th>
-          @lang('report.total_expense'):
-        </th>
-        <td>
-          <b><span class="display_currency" data-currency_symbol="true">{{ $register_details->total_expense }}</span></b>
+          <b><span class="display_currency" data-currency_symbol="true">{{ $register_details->total_sale + $register_details->total_advance_payment }}</span></b>
         </td>
       </tr>
     </table>
     <hr>
-    <span>
-        @lang('sale.total') = 
-        @format_currency($register_details->cash_in_hand) (@lang('messages.opening')) + 
-        @format_currency($register_details->total_sale) (@lang('business.sale')) - 
-        @format_currency($register_details->total_refund) (@lang('lang_v1.refund')) - 
-        @format_currency($register_details->total_expense) (@lang('lang_v1.expense')) 
-        = @format_currency($register_details->cash_in_hand + $register_details->total_sale - $register_details->total_refund - $register_details->total_expense)
-    </span>
+    <p>
+        @lang('cash_receipt.expected_cash') =
+        {{$register_details->cash_in_hand}} (@lang('messages.opening')) +
+        {{$register_details->total_cash_advance_payment}} (@lang('cash_receipt.payments_due')) +
+        {{$register_details->total_cash}} (@lang('business.sale')) -
+        {{$register_details->total_cash_refund}} (@lang('lang_v1.refund')) -
+        {{$register_details->total_cash_expense}} (@lang('lang_v1.expense'))
+        = @format_currency($register_details->cash_in_hand + $register_details->total_cash + $register_details->total_cash_advance_payment - $register_details->total_cash_refund - $register_details->total_cash_expense )
+    </p>
   </div>
 </div>
 

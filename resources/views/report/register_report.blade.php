@@ -39,49 +39,31 @@
     <div class="row">
         <div class="col-md-12">
             @component('components.widget', ['class' => 'box-primary'])
-                <table class="table table-bordered table-striped" id="register_report_table">
+                <table class="table table-bordered table-striped" id="register_report_table" style="width:100%">
                     <thead>
-                        <tr>
-                            <th>@lang('report.open_time')</th>
-                            <th>@lang('report.close_time')</th>
-                            <th>@lang('sale.location')</th>
-                            <th>@lang('report.user')</th>
-                            <th>@lang('cash_register.total_card_slips')</th>
-                            <th>@lang('cash_register.total_cheques')</th>
-                            <th>@lang('cash_register.total_cash')</th>
-                            <th>@lang('lang_v1.total_bank_transfer')</th>
-                            <th>@lang('lang_v1.total_advance_payment')</th>
-                            <th>{{$payment_types['custom_pay_1']}}</th>
-                            <th>{{$payment_types['custom_pay_2']}}</th>
-                            <th>{{$payment_types['custom_pay_3']}}</th>
-                            <th>{{$payment_types['custom_pay_4']}}</th>
-                            <th>{{$payment_types['custom_pay_5']}}</th>
-                            <th>{{$payment_types['custom_pay_6']}}</th>
-                            <th>{{$payment_types['custom_pay_7']}}</th>
-                            <th>@lang('cash_register.other_payments')</th>
-                            <th>@lang('sale.total')</th>
-                            <th>@lang('messages.action')</th>
-                        </tr>
+                    <tr>
+                        <th>Ouverture</th>
+                        <th>Clôture</th>
+                        <th>@lang('report.user')</th>
+                        <th>@lang('sale.location')</th>
+                        <th>@lang('cash_register.cash_in_hand')</th>
+                        <th>@lang('cash_register.total_sales_paid')</th>
+                        <th>@lang('cash_receipt.payments_due')</th>
+                        <th>Dépenses</th>
+                        <th>Remboursements</th>
+                        <th>Ventes à crédit</th>
+                        <th>Espèces attendues</th>
+                        <th>Espèces comptées</th>
+                        <th>Écart</th>
+                        <th>@lang('messages.action')</th>
+                    </tr>
                     </thead>
                     <tfoot>
-                        <tr class="bg-gray font-17 text-center footer-total">
-                            <td colspan="4"><strong>@lang('sale.total'):</strong></td>
-                            <td class="footer_total_card_payment"></td>
-                            <td class="footer_total_cheque_payment"></td>
-                            <td class="footer_total_cash_payment"></td>
-                            <td class="footer_total_bank_transfer_payment"></td>
-                            <td class="footer_total_advance_payment"></td>'
-                            <td class="footer_total_custom_pay_1"></td>
-                            <td class="footer_total_custom_pay_2"></td>
-                            <td class="footer_total_custom_pay_3"></td>
-                            <td class="footer_total_custom_pay_4"></td>
-                            <td class="footer_total_custom_pay_5"></td>
-                            <td class="footer_total_custom_pay_6"></td>
-                            <td class="footer_total_custom_pay_7"></td>
-                            <td class="footer_total_other_payments"></td>
-                            <td class="footer_total"></td>
-                            <td></td>
-                        </tr>
+                    <tr class="bg-gray font-17 text-center footer-total">
+                        <td colspan="4"><strong>Total (page) :</strong></td>
+                        <td></td><td></td><td></td><td></td><td></td>
+                        <td></td><td></td><td></td><td></td><td></td>
+                    </tr>
                     </tfoot>
                 </table>
             @endcomponent
@@ -96,5 +78,6 @@
 @endsection
 
 @section('javascript')
+
     <script src="{{ asset('js/report.js?v=' . $asset_v) }}"></script>
 @endsection
