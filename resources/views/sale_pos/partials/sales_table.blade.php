@@ -36,7 +36,7 @@
             <td class="footer_total_paid"></td>
             <td class="footer_total_remaining"></td>
             <td class="footer_total_sell_return_due"></td>
-            <td colspan="2"></td>
+            <td colspan="8"></td>
 
         </tr>
     </tfoot>
