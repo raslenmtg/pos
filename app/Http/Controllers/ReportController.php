@@ -2713,6 +2713,95 @@ class ReportController extends Controller
             ->with(compact('customers', 'payment_types', 'customer_groups'));
     }
 
+    public function getLedgerDiscountReport(Request $request)
+    {
+        if (! auth()->user()->can('contacts_report.view')) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $business_id = $request->session()->get('user.business_id');
+
+        if ($request->ajax()) {
+            $query = Transaction::join('contacts as c', 'transactions.contact_id', '=', 'c.id')
+                ->where('transactions.business_id', $business_id)
+                ->where('transactions.type', 'ledger_discount')
+                ->select(
+                    'transactions.id',
+                    'transactions.transaction_date',
+                    'transactions.sub_type',
+                    'transactions.final_total',
+                    'transactions.additional_notes',
+                    'c.id as contact_id',
+                    'c.name as contact_name',
+                    'c.supplier_business_name'
+                );
+
+            if (! empty($request->input('contact_id'))) {
+                $query->where('transactions.contact_id', $request->input('contact_id'));
+            }
+            if (! empty($request->input('sub_type'))) {
+                $query->where('transactions.sub_type', $request->input('sub_type'));
+            }
+            if (! empty($request->input('start_date')) && ! empty($request->input('end_date'))) {
+                $query->whereBetween(DB::raw('date(transactions.transaction_date)'),
+                    [$request->input('start_date'), $request->input('end_date')]);
+            }
+
+            // Totals for the whole filtered set (not just the current page)
+            $totals = (clone $query)->select(
+                DB::raw("COALESCE(SUM(IF(transactions.sub_type = 'sell_discount', transactions.final_total, 0)), 0) as sell_total"),
+                DB::raw("COALESCE(SUM(IF(transactions.sub_type = 'purchase_discount', transactions.final_total, 0)), 0) as purchase_total")
+            )->first();
+
+            $is_admin = $this->transactionUtil->is_admin(auth()->user());
+
+            return Datatables::of($query)
+                ->with([
+                    'sell_total' => (float) $totals->sell_total,
+                    'purchase_total' => (float) $totals->purchase_total,
+                ])
+                ->editColumn('transaction_date', fn ($r) => $this->transactionUtil->format_date($r->transaction_date, true))
+                ->addColumn('contact', function ($r) {
+                    $name = e($r->contact_name);
+                    if (! empty($r->supplier_business_name)) {
+                        $name = e($r->supplier_business_name).'<br>'.$name;
+                    }
+                    return '<a href="'.action([\App\Http\Controllers\ContactController::class, 'show'], [$r->contact_id]).'?view=ledger" target="_blank">'.$name.'</a>';
+                })
+                ->filterColumn('contact', function ($q, $keyword) {
+                    $q->where(function ($qq) use ($keyword) {
+                        $qq->where('c.name', 'like', "%{$keyword}%")
+                            ->orWhere('c.supplier_business_name', 'like', "%{$keyword}%")
+                            ->orWhere('c.mobile', 'like', "%{$keyword}%")
+                            ->orWhere('c.contact_id', 'like', "%{$keyword}%");
+                    });
+                })
+                ->orderColumn('contact', 'c.name $1')
+                ->editColumn('sub_type', fn ($r) => $r->sub_type == 'sell_discount'
+                    ? '<span class="label bg-green">Remise client</span>'
+                    : '<span class="label bg-yellow">Remise fournisseur</span>')
+                ->editColumn('final_total', fn ($r) => '<span data-orig-value="'.$r->final_total.'">'.$this->transactionUtil->num_f($r->final_total, true).'</span>')
+                ->editColumn('additional_notes', fn ($r) => e($r->additional_notes))
+                ->addColumn('action', function ($r) use ($is_admin) {
+                    if (! $is_admin) {
+                        return '';
+                    }
+                    return '<button type="button" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-primary btn-modal" data-href="'
+                        .action([\App\Http\Controllers\LedgerDiscountController::class, 'edit'], ['ledger_discount' => $r->id])
+                        .'" data-container="#edit_ledger_discount_modal"><i class="fas fa-edit"></i></button> '
+                        .'<button type="button" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-error delete_ledger_discount" data-href="'
+                        .action([\App\Http\Controllers\LedgerDiscountController::class, 'destroy'], ['ledger_discount' => $r->id])
+                        .'"><i class="fas fa-trash"></i></button>';
+                })
+                ->rawColumns(['contact', 'sub_type', 'final_total', 'action'])
+                ->make(true);
+        }
+
+        $contact_dropdown = Contact::contactDropdown($business_id, false, false);
+
+        return view('report.ledger_discount_report')->with(compact('contact_dropdown'));
+    }
+
     public function discountReport(Request $request)
     {
         if (! auth()->user()->can('purchase_n_sell_report.view')) {

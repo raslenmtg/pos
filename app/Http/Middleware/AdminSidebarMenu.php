@@ -722,8 +722,13 @@ class AdminSidebarMenu
                             );
                             $sub->url(
                                 route('reports.discount_report'),
-                                'Rapport des remises',
+                                __('lang_v1.discount_report'),
                                 ['icon' => '', 'active' => request()->segment(2) == 'discount-report']
+                            );
+                            $sub->url(
+                                action([\App\Http\Controllers\ReportController::class, 'getLedgerDiscountReport']),
+                                __('lang_v1.ledger_discount_report'),
+                                ['icon' => '', 'active' => request()->segment(2) == 'ledger-discount-report']
                             );
                         }
                         if (in_array('expenses', $enabled_modules) && auth()->user()->can('expense_report.view')) {

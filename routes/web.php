@@ -417,7 +417,8 @@ Route::middleware([ 'auth', 'SetSessionData', 'language', 'AdminSidebarMenu', 'C
     Route::get('/reports/get-stock-value', [ReportController::class, 'getStockValue']);
     Route::get('/reports/advance-payment-report', [ReportController::class, 'advancePaymentReport'])
         ->name('reports.advance_payment');
-
+    Route::get('/reports/ledger-discount-report', [ReportController::class, 'getLedgerDiscountReport'])
+        ->name('reports.ledger_discount');
     Route::get('/reports/discount-report', [ReportController::class, 'discountReport'])
         ->name('reports.discount_report');
 
