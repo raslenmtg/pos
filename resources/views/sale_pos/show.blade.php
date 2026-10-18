@@ -304,7 +304,7 @@
               <td class="text-right">
                 @if(!empty($line_taxes))
                   @foreach($line_taxes as $k => $v)
-                    <strong><small>{{$k}}</small></strong> - <span class="display_currency pull-right" data-currency_symbol="true">{{ $v }}</span><br>
+                    <strong><small>{{$k}}</small></strong> <span class="display_currency pull-right" data-currency_symbol="true">{{ $v }}</span><br>
                   @endforeach
                 @else
                 0.00
