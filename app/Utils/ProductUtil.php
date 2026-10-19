@@ -972,6 +972,7 @@ class ProductUtil extends Util
 
             $variation_details->save();
         }*/
+        $variation_details->save();
     }
 
     /**
@@ -1253,7 +1254,7 @@ class ProductUtil extends Util
     {
         $updated_purchase_lines = [];
         $updated_purchase_line_ids = [0];
-        $exchange_rate = ! empty($transaction->exchange_rate) ? $transaction->exchange_rate : 1;
+        $exchange_rate = 1;
 
         foreach ($input_data as $data) {
             $multiplier = 1;
