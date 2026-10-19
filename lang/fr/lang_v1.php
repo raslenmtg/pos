@@ -801,7 +801,7 @@ return [
     'one_year' => 'D\'un an',
     'only_applicable_to_single_product' => 'Uniquement applicable à un seul produit',
     'opening_balance' => 'Crédit initial',
-    'opening_balance_due' => 'Crédit initial impayé',
+    'opening_balance_due' => 'Reste à payer du Crédit initial',
     'opening_balance_payments' => 'Paiements de crédit initial',
     'opening_stock' => 'Stock d\'ouverture',
     'opening_stock_added_successfully' => 'L\'ouverture du stock a ajouté avec succès',

@@ -5319,6 +5319,24 @@ class TransactionUtil extends Util
             $permitted_locations
         );
 
+        // Ledger discounts (balance reductions granted from contact ledgers)
+        $ld_query = Transaction::where('business_id', $business_id)
+            ->where('type', 'ledger_discount')
+            ->whereDate('transaction_date', '>=', $start_date)
+            ->whereDate('transaction_date', '<=', $end_date);
+
+        if (! empty($user_id)) {
+            $ld_query->where('created_by', $user_id);
+        }
+
+        $ld = $ld_query->select(
+            DB::raw("COALESCE(SUM(IF(sub_type = 'sell_discount', final_total, 0)), 0) as sell_total"),
+            DB::raw("COALESCE(SUM(IF(sub_type = 'purchase_discount', final_total, 0)), 0) as purchase_total")
+        )->first();
+
+        $data['total_ledger_discount_sell'] = (float) $ld->sell_total;
+        $data['total_ledger_discount_purchase'] = (float) $ld->purchase_total;
+
         $data['total_purchase_shipping_charge'] = ! empty($purchase_details['total_shipping_charges']) ? $purchase_details['total_shipping_charges'] : 0;
         $data['total_sell_shipping_charge'] = ! empty($sell_details['total_shipping_charges']) ? $sell_details['total_shipping_charges'] : 0;
 
@@ -5415,8 +5433,8 @@ class TransactionUtil extends Util
         //                         + $data['total_purchase_return']
         //                         - $data['total_sell_return'];
         $data['net_profit'] = $module_total + $gross_profit
-                                + ($data['total_sell_round_off'] + $data['total_recovered'] + $data['total_sell_shipping_charge'] + $data['total_purchase_discount'] + $data['total_sell_additional_expense'] + $data['total_sell_return_discount']
-                                ) - ($data['total_reward_amount'] + $data['total_expense'] + $data['total_adjustment'] + $data['total_transfer_shipping_charges'] + $data['total_purchase_shipping_charge'] + $data['total_purchase_additional_expense'] + $data['total_sell_discount']
+                                + ( $data['total_ledger_discount_purchase'] + $data['total_recovered'] + $data['total_sell_shipping_charge'] + $data['total_purchase_discount'] + $data['total_sell_additional_expense'] + $data['total_sell_return_discount']
+                                ) - ($data['total_reward_amount']+ $data['total_ledger_discount_sell'] + $data['total_expense'] + $data['total_adjustment'] + $data['total_transfer_shipping_charges'] + $data['total_purchase_shipping_charge'] + $data['total_purchase_additional_expense'] + $data['total_sell_discount']
                                 );
 
         //get gross profit from Project Module
@@ -5442,6 +5460,10 @@ class TransactionUtil extends Util
         }
 
         $data['gross_profit'] = $gross_profit;
+
+        $sales_base = $data['total_sell'];
+        $data['gross_margin_pct'] = $sales_base > 0 ? round($data['gross_profit'] / $sales_base * 100, 1) : null;
+        $data['net_margin_pct'] = $sales_base > 0 ? round($data['net_profit'] / $sales_base * 100, 1) : null;
 
         //get sub type for total sales
         $sales_by_subtype = Transaction::where('business_id', $business_id)
