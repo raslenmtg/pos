@@ -155,14 +155,18 @@
             margin-top: 5px;
         }
 
-
-            @page {
-                @bottom-center {
-                    content: "www.simplexgestion.tn";
-                    font-size: 10px;
-                    color: #333;
-                }
+            .print-footer {
+                display: block;
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                text-align: center;
+                font-size: 10px;
+                color: #333;
             }
+            body { padding-bottom: 25px; }
+
             body {
                 background-color: #fff;
                 font-size: 10pt;
@@ -188,6 +192,7 @@
                 color-adjust: exact;
             }
         }
+        .print-footer { display: none; }
     </style>
 </head>
 <body>
@@ -320,7 +325,7 @@
                       @endif
                     @if(!empty($receipt_details->all_due))
                         <p style="margin-top:3px;">ANCIEN SOLDE: {{ $receipt_details->previous_due }}</p>
-                        <p style="margin-top:3px;">NOUVEAU SOLDE: {{ $receipt_details->all_due }}</p>
+                        <p style="margin-top:0px;">NOUVEAU SOLDE: {{ $receipt_details->all_due }}</p>
                     @endif
             </div>
 
@@ -351,5 +356,6 @@
                 </div>
         </footer>
     </div>
+    <div class="print-footer">www.simplexgestion.tn</div>
 </body>
 </html>
