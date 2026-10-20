@@ -1267,7 +1267,10 @@ class Util
                 DB::raw("SUM(IF(t.type = 'opening_balance', final_total, 0)) as opening_balance"),
                 DB::raw("SUM(IF(t.type = 'sell_return', final_total, 0)) as total_sell_return"),
                 DB::raw("SUM(IF(t.type = 'opening_balance', (SELECT SUM(amount) FROM transaction_payments WHERE transaction_payments.transaction_id=t.id), 0)) as opening_balance_paid"),
-                DB::raw("SUM(IF(t.type = 'ledger_discount', final_total, 0)) as total_ledger_discount")
+                DB::raw("SUM(IF(t.type = 'ledger_discount', final_total, 0)) as total_ledger_discount"),
+                DB::raw("(SELECT COALESCE(SUM(p.amount - COALESCE((SELECT SUM(c.amount) FROM transaction_payments c WHERE c.parent_id = p.id), 0)), 0)
+          FROM transaction_payments p
+          WHERE p.payment_for = contacts.id AND p.is_advance = 1) as unallocated_advance")
             );
         if (! empty($business_id)) {
             $query->where('contacts.business_id', $business_id);
@@ -1275,7 +1278,7 @@ class Util
 
         $contact_payments = $query->first();
 
-        $due = $contact_payments->total_invoice + $contact_payments->total_purchase - $contact_payments->total_paid - $contact_payments->purchase_paid + $contact_payments->opening_balance - $contact_payments->opening_balance_paid - $contact_payments->total_sell_return  - $contact_payments->total_ledger_discount;
+        $due = $contact_payments->total_invoice -$contact_payments->unallocated_advance + $contact_payments->total_purchase - $contact_payments->total_paid - $contact_payments->purchase_paid + $contact_payments->opening_balance - $contact_payments->opening_balance_paid - $contact_payments->total_sell_return  - $contact_payments->total_ledger_discount;
 
         return $due;
     }
