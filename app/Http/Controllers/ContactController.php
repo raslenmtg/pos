@@ -760,14 +760,14 @@ class ContactController extends Controller
             $opening_balance = ! empty($ob_transaction->final_total) ? $ob_transaction->final_total : 0;
 
             //Deduct paid amount from opening balance.
-            if (! empty($opening_balance)) {
+         /*   if (! empty($opening_balance)) {
                 $opening_balance_paid = $this->transactionUtil->getTotalAmountPaid($ob_transaction->id);
                 if (! empty($opening_balance_paid)) {
                     $opening_balance = $opening_balance - $opening_balance_paid;
                 }
 
                 $opening_balance = $this->commonUtil->num_f($opening_balance);
-            }
+            }*/
 
             //Added check because $users is of no use if enable_contact_assign if false
             $users = config('constants.enable_contact_assign') ? User::forDropdown($business_id, false, false, false, true) : [];

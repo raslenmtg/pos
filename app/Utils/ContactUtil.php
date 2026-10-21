@@ -184,10 +184,10 @@ class ContactUtil extends Util
             //Opening balance update
             $transactionUtil = new TransactionUtil();
             if (! empty($ob_transaction)) {
-                $opening_balance_paid = $transactionUtil->getTotalAmountPaid($ob_transaction->id);
+              /*  $opening_balance_paid = $transactionUtil->getTotalAmountPaid($ob_transaction->id);
                 if (! empty($opening_balance_paid)) {
                     $opening_balance += $opening_balance_paid;
-                }
+                }*/
 
                 $ob_transaction->final_total = $opening_balance;
                 $ob_transaction->save();
