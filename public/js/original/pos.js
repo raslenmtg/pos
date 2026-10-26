@@ -1161,6 +1161,10 @@ $(document).on('click', '#pos-receive-customer-payment', function (e) {
                             $modal.modal('hide');
                             toastr.success(res.msg);
                             get_contact_due($('select#customer_id').val());
+                            $('<iframe style="position:fixed;width:0;height:0;border:0">')
+                                .attr('src', '/payments/print-single-payment/' + res.payment_id)
+                                .on('load', function () { this.contentWindow.print(); })
+                                .appendTo('body');
                         } else {
                             toastr.error(res.msg);
                         }

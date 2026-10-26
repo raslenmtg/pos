@@ -1555,5 +1555,6 @@ return [
     'you_cannot_delete_this_contact' => 'Impossible de supprimer le contact - Des transactions existent déjà pour le contact.',
     'your_username_will_be' => 'Votre nom d\'utilisateur sera',
     'payroll_for'=>'paie pour',
+    'receive_payment'=>'Encaissement',
     'shortcut_help'=>'aide sur les raccourcis',
 ]; 

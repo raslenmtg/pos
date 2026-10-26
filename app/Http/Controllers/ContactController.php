@@ -941,7 +941,14 @@ class ContactController extends Controller
 
             $contacts->select(
                 'contacts.id',
-                DB::raw("IF(contacts.contact_id IS NULL OR contacts.contact_id='', contacts.name, CONCAT(contacts.name, ' (', contacts.contact_id, ')')) AS text"),
+                DB::raw("CONCAT(
+    IF(contacts.contact_type = 'business' AND NULLIF(TRIM(contacts.supplier_business_name), '') IS NOT NULL,
+       contacts.supplier_business_name,
+       contacts.name),
+    IF(contacts.contact_id IS NULL OR contacts.contact_id = '',
+       '',
+       CONCAT(' (', contacts.contact_id, ')'))
+) AS text"),
                 'mobile',
                 'address_line_1',
                 'address_line_2',

@@ -584,36 +584,145 @@ class TransactionPaymentController extends Controller
     public function printSinglePayment($payment_id)
     {
         if (! (auth()->user()->can('sell.payments') ||
-                auth()->user()->can('purchase.payments') ||
-                auth()->user()->can('edit_sell_payment') ||
-                auth()->user()->can('delete_sell_payment') ||
-                auth()->user()->can('edit_purchase_payment') ||
-                auth()->user()->can('delete_purchase_payment') ||
-                auth()->user()->can('hms.add_booking_payment')
-            )) {
+            auth()->user()->can('purchase.payments') ||
+            auth()->user()->can('edit_sell_payment') ||
+            auth()->user()->can('delete_sell_payment') ||
+            auth()->user()->can('edit_purchase_payment') ||
+            auth()->user()->can('delete_purchase_payment') ||
+            auth()->user()->can('hms.add_booking_payment'))) {
             abort(403, 'Unauthorized action.');
         }
 
         $business_id = request()->session()->get('business.id');
-        $single_payment_line = TransactionPayment::findOrFail($payment_id);
+        $payment = TransactionPayment::where('business_id', $business_id)->findOrFail($payment_id);
+
+        $children = TransactionPayment::where('business_id', $business_id)
+            ->where('parent_id', $payment_id)
+            ->with(['transaction'])
+            ->get();
 
         $transaction = null;
-        if (! empty($single_payment_line->transaction_id)) {
-            $transaction = Transaction::where('id', $single_payment_line->transaction_id)
-                            ->with(['contact', 'location', 'business', 'transaction_for'])
-                            ->first();
-        } else {
-            $child_payment = TransactionPayment::where('business_id', $business_id)
-                    ->where('parent_id', $payment_id)
-                    ->with(['transaction', 'transaction.contact', 'transaction.location', 'transaction.business', 'transaction.transaction_for'])
-                    ->first();
-            $transaction = ! empty($child_payment) ? $child_payment->transaction : null;
+        if (! empty($payment->transaction_id)) {
+            $transaction = Transaction::where('id', $payment->transaction_id)
+                ->with(['contact', 'location', 'transaction_for'])->first();
+        } elseif ($children->isNotEmpty() && ! empty($children->first()->transaction)) {
+            $transaction = $children->first()->transaction->load(['contact', 'location']);
         }
 
+        $contact = optional($transaction)->contact;
+        if (empty($contact) && ! empty($payment->payment_for)) {
+            $contact = \App\Contact::find($payment->payment_for);
+        }
+
+        // Kind of payment
+        if (! empty($payment->transaction_id)) {
+            $mode = 'invoice';
+        } elseif ($children->isNotEmpty()) {
+            $mode = 'bulk';
+        } elseif ($payment->is_advance) {
+            $mode = 'advance';
+        } else {
+            $mode = 'other';
+        }
+
+        // Direction: money received, or money paid out
+        $type = optional($transaction)->type;
+        if (in_array($type, ['sell', 'purchase_return'])) {
+            $received = true;
+        } elseif (in_array($type, ['purchase', 'sell_return', 'expense', 'payroll', 'hms_booking'])) {
+            $received = false;
+        } elseif (optional($contact)->type == 'supplier') {
+            $received = false;
+        } else {
+            $received = $payment->payment_type != 'debit';
+        }
+        if ($payment->is_return) {
+            $received = ! $received;
+        }
+
+        if ($payment->is_return) {
+            $title = 'Rendu de monnaie';
+        } elseif ($mode == 'advance') {
+            $title = $received ? "Reçu d'acompte" : "Avis d'acompte";
+        } elseif ($mode == 'bulk') {
+            $title = $received ? "Reçu d'encaissement sur solde" : 'Avis de décaissement sur solde';
+        } elseif ($mode == 'invoice') {
+            if (optional($transaction)->type == 'opening_balance') {
+                $title = $received ? 'Reçu de règlement du solde initial' : 'Avis de règlement du solde initial';
+            } else {
+                $title = $received ? 'Reçu de règlement de vente' : 'Avis de règlement de vente';
+            }
+        } else {
+            $title = $received ? "Reçu d'encaissement" : 'Avis de décaissement';
+        }
+
+        // Documents settled by this payment
+        $type_labels = [
+            'sell' => 'Vente', 'sell_return' => 'Retour vente', 'purchase' => 'Achat',
+            'purchase_return' => 'Retour achat', 'opening_balance' => 'Solde',
+            'expense' => 'Dépense', 'payroll' => 'Paie',
+        ];
+        $doc_ref = function ($t) {
+            if (empty($t)) {
+                return '—';
+            }
+            if ($t->type == 'opening_balance') {
+                return 'Crédit initial';
+            }
+            return in_array($t->type, ['sell', 'sell_return']) ? $t->invoice_no : $t->ref_no;
+        };
+        $make_line = function ($t, $amount) use ($type_labels, $doc_ref) {
+            return [
+                'type' => $type_labels[optional($t)->type] ?? 'Document',
+                'ref' => $doc_ref($t),
+                'date' => optional($t)->transaction_date,
+                'total' =>optional($t)->type == 'opening_balance'?null: optional($t)->final_total,
+                'amount' => $amount,
+            ];
+        };
+
+        $lines = [];
+        if ($mode == 'invoice') {
+            $lines[] = $make_line($transaction, $payment->is_return ? -$payment->amount : $payment->amount);
+        } elseif (in_array($mode, ['bulk', 'advance'])) {
+            foreach ($children as $child) {
+                $lines[] = $make_line($child->transaction, $child->amount);
+            }
+            $unallocated = $payment->amount - $children->sum('amount');
+            if ($unallocated > 0.0001) {
+                $lines[] = ['type' => 'Acompte', 'ref' => $payment->payment_ref_no,
+                    'date' => null, 'total' => null, 'amount' => $unallocated];
+            }
+        } else {
+            $lines[] = ['type' => 'Paiement', 'ref' => $payment->payment_ref_no, 'date' => null, 'total' => null,
+                'amount' => $payment->is_return ? -$payment->amount : $payment->amount];
+        }
+
+        // Payment details (label => value)
         $payment_types = $this->transactionUtil->payment_types(null, false, $business_id);
+        $method_rows = [[__('lang_v1.payment_method'), $payment_types[$payment->method] ?? $payment->method]];
+        if ($payment->method == 'card' && ! empty($payment->card_transaction_number)) {
+            $method_rows[] = [__('lang_v1.card_transaction_number'), $payment->card_transaction_number];
+        }
+        if ($payment->method == 'cheque' && ! empty($payment->cheque_number)) {
+            $method_rows[] = [__('lang_v1.cheque_number'), $payment->cheque_number];
+        }
+        if ($payment->method == 'bank_transfer' && ! empty($payment->bank_account_number)) {
+            $method_rows[] = [__('lang_v1.bank_account_no'), $payment->bank_account_number];
+        }
+        if (in_array($payment->method, ['custom_pay_1', 'custom_pay_2', 'custom_pay_3']) && ! empty($payment->transaction_no)) {
+            $method_rows[] = [__('lang_v1.transaction_number'), $payment->transaction_no];
+        }
+        if ($payment->method == 'custom_pay_1' && ! empty($payment->due_date)) {
+            $method_rows[] = [__('lang_v1.traite_date_echeance'), $this->transactionUtil->format_date($payment->due_date)];
+        }
+
+        $business = \App\Business::find($business_id);
+        $location = optional($transaction)->location;
 
         return view('transaction_payment.print_single_payment')
-                ->with(compact('single_payment_line', 'transaction', 'payment_types'));
+            ->with(compact('payment', 'transaction', 'contact', 'business', 'location',
+                'title', 'received', 'lines', 'method_rows'));
     }
 
     /**
@@ -669,7 +778,6 @@ class TransactionPaymentController extends Controller
      * Adds Payments for Contact due
      *
      * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
      */
     public function postPayContactDue(Request $request)
     {
@@ -713,6 +821,7 @@ class TransactionPaymentController extends Controller
             DB::commit();
             $output = ['success' => true,
                 'msg' => __('purchase.payment_added_success'),
+                'payment_id' => optional($tp)->id,
             ];
         } catch (\Exception $e) {
             DB::rollBack();
