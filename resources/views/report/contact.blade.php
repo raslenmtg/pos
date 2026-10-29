@@ -5,7 +5,7 @@
 
 <!-- Content Header (Page header) -->
 <section class="content-header">
-    <h1>{{ __('report.customer')}} & {{ __('report.supplier')}} {{ __('report.reports')}}</h1>
+    <h1>{{ __('report.contacts')}}</h1>
     <!-- <ol class="breadcrumb">
         <li><a href="#"><i class="fa fa-dashboard"></i> Level</a></li>
         <li class="active">Here</li>
@@ -71,7 +71,7 @@
                             <th>@lang('report.total_sell')</th>
                             <th>@lang('lang_v1.total_sell_return')</th>
                             <th>@lang('lang_v1.opening_balance')</th>
-                            <th>@lang('report.total_due') &nbsp;&nbsp;<i class="fa fa-info-circle text-info no-print" data-toggle="tooltip" data-placement="bottom" data-html="true" data-original-title="{{ __('messages.due_tooltip')}}" aria-hidden="true"></i></th>
+                            <th>@lang('lang_v1.balance_due')</th>
                         </tr>
                     </thead>
                     <tfoot>
