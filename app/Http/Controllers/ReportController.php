@@ -277,7 +277,7 @@ class ReportController extends Controller
 
                 ->addColumn('due', function ($row) {
                     $total_ledger_discount_purchase = $row->total_ledger_discount_purchase ?? 0;
-                    $total_ledger_discount_sell = $row->total_ledger_discount_sell ?? 0;   // was missing $row->
+                    $total_ledger_discount_sell = $row->total_ledger_discount_sell ?? 0;
 
                     $due = ($row->total_invoice - $row->invoice_received - $total_ledger_discount_sell)
                         - ($row->total_purchase - $row->purchase_paid - $total_ledger_discount_purchase)
@@ -286,10 +286,10 @@ class ReportController extends Controller
 
                     if ($row->contact_type == 'supplier') {
                         $due -= $row->opening_balance - $row->opening_balance_paid;
-                        $due += $row->unallocated_advance;      // you prepaid the supplier
+                        $due += $row->unallocated_advance;   // you prepaid the supplier
                     } else {
                         $due += $row->opening_balance - $row->opening_balance_paid;
-                        $due -= $row->unallocated_advance;      // customer credit
+                        $due -= $row->unallocated_advance;   // customer credit
                     }
 
                     $due_formatted = $this->transactionUtil->num_f($due, true);
@@ -303,6 +303,7 @@ class ReportController extends Controller
                 ->removeColumn('supplier_business_name')
                 ->removeColumn('invoice_received')
                 ->removeColumn('purchase_paid')
+                ->removeColumn('unallocated_advance')
                 ->removeColumn('id')
                 ->filterColumn('name', function ($query, $keyword) {
                     $query->where(function ($q) use ($keyword) {

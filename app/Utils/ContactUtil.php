@@ -260,9 +260,8 @@ class ContactUtil extends Util
                 DB::raw("SUM(IF(t.type = 'sell_return', final_total, 0)) as total_sell_return"),
                 DB::raw("SUM(IF(t.type = 'sell_return', (SELECT SUM(amount) FROM transaction_payments WHERE transaction_payments.transaction_id=t.id), 0)) as sell_return_paid"),
                 DB::raw("(SELECT COALESCE(SUM(a.amount - COALESCE((SELECT SUM(c.amount) FROM transaction_payments c WHERE c.parent_id = a.id), 0)), 0)
-              FROM transaction_payments a
-              WHERE a.payment_for = contacts.id AND a.is_advance = 1) as unallocated_advance"),
-
+                  FROM transaction_payments a
+                  WHERE a.payment_for = contacts.id AND a.is_advance = 1) as unallocated_advance"),
             ]);
         }
         $query->groupBy('contacts.id');
