@@ -488,27 +488,7 @@
 					</p>
 				</div>
 			@endif
-			@if(!empty($receipt_details->sale_orders_invoice_no))
-				<div class="textbox-info">
-					<p class="f-left"><strong>
-						@lang('restaurant.order_no')
-					</strong></p>
-					<p class="f-right">
-						{!!$receipt_details->sale_orders_invoice_no ?? ''!!}
-					</p>
-				</div>
-			@endif
 
-			@if(!empty($receipt_details->sale_orders_invoice_date))
-				<div class="textbox-info">
-					<p class="f-left"><strong>
-						@lang('lang_v1.order_dates')
-					</strong></p>
-					<p class="f-right">
-						{!!$receipt_details->sale_orders_invoice_date ?? ''!!}
-					</p>
-				</div>
-			@endif
             <table style="margin-top: 25px !important" class="border-bottom width-100 table-f-12 mb-10">
                 <thead class="border-bottom-dotted">
                     <tr>
