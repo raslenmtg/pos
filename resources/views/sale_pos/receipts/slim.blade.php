@@ -345,11 +345,16 @@
 					@if(!empty($receipt_details->sub_heading_line5))
 						{{ $receipt_details->sub_heading_line5 }}<br/>
 					@endif
-
+					@if(!empty($receipt_details->tax_info1))
+						<div>{{ $receipt_details->tax_label1 }}: {{ $receipt_details->tax_info1 }}</div>
+					@endif
+					@if(!empty($receipt_details->tax_info2))
+						<div>{{ $receipt_details->tax_label2 }}: {{ $receipt_details->tax_info2 }}</div>
+					@endif
 
 				@endif
 					@if(!empty($receipt_details->invoice_no))
-						<br/><span class="sub-headings">{!! $receipt_details->invoice_no_prefix !!}{{$receipt_details->invoice_no}}</span>
+						<br/><span class="sub-headings">Vente: {{$receipt_details->invoice_no}}</span>
 					@endif
 				</p>
 				</div>
@@ -382,39 +387,6 @@
 
 
 
-
-			@if (!empty($receipt_details->sell_custom_field_1_value))
-				<div class="textbox-info">
-					<p class="f-left"><strong>{!! $receipt_details->sell_custom_field_1_label !!}</strong></p>
-					<p class="f-right">
-						{{$receipt_details->sell_custom_field_1_value}}
-					</p>
-				</div>
-			@endif
-			@if (!empty($receipt_details->sell_custom_field_2_value))
-				<div class="textbox-info">
-					<p class="f-left"><strong>{!! $receipt_details->sell_custom_field_2_label !!}</strong></p>
-					<p class="f-right">
-						{{$receipt_details->sell_custom_field_2_value}}
-					</p>
-				</div>
-			@endif
-			@if (!empty($receipt_details->sell_custom_field_3_value))
-				<div class="textbox-info">
-					<p class="f-left"><strong>{!! $receipt_details->sell_custom_field_3_label !!}</strong></p>
-					<p class="f-right">
-						{{$receipt_details->sell_custom_field_3_value}}
-					</p>
-				</div>
-			@endif
-			@if (!empty($receipt_details->sell_custom_field_4_value))
-				<div class="textbox-info">
-					<p class="f-left"><strong>{!! $receipt_details->sell_custom_field_4_label !!}</strong></p>
-					<p class="f-right">
-						{{$receipt_details->sell_custom_field_4_value}}
-					</p>
-				</div>
-			@endif
 
 				<div class="textbox-info">
 					<p class="f-left"><strong>Client:</strong></p>
@@ -652,7 +624,7 @@
 				@if( !empty($receipt_details->total_line_discount) )
 					<div class="flex-box">
 						<p class="width-50 text-right">
-							{!! $receipt_details->line_discount_label !!}
+							Remise lgn:
 						</p>
 
 						<p class="width-50 text-right">

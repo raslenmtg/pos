@@ -226,9 +226,11 @@
 					@if(!empty($receipt_details->sub_heading_line5))
 						{{ $receipt_details->sub_heading_line5 }}<br/>
 					@endif
-
+					@if(!empty($receipt_details->tax_info1))
+						<div>{{ $receipt_details->tax_label1 }}: {{ $receipt_details->tax_info1 }}</div>
+					@endif
 					@if(!empty($receipt_details->invoice_no))
-						<br/><span class="sub-headings">{!! $receipt_details->invoice_no_prefix !!}{{$receipt_details->invoice_no}}</span>
+						<br/><span class="sub-headings">Vente: {{$receipt_details->invoice_no}}</span>
 					@endif
 				
 				
@@ -526,7 +528,7 @@
 			@if( !empty($receipt_details->total_line_discount) )
 				<div class="flex-box">
 					<p class="width-50 text-right">
-						{!! $receipt_details->line_discount_label !!}
+						Remise lgn
 					</p>
 
 					<p class="width-50 text-right">
@@ -564,10 +566,10 @@
 			@if( !empty($receipt_details->tax) )
 				<div class="flex-box">
 					<p class="width-50 text-left">
-					Tax:
+						{!! $receipt_details->tax_label !!}
 					</p>
 					<p class="width-50 text-right">
-						(+) {{$receipt_details->tax}}
+						{{$receipt_details->tax}}
 					</p>
 				</div>
 			@endif
