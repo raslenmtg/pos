@@ -346,15 +346,12 @@
 						{{ $receipt_details->sub_heading_line5 }}<br/>
 					@endif
 					@if(!empty($receipt_details->tax_info1))
-						<div>{{ $receipt_details->tax_label1 }}: {{ $receipt_details->tax_info1 }}</div>
-					@endif
-					@if(!empty($receipt_details->tax_info2))
-						<div>{{ $receipt_details->tax_label2 }}: {{ $receipt_details->tax_info2 }}</div>
+						<br>{{ $receipt_details->tax_label1 }}: {{ $receipt_details->tax_info1 }}
 					@endif
 
 				@endif
 					@if(!empty($receipt_details->invoice_no))
-						<br/><span class="sub-headings">Vente: {{$receipt_details->invoice_no}}</span>
+						<br/>Vente: {{$receipt_details->invoice_no}}
 					@endif
 				</p>
 				</div>
