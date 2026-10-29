@@ -872,12 +872,12 @@ class ThermalPrinterClient {
     }
     cmd_text(text) {
         if (typeof text !== 'string') {
-            return ''; // Handle non-string input gracefully
+            return '';
         }
         return text
-            .normalize("NFD") // Decompose the characters (e.g., 'é' becomes 'e' + '́')
-            .replace(/[\u0300-\u036f]/g, "") // Remove the diacritical marks (the '́' part)
-            .replace(/[^\w\s-]/g, "");
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")      // remove accents (é becomes e)
+            .replace(/[^\x20-\x7E\n]/g, "");      // keep printable ASCII and newlines
     }
     cmd_feed(lines) { return this.ESC + 'd' + String.fromCharCode(lines); }
     cmd_cut() { return this.GS + 'V' + '\x00'; }
