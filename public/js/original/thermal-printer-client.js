@@ -155,6 +155,15 @@ class ThermalPrinterClient {
             // ============ HEADER SECTION (Centered) ============
             commands.push(this.cmd_align('center'));
 
+            if (receiptData.logo) {
+                try {
+                    commands.push(await this.cmd_image(receiptData.logo));
+                    commands.push('\n');
+                } catch (e) {
+                    console.warn('Logo skipped:', e);      // the receipt still prints without it
+                }
+            }
+
             // Header text
             if (receiptData.header_text) {
                 commands.push(this.cmd_bold(true));
@@ -839,7 +848,7 @@ class ThermalPrinterClient {
      */
     async sendCommands(commands) {
         const data = commands.join('');
-        const encoded = this.encoder.encode(data);
+        const encoded = Uint8Array.from(data, c => c.charCodeAt(0) & 0xFF);   // 1 char = 1 byte
 
         if (this.characteristic) {
             // Bluetooth printing - send in chunks
@@ -878,6 +887,51 @@ class ThermalPrinterClient {
             .normalize("NFD")
             .replace(/[\u0300-\u036f]/g, "")      // remove accents (é becomes e)
             .replace(/[^\x20-\x7E\n]/g, "");      // keep printable ASCII and newlines
+    }
+    async cmd_image(url, maxWidth = 384) {
+        this._logoCache = this._logoCache || {};
+        if (this._logoCache[url]) return this._logoCache[url];
+
+        const img = await new Promise((resolve, reject) => {
+            const i = new Image();
+            i.crossOrigin = 'anonymous';
+            i.onload = () => resolve(i);
+            i.onerror = () => reject(new Error('Logo load failed'));
+            i.src = url;
+        });
+
+        const w = Math.floor(Math.min(maxWidth, img.width) / 8) * 8;   // multiple of 8
+        const h = Math.round(img.height * (w / img.width));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff';                       // transparent PNG becomes white
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        const px = ctx.getImageData(0, 0, w, h).data;
+
+        const bytesPerRow = w / 8;
+        let out = '';
+        for (let y0 = 0; y0 < h; y0 += 128) {          // bands of 128 rows
+            const rows = Math.min(128, h - y0);
+            let band = '';
+            for (let y = y0; y < y0 + rows; y++) {
+                for (let xb = 0; xb < bytesPerRow; xb++) {
+                    let byte = 0;
+                    for (let bit = 0; bit < 8; bit++) {
+                        const i = (y * w + xb * 8 + bit) * 4;
+                        const lum = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+                        if (lum < 128) byte |= 0x80 >> bit;     // dark pixel = print dot
+                    }
+                    band += String.fromCharCode(byte);
+                }
+            }
+            out += this.GS + 'v0' + '\x00'
+                + String.fromCharCode(bytesPerRow & 255, bytesPerRow >> 8, rows & 255, rows >> 8)
+                + band;
+        }
+        return (this._logoCache[url] = out);
     }
     cmd_feed(lines) { return this.ESC + 'd' + String.fromCharCode(lines); }
     cmd_cut() { return this.GS + 'V' + '\x00'; }
