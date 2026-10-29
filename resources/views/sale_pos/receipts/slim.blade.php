@@ -21,7 +21,10 @@
                 padding: 0;
                 font-family: "Courier New", monospace;
             }
-
+				.logo {
+					max-width: 180px;
+					max-height: 100px;
+				}
             .ticket {
                 width: 80mm;
                 max-width: 80mm;
@@ -297,6 +300,9 @@
         	@if(empty($receipt_details->letter_head))
 				<div class="text-box">
 				<!-- Logo -->
+					@if(!empty($receipt_details->logo))
+						<img class="logo" src="{{$receipt_details->logo}}" alt="Logo">
+					@endif
 				<p class="centered">
 					<!-- Header text -->
 					@if(!empty($receipt_details->header_text))
