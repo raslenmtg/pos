@@ -949,7 +949,7 @@ return [
     'product_prices_imported_successfully' => 'Les prix des produits importés avec succès',
     'product_purchase_report' => 'Rapport d\'achat de produits',
     'product_sell_report' => 'Rapport de vente de produit',
-    'product_quantity_sold_report' => 'Rapport Quantités vendues par client',
+    'product_quantity_sold_report' => 'Rapport quantités vendues par client',
     'product_sku' => 'Référence produit',
     'product_sold_details_register' => 'Détails des produits vendus',
     'product_stock_details' => 'Détails du produit',
