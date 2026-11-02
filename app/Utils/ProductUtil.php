@@ -359,6 +359,8 @@ class ProductUtil extends Util
 
             //if purchase sell dont exists delete the variation
             if ($is_variation_delatable) {
+                $stock = DB::table('variation_location_details')->where('variation_id', $removed_variation_id);
+                $stock->delete();
                 Variation::where('id', $removed_variation_id)
                     ->delete();
             } else {
