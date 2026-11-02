@@ -204,22 +204,24 @@ class Contact extends Authenticatable
      *
      * @param $business_id int
      * @param $prepend_none = true (boolean)
-     * @return array users
+     * @return Collection users
      */
     public static function customersDropdown($business_id, $prepend_none = true, $append_id = true)
     {
         $all_contacts = Contact::where('contacts.business_id', $business_id)
                         ->whereIn('contacts.type', ['customer', 'both'])
-                        ->active();
+                        ->active()
+        ->select('contacts.id',    DB::raw("COALESCE(NULLIF(TRIM(contacts.name), ''), contacts.supplier_business_name) as customer")
+        );
 
-        if ($append_id) {
+      /*  if ($append_id) {
             $all_contacts->select(
                 DB::raw("IF(contacts.contact_id IS NULL OR contacts.contact_id='', CONCAT( COALESCE(contacts.supplier_business_name, ''), ' - ', contacts.name), CONCAT(COALESCE(contacts.supplier_business_name, ''), ' - ', name, ' (', contacts.contact_id, ')')) AS customer"),
                 'contacts.id'
                 );
         } else {
             $all_contacts->select('contacts.id', DB::raw('contacts.name as customer'));
-        }
+        }*/
 
         if (auth()->check() && ! auth()->user()->can('customer.view') && auth()->user()->can('customer.view_own')) {
             $all_contacts->onlyOwnContact();

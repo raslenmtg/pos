@@ -181,6 +181,121 @@ class ReportController extends Controller
                     ->with(compact('business_locations'));
     }
 
+    public function getProductSellByCustomer(Request $request)
+    {
+        if (!auth()->user()->can('purchase_n_sell_report.view')) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $business_id = $request->session()->get('user.business_id');
+
+        if ($request->ajax()) {
+            $variation_ids = array_values(array_filter(array_map('intval', (array)$request->input('product_ids', []))));
+            $customer_ids = array_values(array_filter(array_map('intval', (array)$request->input('customer_ids', []))));
+
+            if (empty($variation_ids)) {
+                return Datatables::of(collect([]))->make(true);
+            }
+
+            $permitted_locations = auth()->user()->permitted_locations();
+            $location_id = $request->input('location_id');
+            $start_date = $request->input('start_date');
+            $end_date = $request->input('end_date');
+
+// Final sales of the selected products, with the filters
+            $makeBase = function () use ($business_id, $variation_ids, $customer_ids, $permitted_locations, $location_id, $start_date, $end_date) {
+                $q = TransactionSellLine::join('transactions as t', 'transaction_sell_lines.transaction_id', '=', 't.id')
+                    ->where('t.business_id', $business_id)
+                    ->where('t.type', 'sell')
+                    ->where('t.status', 'final')
+                    ->whereIn('transaction_sell_lines.variation_id', $variation_ids);
+
+                if (!empty($customer_ids)) {
+                    $q->whereIn('t.contact_id', $customer_ids);
+                }
+                if ($permitted_locations != 'all') {
+                    $q->whereIn('t.location_id', $permitted_locations);
+                }
+                if (!empty($location_id)) {
+                    $q->where('t.location_id', $location_id);
+                }
+                if (!empty($start_date) && !empty($end_date)) {
+                    $q->whereDate('t.transaction_date', '>=', $start_date)
+                        ->whereDate('t.transaction_date', '<=', $end_date);
+                }
+
+                return $q;
+            };
+
+// Net quantity (sold - returned), one column per product + a row total
+            $sums = [];
+            foreach ($variation_ids as $id) {
+                $sums[] = DB::raw("SUM(IF(transaction_sell_lines.variation_id = {$id}, transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned, 0)) as v_{$id}");
+            }
+            $row_total = DB::raw('SUM(transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned) as row_total');
+
+            $query = $makeBase()
+                ->join('contacts as c', 't.contact_id', '=', 'c.id')
+                ->groupBy('c.id')
+                ->havingRaw('row_total > 0')          // hide clients with no sales
+                ->select(array_merge(['c.id', 'c.name', 'c.supplier_business_name'], $sums, [$row_total]));
+
+            $fmt = fn($v) => ((float)$v == 0) ? '-' : $this->transactionUtil->num_f($v, false, null, true);
+
+// Totals for the whole filtered set (all pages)
+            $t = $makeBase()->select(array_merge($sums, [$row_total]))->first();
+            $totals = [];
+            foreach ($variation_ids as $id) {
+                $totals["v_{$id}"] = $fmt($t->{"v_{$id}"} ?? 0);
+            }
+            $totals['row_total'] = $fmt($t->row_total ?? 0);
+
+            $dt = Datatables::of($query)
+                ->addColumn('customer', function ($r) {
+                    $name = !empty($r->supplier_business_name) ? $r->supplier_business_name : $r->name;
+
+                    return '<a href="' . action([\App\Http\Controllers\ContactController::class, 'show'], [$r->id]) . '?view=sales" target="_blank">' . e($name) . '</a>';
+                })
+                ->orderColumn('customer', 'c.name $1');
+
+            foreach ($variation_ids as $id) {
+                $dt->editColumn("v_{$id}", fn($r) => $fmt($r->{"v_{$id}"}));
+            }
+            $dt->editColumn('row_total', fn($r) => '<strong>' . $fmt($r->row_total) . '</strong>');
+
+            return $dt->with(['totals' => $totals])
+                ->rawColumns(['customer', 'row_total'])
+                ->make(true);
+        }
+
+// Product list: one entry per variation, with the unit
+        $products = Variation::join('products as p', 'variations.product_id', '=', 'p.id')
+            ->where('p.business_id', $business_id)
+            ->where('p.type', '!=', 'modifier')
+            ->select('variations.id', 'p.name', 'variations.name as variation_name')
+            ->orderBy('p.name')
+            ->get()
+            ->mapWithKeys(function ($v) {
+            $label = $v->name;
+            if (! empty($v->variation_name) && $v->variation_name != 'DUMMY') {
+                $label .= ' - '.$v->variation_name;
+            }
+            return [$v->id => $label];
+        });
+
+        $customers = Contact::customersDropdown($business_id, false);
+        $business_locations = BusinessLocation::forDropdown($business_id, true);
+        //$products = ['__all__' => 'Tous',...$products->toArray()];
+        $products = ['__all__' => 'Tous'] + $products->toArray();
+        //$products=$products->prepend(['__all__'=>'Tous'])->toArray();
+       // $customers=$customers->prepend(['__all__'=>'Tous'])->toArray();
+       // array_unshift($customers,);
+        $customers = ['__all__' => 'Tous',...$customers->toArray()];
+
+        return view('report.product_sell_by_customer')
+            ->with(compact('products', 'customers', 'business_locations'));
+    }
+
     /**
      * Shows report for Supplier
      *
@@ -258,10 +373,12 @@ class ReportController extends Controller
                             $name.
                         '</a>';
                 })
-                ->editColumn(
-                    'total_purchase',
-                    '<span class="total_purchase" data-orig-value="{{$total_purchase}}">@format_currency($total_purchase)</span>'
-                )
+                ->editColumn('total_purchase', function ($row) {
+                    // purchases - purchase returns (+ opening balance for a supplier)
+                    $v = $row->total_purchase - $row->total_purchase_return + ($row->contact_type == 'supplier' ? $row->opening_balance : 0);
+
+                    return '<span class="total_purchase" data-orig-value="'.$v.'">'.$this->transactionUtil->num_f($v, true).'</span>';
+                })
                 ->editColumn(
                     'total_purchase_return',
                     '<span class="total_purchase_return" data-orig-value="{{$total_purchase_return}}">@format_currency($total_purchase_return)</span>'
@@ -270,11 +387,12 @@ class ReportController extends Controller
                     'total_sell_return',
                     '<span class="total_sell_return" data-orig-value="{{$total_sell_return}}">@format_currency($total_sell_return)</span>'
                 )
-                ->editColumn(
-                    'total_invoice',
-                    '<span class="total_invoice" data-orig-value="{{$total_invoice}}">@format_currency($total_invoice)</span>'
-                )
+                ->editColumn('total_invoice', function ($row) {
+                    // sales + opening balance - sell returns (same as the ledger)
+                    $v = $row->total_invoice - $row->total_sell_return + ($row->contact_type != 'supplier' ? $row->opening_balance : 0);
 
+                    return '<span class="total_invoice" data-orig-value="'.$v.'">'.$this->transactionUtil->num_f($v, true).'</span>';
+                })
                 ->addColumn('due', function ($row) {
                     $total_ledger_discount_purchase = $row->total_ledger_discount_purchase ?? 0;
                     $total_ledger_discount_sell = $row->total_ledger_discount_sell ?? 0;
@@ -296,10 +414,12 @@ class ReportController extends Controller
 
                     return '<span class="total_due" data-orig-value="'.$due.'">'.$due_formatted.'</span>';
                 })
-                ->addColumn(
-                    'opening_balance_due',
-                    '<span class="opening_balance_due" data-orig-value="{{$opening_balance}}">@format_currency($opening_balance)</span>'
-                )
+                ->addColumn('total_paid', function ($row) {
+                    $paid = $row->invoice_received + $row->opening_balance_paid + $row->unallocated_advance - $row->sell_return_paid
+                        + $row->purchase_paid - $row->purchase_return_received;
+
+                    return '<span class="total_paid" data-orig-value="'.$paid.'">'.$this->transactionUtil->num_f($paid, true).'</span>';
+                })
                 ->removeColumn('supplier_business_name')
                 ->removeColumn('invoice_received')
                 ->removeColumn('purchase_paid')
@@ -311,7 +431,7 @@ class ReportController extends Controller
                         ->orWhere('contacts.supplier_business_name', 'like', "%{$keyword}%");
                     });
                 })
-                ->rawColumns(['total_purchase', 'total_invoice', 'due', 'name', 'total_purchase_return', 'total_sell_return', 'opening_balance_due'])
+                ->rawColumns(['total_purchase', 'total_invoice', 'due', 'name', 'total_purchase_return', 'total_sell_return', 'total_paid'])
                 ->make(true);
         }
 

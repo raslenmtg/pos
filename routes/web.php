@@ -421,6 +421,7 @@ Route::middleware([ 'auth', 'SetSessionData', 'language', 'AdminSidebarMenu', 'C
         ->name('reports.ledger_discount');
     Route::get('/reports/discount-report', [ReportController::class, 'discountReport'])
         ->name('reports.discount_report');
+    Route::get('/reports/product-sell-by-customer', [ReportController::class, 'getProductSellByCustomer']);
 
     Route::get('business-location/activate-deactivate/{location_id}', [BusinessLocationController::class, 'activateDeactivateLocation']);
 

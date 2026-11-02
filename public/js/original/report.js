@@ -59,9 +59,9 @@ $(document).ready(function() {
             { data: 'name', name: 'name' },
             { data: 'total_purchase', name: 'total_purchase' },
             { data: 'total_purchase_return', name: 'total_purchase_return' },
-            { data: 'total_invoice', name: 'total_invoice' },
             { data: 'total_sell_return', name: 'total_sell_return' },
-            { data: 'opening_balance_due', name: 'opening_balance_due' },
+            { data: 'total_invoice', name: 'total_invoice' },
+            { data: 'total_paid', name: 'total_paid' },
             { data: 'due', name: 'due' },
         ],
         fnDrawCallback: function(oSettings) {
@@ -80,11 +80,11 @@ $(document).ready(function() {
             var total_sell_return = sum_table_col($('#supplier_report_tbl'), 'total_sell_return');
             $('#footer_total_sell_return').text(total_sell_return);
 
-            var total_opening_bal_due = sum_table_col(
+            var total_paid = sum_table_col(
                 $('#supplier_report_tbl'),
-                'opening_balance_due'
+                'total_paid'
             );
-            $('#footer_total_opening_bal_due').text(total_opening_bal_due);
+            $('#total_paid').text(total_paid);
 
             var total_due = sum_table_col($('#supplier_report_tbl'), 'total_due');
             $('#footer_total_due').text(total_due);

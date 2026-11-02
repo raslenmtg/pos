@@ -33,10 +33,12 @@
         </h3>
     </div>
     @php
-        if (isMobile()) {
+        if (! isset($closed)) {
+            $closed = true;   // default: closed on every report, as before
+        }
+        if (isMobile() && empty($open)) {
             $closed = true;
         }
-        $closed = true;
     @endphp
     <div id="collapseFilter" class="panel-collapse active collapse @if (empty($closed)) in @endif tw-pt-4 tw-pb-4"
         aria-expanded="true">

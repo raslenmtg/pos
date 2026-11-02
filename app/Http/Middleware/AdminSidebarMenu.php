@@ -702,7 +702,11 @@ class AdminSidebarMenu
                                 __('lang_v1.product_sell_report'),
                                 ['icon' => '', 'active' => request()->segment(2) == 'product-sell-report']
                             );
-
+                            $sub->url(
+                                action([\App\Http\Controllers\ReportController::class, 'getProductSellByCustomer']),
+                                __('lang_v1.product_quantity_sold_report'),
+                                ['icon' => '', 'active' => request()->segment(2) == 'product-sell-by-customer']
+                            );
                             $sub->url(
                                 action([\App\Http\Controllers\ReportController::class, 'purchasePaymentReport']),
                                 __('lang_v1.purchase_payment_report'),

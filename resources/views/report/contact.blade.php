@@ -68,9 +68,9 @@
                             <th>@lang('report.contact')</th>
                             <th>@lang('report.total_purchase')</th>
                             <th>@lang('lang_v1.total_purchase_return')</th>
-                            <th>@lang('report.total_sell')</th>
                             <th>@lang('lang_v1.total_sell_return')</th>
-                            <th>@lang('lang_v1.opening_balance')</th>
+                            <th>@lang('report.total_sell')</th>
+                            <th>@lang('contact.total_paid')</th>
                             <th>@lang('lang_v1.balance_due')</th>
                         </tr>
                     </thead>
@@ -79,9 +79,9 @@
                             <td><strong>@lang('sale.total'):</strong></td>
                             <td><span class="display_currency" id="footer_total_purchase" data-currency_symbol ="true"></span></td>
                             <td><span class="display_currency" id="footer_total_purchase_return" data-currency_symbol ="true"></span></td>
-                            <td><span class="display_currency" id="footer_total_sell" data-currency_symbol ="true"></span></td>
                             <td><span class="display_currency" id="footer_total_sell_return" data-currency_symbol ="true"></span></td>
-                            <td><span class="display_currency" id="footer_total_opening_bal_due" data-currency_symbol ="true"></span></td>
+                            <td><span class="display_currency" id="footer_total_sell" data-currency_symbol ="true"></span></td>
+                            <td><span class="display_currency" id="total_paid" data-currency_symbol ="true"></span></td>
                             <td><span class="display_currency" id="footer_total_due" data-currency_symbol ="true"></span></td>
                         </tr>
                     </tfoot>
