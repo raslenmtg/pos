@@ -14,8 +14,7 @@
         @if(!empty($transaction->contact))
         <div class="col-md-4">
           <div class="well">
-            <strong>@if($transaction->contact->type == 'supplier') @lang('purchase.supplier'): @else @lang('contact.customer'): @endif </strong>{{ $transaction->contact->full_name_with_business }}<br>
-            <strong>@lang('business.business'): </strong>{{ $transaction->contact->supplier_business_name }}
+            <strong>@if($transaction->contact->type == 'customer') @lang('contact.customer'): @else @lang('business.business'): @endif </strong>{{$transaction->contact->type == 'customer'? $transaction->contact->name:$transaction->contact->supplier_business_name }}<br>
           </div>
         </div>
         @endif
@@ -64,8 +63,7 @@
               <span class="input-group-addon">
                 <i class="fa fa-calendar"></i>
               </span>
-              {!! Form::text('paid_on', @format_datetime($payment_line->paid_on), ['class' => 'form-control', 'readonly', 'required']); !!}
-            </div>
+              {!! Form::text('paid_on', @format_datetime($payment_line->paid_on), ['class' => 'form-control', 'readonly', 'required', 'id' => 'edit_paid_on_' . $payment_line->id]); !!}    </div>
           </div>
         </div>
         <div class="col-md-4">
@@ -128,3 +126,13 @@
 
   </div><!-- /.modal-content -->
 </div><!-- /.modal-dialog -->
+<script>
+  $(function () {
+    var $f = $('#edit_paid_on_{{ $payment_line->id }}');
+    if ($f.data('DateTimePicker')) { $f.data('DateTimePicker').destroy(); }
+    $f.datetimepicker({
+      format: moment_date_format + ' ' + moment_time_format,
+      ignoreReadonly: true
+    });
+  });
+</script>

@@ -245,8 +245,6 @@ class TransactionPaymentController extends Controller
         }
 
         try {
-            $business_id = request()->session()->get('user.business_id');
-
             $inputs = $request->only(['amount', 'method', 'note',
                 'card_transaction_number',
                 'cheque_number', 'bank_account_number', ]);

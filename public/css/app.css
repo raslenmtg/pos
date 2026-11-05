@@ -9,3 +9,4 @@
 .dataTables_paginate .paginate_button.next {
     display: none !important;
 }
+.bootstrap-datetimepicker-widget { z-index: 99999 !important; }
