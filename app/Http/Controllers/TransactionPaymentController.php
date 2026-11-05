@@ -12,6 +12,7 @@ use App\TransactionPayment;
 use App\Utils\CashRegisterUtil;
 use App\Utils\ModuleUtil;
 use App\Utils\TransactionUtil;
+use App\Utils\Util;
 use Datatables;
 use DB;
 use Illuminate\Http\Request;
@@ -21,6 +22,7 @@ class TransactionPaymentController extends Controller
     protected $transactionUtil;
 
     protected $moduleUtil;
+    protected $util;
     protected $cashRegisterUtil;
 
     /**
@@ -31,10 +33,12 @@ class TransactionPaymentController extends Controller
      */
     public function __construct(TransactionUtil $transactionUtil,
                                 ModuleUtil $moduleUtil,
+                                Util $util,
                                 CashRegisterUtil $cashRegisterUtil,)
     {
         $this->transactionUtil = $transactionUtil;
         $this->moduleUtil = $moduleUtil;
+        $this->util = $util;
         $this->cashRegisterUtil=$cashRegisterUtil;
     }
 
@@ -639,7 +643,7 @@ class TransactionPaymentController extends Controller
         }
 
         if ($payment->is_return) {
-            $title = 'Rendu de monnaie';
+            $title = 'Remboursement';
         } elseif ($mode == 'advance') {
             $title = $received ? "Reçu d'acompte" : "Avis d'acompte";
         } elseif ($mode == 'bulk') {
@@ -656,9 +660,9 @@ class TransactionPaymentController extends Controller
 
         // Documents settled by this payment
         $type_labels = [
-            'sell' => 'Vente', 'sell_return' => 'Retour vente', 'purchase' => 'Achat',
-            'purchase_return' => 'Retour achat', 'opening_balance' => 'Solde',
-            'expense' => 'Dépense', 'payroll' => 'Paie',
+            'sell' => 'Vente', 'sell_return' => 'Avoir de vente', 'purchase' => 'Achat',
+            'purchase_return' => 'Avoir sur achat', 'opening_balance' => 'Solde',
+            'expense' => 'Dépense', 'payroll' => 'Rémunération',
         ];
         $doc_ref = function ($t) {
             if (empty($t)) {
@@ -717,10 +721,11 @@ class TransactionPaymentController extends Controller
 
         $business = \App\Business::find($business_id);
         $location = optional($transaction)->location;
-
+        if($received)
+            $contact_due=$this->util->getContactDue($contact->id, $business_id);
         return view('transaction_payment.print_single_payment')
             ->with(compact('payment', 'transaction', 'contact', 'business', 'location',
-                'title', 'received', 'lines', 'method_rows'));
+                'title', 'received', 'lines', 'method_rows','contact_due'));
     }
 
     /**

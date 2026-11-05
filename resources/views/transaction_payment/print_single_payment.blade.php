@@ -52,7 +52,25 @@
             padding: 10px 14px; border-top: 2px solid var(--accent); border-bottom: 2px solid var(--accent); }
         .total .lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: .8px; font-weight: 600; color: var(--soft); }
         .total .val { font-size: 18px; font-weight: 700; color: var(--ink); }
+        /* Style spécifique pour le solde */
+        .summary-wrapper {
+            min-width: 280px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
 
+        .solde-box {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 14px;
+            background: #f9fafb;
+            border: 1px solid var(--line);
+            border-radius: 3px;
+        }
+        .solde-box .lbl { font-size: 10px; text-transform: uppercase; font-weight: 600; color: var(--muted); }
+        .solde-box .val { font-size: 12px; font-weight: 700; color: var(--soft); }
         @media print {
             @page { size: A4 portrait; margin: 12mm; }
             body { background: #fff; padding: 0; }
@@ -101,10 +119,7 @@
             @if(!empty($transaction) && $transaction->type == 'payroll' && !empty($transaction->transaction_for))
                 <div class="party-name">{{ $transaction->transaction_for->user_full_name }}</div>
             @elseif(!empty($contact))
-                <div class="party-name">{{ $contact->supplier_business_name ?: $contact->name }}</div>
-                @if(!empty($contact->supplier_business_name))
-                    <div class="party-line">{{ $contact->name }}</div>
-                @endif
+                <div class="party-name">{{ $contact->type=='individual'? $contact->name : $contact->supplier_business_name }}</div>
                 @if(!empty($contact->contact_address))
                     <div class="party-line">{!! $contact->contact_address !!}</div>
                 @endif
@@ -157,11 +172,20 @@
     @endif
     <div class="bottom">
         <div class="sign-box">Cachet et signature</div>
+        <div class="summary-wrapper">
         <div class="total">
             <div class="lbl">{{ $received ? 'Total reçu' : 'Total payé' }}</div>
             <div class="val">@format_currency($payment->amount)</div>
         </div>
+        @if(!empty($contact_due))
+            <div class="solde-box">
+                <span class="lbl">Solde restant :</span>
+                <span class="val">@format_currency($contact_due)</span>
+            </div>
+        @endif
     </div>
+    </div>
+
 </div>
 </body>
 </html>
