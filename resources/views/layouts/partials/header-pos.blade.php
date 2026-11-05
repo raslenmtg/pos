@@ -208,6 +208,10 @@
 
         <div class="tw-w-full md:tw-w-2/3 !tw-p-0 tw-flex tw-items-center tw-justify-between tw-gap-4 tw-flex-col md:tw-flex-row tw-hidden md:tw-flex"
             id="pos_header_more_options">
+            <button  onclick="window.location.reload()"  class="tw-shadow-[rgba(17,_17,_26,_0.1)_0px_0px_16px] tw-bg-white hover:tw-bg-white/60 tw-cursor-pointer tw-border-2 tw-flex tw-items-center tw-justify-center tw-rounded-md md:tw-w-8 tw-w-auto tw-h-8 tw-text-gray-600 btn-modal pull-right"
+            >  F5
+            </button>
+
             <a href="{{ $go_back_url }}" title="{{ __('lang_v1.go_back') }}"
                 class="tw-shadow-[rgba(17,_17,_26,_0.1)_0px_0px_16px] tw-bg-white hover:tw-bg-white/60 tw-cursor-pointer tw-border-2 tw-flex tw-items-center tw-justify-center tw-rounded-md md:tw-w-8 tw-w-auto tw-h-8 tw-text-gray-600 pull-right">
                 <strong class="!tw-m-3">
@@ -235,7 +239,7 @@
                 </button>
             @endif
 
-            @if (!empty($pos_settings['inline_service_staff']))
+          {{--  @if (!empty($pos_settings['inline_service_staff']))
                 <button type="button" id="show_service_staff_availability"
                     title="{{ __('lang_v1.service_staff_availability') }}"
                     class="tw-shadow-[rgba(17,_17,_26,_0.1)_0px_0px_16px] tw-bg-white hover:tw-bg-white/60 tw-cursor-pointer tw-border-2 tw-flex tw-items-center tw-justify-center tw-rounded-md md:tw-w-8 tw-w-auto tw-h-8 tw-text-gray-600 pull-right"
@@ -246,7 +250,7 @@
                         <span class="tw-inline md:tw-hidden">{{ __('lang_v1.service_staff_availability') }}</span>
                     </strong>
                 </button>
-            @endif
+            @endif--}}
 
             @can('close_cash_register')
                 <button type="button" id="close_register" title="{{ __('cash_register.close_register') }}"
