@@ -166,7 +166,7 @@
         <tr>
             <td colspan="{{ $lot_n_exp_enabled ? 4 : 3 }}" class="r">TOTAL QUANTITÉ</td>
             <td class="r">{{$total_qty }} </td>
-            @if($doc_type === 'entree')<td></td><td></td>@endif
+            @if($doc_type === 'entree')<td></td>@endif
             @if($show_prices)
 
                 <td></td><td class="r">
