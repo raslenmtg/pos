@@ -200,7 +200,7 @@ $(document).ready(function() {
     });
 
     //Delete Stock Transfer
-    $(document).on('click', 'button.delete_stock_transfer', function() {
+    $(document).on('click', '.delete_stock_transfer', function() {
         swal({
             title: LANG.sure,
             icon: 'warning',

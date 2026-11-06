@@ -507,7 +507,12 @@ Route::middleware([ 'auth', 'SetSessionData', 'language', 'AdminSidebarMenu', 'C
     //Stock Transfer
     Route::get('stock-transfers/print/{id}', [StockTransferController::class, 'printInvoice']);
     Route::post('stock-transfers/update-status/{id}', [StockTransferController::class, 'updateStatus']);
+    Route::get('stock-transfers/bon/{id}/{type}', [\App\Http\Controllers\StockTransferController::class, 'printBon'])
+        ->whereIn('type', ['sortie', 'entree'])->name('stock-transfers.bon');
+
     Route::resource('stock-transfers', StockTransferController::class);
+
+
 
     Route::get('/opening-stock/add/{product_id}', [OpeningStockController::class, 'add']);
     Route::post('/opening-stock/save', [OpeningStockController::class, 'save']);

@@ -97,22 +97,31 @@ class StockTransferController extends Controller
 
 
             return Datatables::of($stock_transfers)
-                ->addColumn('action', function ($row)  {
-                    $html = '<button type="button"  class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline  tw-dw-btn-accent btn-modal" data-container=".view_modal" data-href="'.action([\App\Http\Controllers\StockTransferController::class, 'show'], [$row->id]).'"><i class="fa fa-eye" aria-hidden="true"></i> '.__('messages.view').'</button>';
+                ->addColumn('action', function ($row) {
+                    $c = \App\Http\Controllers\StockTransferController::class;
 
-                    $html .= ' <a href="#" class="print-invoice tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline  tw-dw-btn-info" data-href="'.action([\App\Http\Controllers\StockTransferController::class, 'printInvoice'], [$row->id]).'"><i class="fa fa-print" aria-hidden="true"></i> '.__('messages.print').'</a>';
+                    $html = '<div class="btn-group">
+        <button type="button" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-info tw-w-max dropdown-toggle" data-toggle="dropdown" aria-expanded="false">'
+                        .__('messages.actions').' <span class="caret"></span></button>
+        <ul class="dropdown-menu dropdown-menu-left" role="menu">';
 
-                    if (auth()->user()->can('purchase.delete')) {
-                        $html .= '&nbsp;
-                        <button type="button" data-href="'.action([\App\Http\Controllers\StockTransferController::class, 'destroy'], [$row->id]).'" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline  tw-dw-btn-error delete_stock_transfer"><i class="fa fa-trash" aria-hidden="true"></i> '.__('messages.delete').'</button>';
-                    }
+                    $html .= '<li><a href="#" class="btn-modal" data-container=".view_modal" data-href="'.action([$c, 'show'], [$row->id]).'"><i class="fa fa-eye"></i> '.__('messages.view').'</a></li>';
+
+                    $html .= '<li><a href="#" class="print-invoice" data-href="'.action([$c, 'printInvoice'], [$row->id]).'"><i class="fa fa-print"></i> Bon de transfert</a></li>';
+
+                    $html .= '<li><a href="#" class="print-invoice" data-href="'.action([$c, 'printBon'], [$row->id, 'sortie']).'"><i class="fa fa-sign-out-alt"></i> Bon de sortie</a></li>';
+                    $html .= '<li><a href="#" class="print-invoice" data-href="'.action([$c, 'printBon'], [$row->id, 'entree']).'"><i class="fa fa-sign-in-alt"></i> Bon d\'entrée</a></li>';
 
                     if ($row->status != 'final' && auth()->user()->can('purchase.update')) {
-                        $html .= '&nbsp;
-                        <a href="'.action([\App\Http\Controllers\StockTransferController::class, 'edit'], [$row->id]).'" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline  tw-dw-btn-primary"><i class="fa fa-edit" aria-hidden="true"></i> '.__('messages.edit').'</a>';
+                        $html .= '<li><a href="'.action([$c, 'edit'], [$row->id]).'"><i class="fa fa-edit"></i> '.__('messages.edit').'</a></li>';
+                        $html .= '<li><a href="#" class="stock_transfer_status" data-status="'.$row->status.'" data-href="'.action([$c, 'updateStatus'], [$row->id]).'"><i class="fa fa-exchange-alt"></i> '.__('lang_v1.change_status').'</a></li>';
                     }
 
-                    return $html;
+                    if (auth()->user()->can('purchase.delete')) {
+                        $html .= '<li><a href="#" class="delete_stock_transfer" data-href="'.action([\App\Http\Controllers\StockTransferController::class, 'destroy'], [$row->id]).'"><i class="fa fa-trash"></i> '.__('messages.delete').'</a></li>';
+                    }
+
+                    return $html.'</ul></div>';
                 })
                 ->editColumn(
                     'final_total',
@@ -147,6 +156,46 @@ class StockTransferController extends Controller
 
         return view('stock_transfer.index')->with(compact('statuses'));
     }
+
+
+    public function printBon($id, $type)
+    {
+        try {
+            $business_id = request()->session()->get('user.business_id');
+
+            $sell_transfer = Transaction::where('business_id', $business_id)
+                ->where('id', $id)
+                ->where('type', 'sell_transfer')
+                ->with('contact', 'sell_lines', 'sell_lines.product', 'sell_lines.variations',
+                    'sell_lines.variations.product_variation', 'sell_lines.lot_details',
+                    'sell_lines.sub_unit', 'location', 'sell_lines.product.unit')
+                ->firstOrFail();
+
+            $purchase_transfer = Transaction::where('business_id', $business_id)
+                ->where('transfer_parent_id', $sell_transfer->id)
+                ->where('type', 'purchase_transfer')
+                ->firstOrFail();
+
+            $location_details = ['sell' => $sell_transfer->location, 'purchase' => $purchase_transfer->location];
+
+            $lot_n_exp_enabled = request()->session()->get('business.enable_lot_number') == 1
+                || request()->session()->get('business.enable_product_expiry') == 1;
+
+            $doc_type = $type === 'entree' ? 'entree' : 'sortie';
+            $doc_title = $doc_type === 'sortie' ? 'Bon de sortie' : "Bon d'entrée";
+
+            $output = ['success' => 1, 'receipt' => [], 'print_title' => $doc_title.' '.$sell_transfer->ref_no];
+            $output['receipt']['html_content'] = view('stock_transfer.partials.document',
+                compact('sell_transfer', 'location_details', 'lot_n_exp_enabled', 'doc_type', 'doc_title'))->render();
+        } catch (\Exception $e) {
+            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
+            $output = ['success' => 0, 'msg' => __('messages.something_went_wrong')];
+        }
+
+        return $output;
+    }
+
+
 
     /**
      * Show the form for creating a new resource.
@@ -472,7 +521,7 @@ class StockTransferController extends Controller
                     }
                 }
 
-                event( new StockTransferCreatedOrModified($sell_transfer, 'deleted'));
+              //  event( new StockTransferCreatedOrModified($sell_transfer, 'deleted'));
 
                 DB::beginTransaction();
                 //Get purchase lines from transaction_sell_lines_purchase_lines and decrease quantity_sold
@@ -531,7 +580,7 @@ class StockTransferController extends Controller
                 //Delete both transactions
                 $sell_transfer->delete();
                 $purchase_transfer->delete();
-                event( new StockTransferCreatedOrModified($sell_transfer, 'deleted'));
+            //    event( new StockTransferCreatedOrModified($sell_transfer, 'deleted'));
                 $output = ['success' => 1,
                     'msg' => __('lang_v1.stock_transfer_delete_success'),
                 ];
