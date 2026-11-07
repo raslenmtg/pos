@@ -33,6 +33,7 @@
      'no_recent_transactions' => 'Aucune transaction récente',
      'final' => 'Final',
      'invoice_no' => 'N° vente',
+     'return_no' => 'N° retour',
      'customer_name' => 'Nom du client',
      'payment_status' => 'Statut de paiement',
      'status' => 'Statut',

@@ -3,7 +3,7 @@
         <thead>
             <tr>
                 <th>@lang('messages.date')</th>
-                <th>@lang('sale.invoice_no')</th>
+                <th>@lang('sale.return_no')</th>
                 <th>@lang('lang_v1.parent_sale')</th>
                 <th>@lang('sale.customer_name')</th>
                 <th>@lang('sale.location')</th>

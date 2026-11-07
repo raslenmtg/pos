@@ -1239,12 +1239,12 @@ class TransactionUtil extends Util
 
         //Heading & invoice label, when quotation use the quotation heading.
         if ($transaction_type == 'sell_return') {
-            $output['invoice_heading'] = $il->cn_heading;
-            $output['invoice_no_prefix'] = $il->cn_no_label;
+            $output['invoice_heading'] = 'AVOIR';
+            $output['invoice_no_prefix'] = 'Avoir n°';
 
             //Parent sell details(return_parent_id)
             $output['parent_invoice_no'] = Transaction::find($transaction->return_parent_id)->invoice_no;
-            $output['parent_invoice_no_prefix'] = $il->invoice_no_prefix;
+            $output['parent_invoice_no_prefix'] = __('lang_v1.parent_sale') +' n°';
         } elseif ($transaction->status == 'draft' && $transaction->sub_status == 'proforma' && ! empty($il->common_settings['proforma_heading'])) {
             $output['invoice_heading'] = $il->common_settings['proforma_heading'];
         } elseif ($transaction->status == 'draft' && $transaction->is_quotation == 1) {
@@ -5854,7 +5854,7 @@ class TransactionUtil extends Util
         if (empty($sell_return_data['invoice_no']) && empty($sell_return)) {
             //Update reference count
             $ref_count = $this->setAndGetReferenceCount('sell_return', $business_id);
-            $sell_return_data['invoice_no'] = $this->generateReferenceNumber('sell_return', $ref_count, $business_id);
+            $sell_return_data['invoice_no'] = $this->generateReferenceNumber('sell_return', $ref_count, $business_id,'AV-');
         }
 
         if (empty($sell_return)) {

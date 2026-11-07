@@ -209,7 +209,7 @@
         @endif
     </div>
     <div class="header-right">
-        <h3>@if(!empty($receipt_details->invoice_heading)){{$receipt_details->invoice_heading}}@else Facture d'avoir @endif N° {{$receipt_details->invoice_no}}</h3>
+        <h3>@if(!empty($receipt_details->invoice_heading)){{$receipt_details->invoice_heading}}@else Avoir @endif N° {{$receipt_details->invoice_no}}</h3>
     
         @if(!empty($receipt_details->parent_invoice_no))
             <p>{{$receipt_details->parent_invoice_no_prefix ?? 'Facture originale'}} {{$receipt_details->parent_invoice_no}}</p>

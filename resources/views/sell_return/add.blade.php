@@ -27,7 +27,7 @@
 				</div>
 				<div class="col-sm-4">
 					<strong>@lang('contact.customer'):</strong> {{ $sell->contact->name }} <br>
-					<strong>@lang('purchase.business_location'):</strong> {{ $sell->location->name }}
+					<strong>@lang('sale.location'):</strong> {{ $sell->location->name }}
 				</div>
 			</div>
 		</div>
@@ -37,7 +37,7 @@
 			<div class="row">
 				<div class="col-sm-4">
 					<div class="form-group">
-						{!! Form::label('invoice_no', __('sale.invoice_no').':') !!}
+						{!! Form::label('invoice_no', __('sale.return_no').':') !!}
 						{!! Form::text('invoice_no', !empty($sell->return_parent->invoice_no) ? $sell->return_parent->invoice_no : null, ['class' => 'form-control']); !!}
 					</div>
 				</div>
