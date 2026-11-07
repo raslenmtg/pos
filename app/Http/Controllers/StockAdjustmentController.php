@@ -201,7 +201,7 @@ class StockAdjustmentController extends Controller
             $ref_count = $this->productUtil->setAndGetReferenceCount('stock_adjustment');
             //Generate reference number
             if (empty($input_data['ref_no'])) {
-                $input_data['ref_no'] = $this->productUtil->generateReferenceNumber('stock_adjustment', $ref_count);
+                $input_data['ref_no'] = $this->productUtil->generateReferenceNumber('stock_adjustment', $ref_count,$business_id,'PS-');
             }
 
             $products = $request->input('products');
@@ -389,7 +389,6 @@ class StockAdjustmentController extends Controller
      * Return product rows
      *
      * @param  Request  $request
-     * @return \Illuminate\Http\Response
      */
     public function getProductRow(Request $request)
     {
