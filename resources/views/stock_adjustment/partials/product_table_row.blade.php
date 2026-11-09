@@ -1,6 +1,9 @@
 <tr class="product_row">
     <td>
-        {{$product->product_name}}
+        {{$product->product_name}}  @if($product->enable_stock == 1)
+
+            (<small>@lang('report.current_stock'): {{intval($product->qty_available)}}</small>)
+        @endif
         <br/>
         {{$product->sub_sku}}
 
@@ -14,10 +17,7 @@
             }
         @endphp
 
-        @if($product->enable_stock == 1)
-            <br>
-            <small class="text-muted" style="white-space: nowrap;">@lang('report.current_stock'): <span class="qty_available_text">{{$product->formatted_qty_available}}</span> {{ $product->unit }}</small>
-        @endif
+
         @if(!empty($product->lot_numbers))
             <select class="form-control lot_number" name="products[{{$row_index}}][lot_no_line_id]">
                 <option value="">@lang('lang_v1.lot_n_expiry')</option>
@@ -64,13 +64,12 @@
             @endphp
         @endif
 
-        <input type="text" class="form-control product_quantity input_number input_quantity" value="{{@format_quantity($product->quantity_ordered)}}" name="products[{{$row_index}}][quantity]" 
+        <input type="number" class="form-control product_quantity input_number input_quantity" value="{{@format_quantity($product->quantity_ordered)}}" name="products[{{$row_index}}][quantity]"
         @if($product->unit_allow_decimal == 1) data-decimal=1 @else data-rule-abs_digit="true" data-msg-abs_digit="@lang('lang_v1.decimal_value_not_allowed')" data-decimal=0 @endif
         data-rule-required="true" data-msg-required="@lang('validation.custom-messages.this_field_is_required')" @if($product->enable_stock) data-rule-max-value="{{$product->qty_available}}" data-msg-max-value="@lang('validation.custom-messages.quantity_not_available', ['qty'=> $product->formatted_qty_available, 'unit' => $product->unit  ])"
         data-qty_available="{{$product->qty_available}}" 
         data-msg_max_default="@lang('validation.custom-messages.quantity_not_available', ['qty'=> $product->formatted_qty_available, 'unit' => $product->unit  ])"
          @endif >
-        {{$product->unit}}
     </td>
     <td class="show_price_with_permission">
         <input type="text" name="products[{{$row_index}}][unit_price]" class="form-control product_unit_price input_number" value="{{@num_format($product->dpp_inc_tax)}}">

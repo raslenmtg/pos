@@ -155,11 +155,6 @@ class StockAdjustmentController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
 
-        //Check if subscribed or not
-        if (! $this->moduleUtil->isSubscribed($business_id)) {
-            return $this->moduleUtil->expiredResponse(action([\App\Http\Controllers\StockAdjustmentController::class, 'index']));
-        }
-
         $business_locations = BusinessLocation::forDropdown($business_id);
 
         return view('stock_adjustment.create')
