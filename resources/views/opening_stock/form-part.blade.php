@@ -2,17 +2,17 @@
 	<div class="col-sm-12">
 		@forelse($locations as $key => $value)
 		<div class="box box-solid">
-			<div class="box-header">
+			<div class="box-header" style="padding: 0">
 	            <h3 class="box-title">@lang('sale.location'): {{$value}}</h3>
 	        </div>
-			<div class="box-body">
+			<div class="box-body" style="padding: 0">
 				<div class="row tw-overflow-scroll">
 					<div class="col-sm-12">
 						<table class="table table-condensed table-bordered text-center table-responsive table-striped add_opening_stock_table">
 								<thead>
 								<tr class="bg-green">
 									<th>@lang( 'product.product_name' )</th>
-									<th>@lang( 'lang_v1.quantity_left' )</th>
+									<th>@lang( 'lang_v1.opening_stock' )</th>
 									<th>@lang( 'purchase.unit_cost_before_tax' ) @show_tooltip(__('tooltip.opening_stock_first_price'))</th>
 									@if($enable_expiry == 1 && $product->enable_stock == 1)
 										<th>Exp. Date</th>

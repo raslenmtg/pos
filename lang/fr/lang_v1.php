@@ -50,7 +50,7 @@ return [
     'add_discount' => 'Ajouter une remise',
     'add_draft' => 'Ajouter un brouillon',
     'add_edit_invoice_number' => 'Ajouter modifier le numéro de facture',
-    'add_edit_opening_stock' => 'Ajouter ou modifier le stock',
+    'add_edit_opening_stock' => "Ajouter ou modifier le stock d'ouverture",
     'add_edit_payment' => 'Ajouter\ modifier le paiement',
     'add_expiry' => 'Ajouter l\'expiration des articles',
     'add_item_in_new_row' => 'Ajouter un élément dans une nouvelle ligne',
