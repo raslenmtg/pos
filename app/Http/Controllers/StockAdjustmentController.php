@@ -101,7 +101,10 @@ class StockAdjustmentController extends Controller
             }
 
             return Datatables::of($stock_adjustments)
-                ->addColumn('action', '<button type="button" data-href="{{action([\App\Http\Controllers\StockAdjustmentController::class, \'show\'], [$id]) }}" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline  tw-dw-btn-primary btn-modal" data-container=".view_modal"><i class="fa fa-eye" aria-hidden="true"></i> @lang("messages.view")</button>
+                ->addColumn('action',
+                    '<button type="button" data-href="{{action([\App\Http\Controllers\StockAdjustmentController::class, \'show\'], [$id]) }}" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline  tw-dw-btn-primary btn-modal" data-container=".view_modal"><i class="fa fa-eye" aria-hidden="true"></i> @lang("messages.view")</button>
+                 &nbsp;
+                    <a href="{{ action([\App\Http\Controllers\StockAdjustmentController::class, \'edit\'], [$id]) }}" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-warning"><i class="fa fa-edit" aria-hidden="true"></i> @lang("messages.edit")</a>
                  &nbsp;
                     <button type="button" data-href="{{  action([\App\Http\Controllers\StockAdjustmentController::class, \'destroy\'], [$id]) }}" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline  tw-dw-btn-error delete_stock_adjustment '.$hide.'"><i class="fa fa-trash" aria-hidden="true"></i> @lang("messages.delete")</button>')
                 ->removeColumn('id')
@@ -297,26 +300,144 @@ class StockAdjustmentController extends Controller
     }
 
     /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  \App\Transaction  $stockAdjustment
-     * @return \Illuminate\Http\Response
+     * Show the form for editing the specified stock adjustment.
      */
-    public function edit(Transaction $stockAdjustment)
+    public function edit($id)
     {
-        //
+        if (! auth()->user()->can('purchase.update')) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $business_id = request()->session()->get('user.business_id');
+
+        $stock_adjustment = Transaction::where('business_id', $business_id)
+            ->where('type', 'stock_adjustment')
+            ->with(['stock_adjustment_lines', 'location'])
+            ->findOrFail($id);
+
+        $business_locations = BusinessLocation::forDropdown($business_id);
+
+        $lines = $stock_adjustment->stock_adjustment_lines->map(function ($l) {
+            return [
+                'variation_id' => $l->variation_id,
+                'quantity' => (float) $l->quantity,
+                'unit_price' => (float) $l->unit_price,
+                'lot_no_line_id' => $l->lot_no_line_id,
+            ];
+        })->values();
+
+        return view('stock_adjustment.edit')
+            ->with(compact('stock_adjustment', 'business_locations', 'lines'));
     }
 
     /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \App\Transaction  $stockAdjustment
-     * @return \Illuminate\Http\Response
+     * Update the specified stock adjustment.
+     * Strategy: cancel the effect of the old lines (stock + purchase mapping), then apply the new ones.
      */
-    public function update(Request $request, Transaction $stockAdjustment)
+    public function update(Request $request, $id)
     {
-        //
+        if (! auth()->user()->can('purchase.update')) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        try {
+            $business_id = $request->session()->get('user.business_id');
+
+            //Check if subscribed or not
+            if (! $this->moduleUtil->isSubscribed($business_id)) {
+                return $this->moduleUtil->expiredResponse(action([\App\Http\Controllers\StockAdjustmentController::class, 'index']));
+            }
+
+            $products = $request->input('products');
+            if (empty($products)) {
+                throw new \Exception(__('lang_v1.no_products_added'));
+            }
+
+            DB::beginTransaction();
+
+            $stock_adjustment = Transaction::where('business_id', $business_id)
+                ->where('type', 'stock_adjustment')
+                ->with(['stock_adjustment_lines'])
+                ->findOrFail($id);
+            $before = $stock_adjustment->replicate();
+
+            //1. Cancel the previous effect: give the quantities back and remove the purchase mapping
+            $line_ids = [];
+            foreach ($stock_adjustment->stock_adjustment_lines as $old_line) {
+                $this->productUtil->updateProductQuantity(
+                    $stock_adjustment->location_id,
+                    $old_line->product_id,
+                    $old_line->variation_id,
+                    $this->productUtil->num_f($old_line->quantity)
+                );
+                $line_ids[] = $old_line->id;
+            }
+            if (! empty($line_ids)) {
+                $this->transactionUtil->mapPurchaseQuantityForDeleteStockAdjustment($line_ids);
+                $stock_adjustment->stock_adjustment_lines()->delete();
+            }
+
+            //2. Update header (the location can not be changed)
+            $input_data = $request->only(['transaction_date', 'adjustment_type', 'additional_notes', 'total_amount_recovered', 'final_total', 'ref_no']);
+            $input_data['transaction_date'] = $this->productUtil->uf_date($input_data['transaction_date'], true);
+            $input_data['total_amount_recovered'] = $this->productUtil->num_uf($input_data['total_amount_recovered']);
+            if (empty($input_data['ref_no'])) {
+                unset($input_data['ref_no']);
+            }
+            $stock_adjustment->update($input_data);
+
+            //3. Apply the new lines
+            $product_data = [];
+            foreach ($products as $product) {
+                $adjustment_line = [
+                    'product_id' => $product['product_id'],
+                    'variation_id' => $product['variation_id'],
+                    'quantity' => $this->productUtil->num_uf($product['quantity']),
+                    'unit_price' => $this->productUtil->num_uf($product['unit_price']),
+                ];
+                if (! empty($product['lot_no_line_id'])) {
+                    $adjustment_line['lot_no_line_id'] = $product['lot_no_line_id'];
+                }
+                $product_data[] = $adjustment_line;
+
+                $this->productUtil->decreaseProductQuantity(
+                    $product['product_id'],
+                    $product['variation_id'],
+                    $stock_adjustment->location_id,
+                    $this->productUtil->num_uf($product['quantity'])
+                );
+            }
+            $stock_adjustment->stock_adjustment_lines()->createMany($product_data);
+            $stock_adjustment->load('stock_adjustment_lines');
+
+            $business = ['id' => $business_id,
+                'accounting_method' => $request->session()->get('business.accounting_method'),
+                'location_id' => $stock_adjustment->location_id,
+            ];
+            $this->transactionUtil->mapPurchaseSell($business, $stock_adjustment->stock_adjustment_lines, 'stock_adjustment');
+
+            $this->transactionUtil->activityLog($stock_adjustment, 'edited', $before, [], false);
+
+            $output = ['success' => 1,
+                'msg' => __('lang_v1.updated_succesfully'),
+            ];
+
+            DB::commit();
+        } catch (\Exception $e) {
+            DB::rollBack();
+            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
+            $msg = trans('messages.something_went_wrong');
+
+            if (get_class($e) == \App\Exceptions\PurchaseSellMismatch::class) {
+                $msg = $e->getMessage();
+            }
+
+            $output = ['success' => 0,
+                'msg' => $msg,
+            ];
+        }
+
+        return redirect('stock-adjustments')->with('status', $output);
     }
 
     /**
@@ -357,7 +478,7 @@ class StockAdjustmentController extends Controller
                 }
                 $stock_adjustment->delete();
 
-                event( new StockAdjustmentCreatedOrModified($stock_adjustment, 'deleted'));
+           //     event( new StockAdjustmentCreatedOrModified($stock_adjustment, 'deleted'));
 
 
                 //Remove Mapping between stock adjustment & purchase.
