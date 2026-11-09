@@ -11,14 +11,14 @@
 						<table class="table table-condensed table-bordered text-center table-responsive table-striped add_opening_stock_table">
 								<thead>
 								<tr class="bg-green">
+									<th>@lang( 'lang_v1.date' )</th>
 									<th>@lang( 'product.product_name' )</th>
-									<th>@lang( 'lang_v1.opening_stock' )</th>
+									<th>@lang( 'lang_v1.opening_stock' ) disponible</th>
 									<th>@lang( 'purchase.unit_cost_before_tax' ) @show_tooltip(__('tooltip.opening_stock_first_price'))</th>
 									@if($enable_expiry == 1 && $product->enable_stock == 1)
 										<th>Exp. Date</th>
 									@endif
 									<th>@lang( 'lang_v1.subtotal_label' )</th>
-									<th>@lang( 'lang_v1.date' )</th>
 									<th>@lang( 'brand.note' )</th>
 									<th>&nbsp;</th>
 								</tr>
@@ -59,6 +59,11 @@
 
 <tr>
 	<td>
+		<div class="input-group date">
+			{!! Form::text('stocks[' . $key . '][' . $variation->id . '][' . $sub_key . '][transaction_date]', $transaction_date , ['class' => 'form-control input-sm os_date', 'readonly']); !!}
+		</div>
+	</td>
+	<td>
 		{{ $product->name }} @if( $product->type == 'variable' ) (<b>{{ $variation->product_variation->name }}</b> : {{ $variation->name }}) @endif
 
 		@if(!empty($purchase_line_id))
@@ -72,6 +77,9 @@
 		    {{ $product->unit->short_name }}
 		  </span>
 		</div>
+		@if(!empty($purchase_line_id))
+			<small class="text-muted">Initial {{ @format_quantity($var['quantity_initial']) }} · Utilisé {{ @format_quantity($var['quantity_used']) }}</small>
+		@endif
 		@if(!empty($product->second_unit))
 			<br>
             <span>
@@ -97,11 +105,7 @@
 	<td>
 		<span class="row_subtotal_before_tax">{{@num_format($row_total)}}</span>
 	</td>
-	<td>
-		<div class="input-group date">
-		{!! Form::text('stocks[' . $key . '][' . $variation->id . '][' . $sub_key . '][transaction_date]', $transaction_date , ['class' => 'form-control input-sm os_date', 'readonly']); !!}
-		</div>
-	</td>
+
 	<td>
 		{!! Form::textarea('stocks[' . $key . '][' . $variation->id . '][' . $sub_key . '][purchase_line_note]', $purchase_line_note , ['class' => 'form-control input-sm', 'rows' => 3 ]); !!}
 	</td>
@@ -109,6 +113,11 @@
 		@if($loop->index == 0)
 			<button type="button" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline  tw-dw-btn-primary add_stock_row" data-sub-key="{{ count($purchases[$key][$variation->id])}}" 
 				data-row-html='<tr>
+				<td>
+		<div class="input-group date">
+			<input class="form-control input-sm os_date" value="{{ @format_date(now()) }}" name="stocks[{{$key}}][{{$variation->id}}][__subkey__][transaction_date]" type="text" readonly>
+		</div>
+	</td>
 					<td>
 						{{ $product->name }} @if( $product->type == "variable" ) (<b>{{ $variation->product_variation->name }}</b> : {{ $variation->name }}) @endif
 					</td>
@@ -140,11 +149,7 @@
 			0.00
 		</span>
 	</td>
-	<td>
-		<div class="input-group date">
-			<input class="form-control input-sm os_date" name="stocks[{{$key}}][{{$variation->id}}][__subkey__][transaction_date]" type="text" readonly>
-		</div>
-	</td>
+
 	<td>
 		<textarea rows="3" class="form-control input-sm" name="stocks[{{$key}}][{{$variation->id}}][__subkey__][purchase_line_note]"></textarea>
 	</td>
@@ -160,7 +165,7 @@
 								</tbody>
 								<tfoot>
 								<tr>
-									<td colspan="@if($enable_expiry == 1 && $product->enable_stock == 1 && $enable_lot == 1) 5 @elseif(($enable_expiry == 1 && $product->enable_stock == 1) || $enable_lot == 1) @else 3 @endif"></td>
+									<td colspan="{{ 4 + (($enable_expiry == 1 && $product->enable_stock == 1) ? 1 : 0) + ($enable_lot == 1 ? 1 : 0) }}"></td>
 									<td><strong>@lang( 'lang_v1.total_amount_with_tax' ): </strong> <span id="total_subtotal">{{@num_format($subtotal)}}</span>
 									<input type="hidden" id="total_subtotal_hidden" value=0>
 									</td>

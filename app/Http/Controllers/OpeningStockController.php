@@ -77,6 +77,8 @@ class OpeningStockController extends Controller
 
                     //Show only remaining quantity for editing opening stock.
                     $purchase_lines[$purchase_line->variation_id][$k]['quantity'] = $purchase_line->quantity_remaining;
+                    $purchase_lines[$purchase_line->variation_id][$k]['quantity_initial'] = $purchase_line->quantity;
+                    $purchase_lines[$purchase_line->variation_id][$k]['quantity_used'] = $purchase_line->quantity_used;
                     $purchase_lines[$purchase_line->variation_id][$k]['purchase_price'] = $purchase_line->purchase_price;
                     $purchase_lines[$purchase_line->variation_id][$k]['purchase_price_inc_tax'] = $purchase_line->purchase_price_inc_tax;
                     $purchase_lines[$purchase_line->variation_id][$k]['purchase_line_id'] = $purchase_line->id;
@@ -201,15 +203,19 @@ class OpeningStockController extends Controller
 
                                 $purchase_line = null;
 
+                                if ($qty_remaining < 0) {
+                                    throw new \Exception('La quantité restante ne peut pas être négative.');
+                                }
                                 if (isset($pl['purchase_line_id'])) {
-                                    $purchase_line = PurchaseLine::findOrFail($pl['purchase_line_id']);
+                                    $purchase_line = PurchaseLine::whereHas('transaction', function ($q) use ($business_id) {
+                                        $q->where('business_id', $business_id)->where('type', 'opening_stock');
+                                    })->findOrFail($pl['purchase_line_id']);
+
                                     //Quantity = remaining + used
+                                    $old_qty = $purchase_line->quantity;
                                     $qty_remaining = $qty_remaining + $purchase_line->quantity_used;
 
-                                    if ($qty_remaining != 0) {
-                                        //Calculate transaction total
-                                        $old_qty = $purchase_line->quantity;
-
+                                    if ($qty_remaining != $old_qty) {
                                         $this->productUtil->updateProductQuantity($location_id, $product->id, $vid, $qty_remaining, $old_qty, null, false);
                                     }
                                 } else {
@@ -261,7 +267,7 @@ class OpeningStockController extends Controller
                                 $purchase_total = 0;
                                 $updated_purchase_line_ids = [];
                                 foreach ($purchase_lines as $purchase_line) {
-                                    $purchase_total = $purchase_line->purchase_price_inc_tax * $purchase_line->quantity;
+                                    $purchase_total += $purchase_line->purchase_price_inc_tax * $purchase_line->quantity;
                                     $updated_purchase_line_ids[] = $purchase_line->id;
                                 }
 
