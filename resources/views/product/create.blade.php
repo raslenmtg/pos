@@ -1,6 +1,15 @@
 @extends('layouts.app')
 @section('title', __('product.add_new_product'))
-
+<style>
+    .select2-results__option .cs-row{display:flex;align-items:center;gap:10px;padding:2px 0}
+    .cs-img{width:44px;height:44px;flex:0 0 44px;object-fit:contain;border:1px solid #e5e7eb;border-radius:4px;background:#fff}
+    .cs-noimg{display:inline-block;background:#f3f4f6}
+    .cs-info{flex:1;min-width:0}
+    .cs-name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .cs-meta{font-size:11px;color:#6b7280}
+    .cs-price{font-weight:700;white-space:nowrap}
+    .select2-container--default .select2-results__option--highlighted .cs-meta{color:#e5e7eb}
+</style>
 @section('content')
 
 <!-- Content Header (Page header) -->
@@ -36,6 +45,14 @@
         </div>
     </div>
     @component('components.widget', ['class' => 'box-primary'])
+    <div class="row">
+        <div class="col-sm-6">
+        <div class="form-group">
+            <label>Rechercher dans le catalogue parmi +30,000 produits</label>
+            <select id="catalog_search" class="form-control" style="width:100%"></select>
+        </div>
+        </div>
+    </div>
     <div class="row">
         <div class="col-sm-4">
             <div class="form-group">
@@ -406,4 +423,154 @@
         }
     }
 </script>
+
+    <script>
+            var CFG = {
+                api: 'https://simplexgestion.tn/catalog-api/search',
+                select: '#catalog_search',
+                minChars: 2,
+                fields: {
+                    name: '#name',
+                    sku: '#sku',
+                    brand: '#brand_id',              // <select>, matched by its text
+                    price: '#single_dsp_inc_tax',    // selling price (incl. tax)
+                    image: '#upload_image',          // <input type=file>
+                },
+            };
+
+            function notify(type, msg) {
+                if (window.toastr && toastr[type]) { toastr[type](msg); }
+            }
+
+            function setValue(sel, value) {
+                var $el = $(sel);
+                if (!$el.length || value === undefined || value === null) { return; }
+                $el.val(value).trigger('input').trigger('change');
+            }
+
+            function setPrice(sel, price) {
+                var $el = $(sel);
+                if (!$el.length || price === undefined || price === null) { return; }
+                if (typeof window.__write_number === 'function') {
+                    window.__write_number($el, price);
+                } else {
+                    $el.val(price);
+                }
+                $el.trigger('change').trigger('keyup');
+            }
+
+            function setBrand(sel, brand) {
+                var $el = $(sel);
+                if (!$el.length || !brand) { return; }
+                var wanted = String(brand).trim().toLowerCase();
+                var found = null;
+                $el.find('option').each(function () {
+                    if ($(this).text().trim().toLowerCase() === wanted) { found = $(this).val(); return false; }
+                });
+                if (found !== null) {
+                    $el.val(found).trigger('change');
+                } else {
+                    notify('warning', 'Marque « ' + brand + ' » introuvable : ajoutez-la ou choisissez-en une.');
+                }
+            }
+
+
+            function setImage(sel, url) {
+                var input = $(sel)[0];
+                if (!input || !url || !window.DataTransfer) { return; }
+                fetch(url)
+                    .then(function (r) { if (!r.ok) { throw new Error('http ' + r.status); } return r.blob(); })
+                    .then(function (blob) {
+                        var ext = (blob.type.split('/')[1] || 'webp').split('+')[0].replace('jpeg', 'jpg');
+                        var file = new File([blob], 'catalog.' + ext, { type: blob.type });
+                        var dt = new DataTransfer();
+                        dt.items.add(file);
+                        input.files = dt.files;
+                        $(input).trigger('change');
+                    })
+                    .catch(function () {
+                        notify('warning', "L'image du catalogue n'a pas pu être importée automatiquement.");
+                    });
+            }
+
+            function fillForm(p) {
+                setValue(CFG.fields.name, p.name);
+                setValue(CFG.fields.sku, p.sku);
+                setBrand(CFG.fields.brand, p.brand);
+                setPrice(CFG.fields.price, p.price);
+                setImage(CFG.fields.image, p.image_url);
+            }
+
+            // ====== dropdown rendering (DOM nodes, never raw HTML => no injection from API data) ======
+            function renderItem(item) {
+                if (item.loading) { return item.text; }
+                var $row = $('<div class="cs-row"></div>');
+                var $img = $('<img class="cs-img" loading="lazy" alt="">');
+                if (item.image_url) {
+                    $img.attr('src', item.image_url).on('error', function () { $(this).replaceWith('<span class="cs-img cs-noimg"></span>'); });
+                } else {
+                    $img = $('<span class="cs-img cs-noimg"></span>');
+                }
+                var $info = $('<div class="cs-info"></div>');
+                $info.append($('<div class="cs-name"></div>').text(item.name || ''));
+                var meta = [item.brand, item.sku].filter(Boolean).join(' · ');
+                $info.append($('<div class="cs-meta"></div>').text(meta));
+                var $price = $('<div class="cs-price"></div>').text(item.price != null ? Number(item.price).toFixed(3) : '');
+                return $row.append($img, $info, $price);
+            }
+
+            function init() {
+                var $s = $(CFG.select);
+                if (!$s.length || !$.fn.select2) { return; }
+
+                function pick(item) {
+                    if (!$s.find('option[value="' + item.id + '"]').length) {
+                        $s.append(new Option(item.name, item.id, true, true));
+                    }
+                    $s.val(item.id).trigger('change.select2');
+                    $s.select2('close');
+                    fillForm(item);
+                }
+
+                $s.select2({
+                    width: '100%',
+                    allowClear: true,
+                    placeholder: 'Rechercher dans le catalogue (nom ou code-barres)…',
+                    minimumInputLength: CFG.minChars,
+                    templateResult: renderItem,
+                    templateSelection: function (i) { return i.name || i.text || i.id; },
+                    language: {
+                        inputTooShort: function (a) { return 'Saisissez au moins ' + (a.minimum - a.input.length) + ' caractère(s)'; },
+                        searching: function () { return 'Recherche…'; },
+                        noResults: function () { return 'Aucun produit trouvé'; },
+                        errorLoading: function () { return 'Erreur de chargement du catalogue'; },
+                    },
+                    ajax: {
+                        url: CFG.api,
+                        dataType: 'json',
+                        delay: 300,
+                        cache: true,
+                        data: function (params) { return { q: params.term }; },
+                        processResults: function (data, params) {
+                            var rows = (data && data.results ? data.results : []).map(function (r) {
+                                r.id = r.sku; r.text = r.name; return r;
+                            });
+                            // Barcode scanner: one exact match => select it right away
+                            if (rows.length === 1 && String(rows[0].sku) === String(params.term).trim()) {
+                                setTimeout(function () { pick(rows[0]); }, 0);
+                            }
+                            return { results: rows };
+                        },
+                    },
+                });
+
+                $s.on('select2:select', function (e) { fillForm(e.params.data); });
+                $s.on('select2:open', function () {
+                    var el = document.querySelector('.select2-container--open .select2-search__field');
+                    if (el) { el.focus(); }
+                });
+            }
+
+            $(init);
+    </script>
 @endsection
