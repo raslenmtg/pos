@@ -1,14 +1,23 @@
 @extends('layouts.app')
 @section('title', __('product.add_new_product'))
 <style>
-    .select2-results__option .cs-row{display:flex;align-items:center;gap:10px;padding:2px 0}
-    .cs-img{width:44px;height:44px;flex:0 0 44px;object-fit:contain;border:1px solid #e5e7eb;border-radius:4px;background:#fff}
-    .cs-noimg{display:inline-block;background:#f3f4f6}
-    .cs-info{flex:1;min-width:0}
-    .cs-name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .cs-meta{font-size:11px;color:#6b7280}
-    .cs-price{font-weight:700;white-space:nowrap}
-    .select2-container--default .select2-results__option--highlighted .cs-meta{color:#e5e7eb}
+.select2-results__option .cs-row{display:flex;align-items:center;gap:10px;padding:2px 0}
+.cs-img{width:44px;height:44px;flex:0 0 44px;object-fit:contain;border:1px solid #e5e7eb;border-radius:4px;background:#fff}
+.cs-noimg{display:inline-block;background:#f3f4f6}
+.cs-info{flex:1;min-width:0}
+.cs-name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cs-meta{font-size:11px;color:#6b7280}
+.cs-price{font-weight:700;white-space:nowrap}
+.select2-container--default .select2-results__option--highlighted .cs-meta{color:#e5e7eb}
+
+/* ===== Bannière du champ catalogue ===== */
+.cs-banner{display:flex;align-items:center;gap:12px;margin:0 0 8px;padding:10px 14px;border-radius:10px;color:#fff;
+background:linear-gradient(90deg,#4f46e5,#3b82f6);box-shadow:0 4px 14px rgba(79,70,229,.25)}
+.cs-banner .cs-ico{width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:17px}
+.cs-banner .cs-title{font-size:15px;font-weight:700;line-height:1.25}
+.cs-banner .cs-title b{background:#fde047;color:#1f2937;padding:0 7px;border-radius:6px;white-space:nowrap}
+.cs-banner .cs-sub{font-size:12px;opacity:.9;margin-top:2px}
+.cs-banner .cs-badge{margin-left:auto;font-size:10px;font-weight:800;letter-spacing:.8px;background:#fff;color:#4f46e5;padding:3px 8px;border-radius:999px}
 </style>
 @section('content')
 
@@ -48,8 +57,14 @@
     <div class="row">
         <div class="col-sm-6">
         <div class="form-group">
-            <label>Rechercher dans le catalogue parmi +30,000 produits</label>
-            <select id="catalog_search" class="form-control" style="width:100%"></select>
+            <div class="cs-banner">
+                <div class="cs-ico"><i class="fa fa-search"></i></div>
+                <div>
+                    <div class="cs-title">Cherchez parmi <b>50 000+</b> produits prêts à l'emploi</div>
+                    <div class="cs-sub">Tapez un nom ou scannez un code-barres : la fiche se remplit toute seule.</div>
+                </div>
+            </div>
+            <select id="catalog_search" style="width:100%"></select>
         </div>
         </div>
     </div>
@@ -535,7 +550,7 @@
                 $s.select2({
                     width: '100%',
                     allowClear: true,
-                    placeholder: 'Rechercher dans le catalogue (nom ou code-barres)…',
+                    placeholder: 'Rechercher dans le catalogue',
                     minimumInputLength: CFG.minChars,
                     templateResult: renderItem,
                     templateSelection: function (i) { return i.name || i.text || i.id; },
