@@ -843,9 +843,9 @@ class SellController extends Controller
 
             if (! empty($taxes[$value->tax_id])) {
                 if (isset($line_taxes[$taxes[$value->tax_id]])) {
-                    $line_taxes[$taxes[$value->tax_id]] += ($value->item_tax * $value->quantity);
+                    $line_taxes[$taxes[$value->tax_id]] += floatval($value->item_tax );
                 } else {
-                    $line_taxes[$taxes[$value->tax_id]] = ($value->item_tax * $value->quantity);
+                    $line_taxes[$taxes[$value->tax_id]] = floatval($value->item_tax );
                 }
             }
         }
