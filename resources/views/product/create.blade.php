@@ -431,7 +431,7 @@
                 minChars: 2,
                 fields: {
                     name: '#name',
-                    sku: '#sku',
+                    sku: '#sku_input',
                     brand: '#brand_id',              // <select>, matched by its text
                     price: '#single_dsp_inc_tax',    // selling price (incl. tax)
                     image: '#upload_image',          // <input type=file>
