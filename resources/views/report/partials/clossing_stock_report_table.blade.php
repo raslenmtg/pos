@@ -70,12 +70,12 @@
             <span class="display_currency" data-currency_symbol="true">{{$data['total_purchase_discount']}}</span>
         </td>
     </tr>
-    <tr>
+    {{--<tr>
         <th>{{ __('lang_v1.total_sell_round_off') }}:</th>
         <td>
             <span class="display_currency" data-currency_symbol="true">{{$data['total_sell_round_off']}}</span>
         </td>
-    </tr>
+    </tr>--}}
     <tr>
         <td colspan="2">
         &nbsp;
