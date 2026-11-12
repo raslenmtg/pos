@@ -1785,7 +1785,7 @@ class SellPosController extends Controller
             $row_count = request()->get('product_row');
             $row_count = $row_count + 1;
             $quantity = request()->get('quantity', 1);
-            $weighing_barcode = request()->get('weighing_scale_barcode', null);
+           // $weighing_barcode = request()->get('weighing_scale_barcode', null);
 
             $is_direct_sell = false;
             if (request()->get('is_direct_sell') == 'true') {
@@ -1797,7 +1797,7 @@ class SellPosController extends Controller
            //     $is_serial_no = true;
            // }
 
-            if ($variation_id == 'null' && !empty($weighing_barcode)) {
+         /*   if ($variation_id == 'null' && !empty($weighing_barcode)) {
                 $product_details = $this->__parseWeighingBarcode($weighing_barcode);
                 if ($product_details['success']) {
                     $variation_id = $product_details['variation_id'];
@@ -1808,7 +1808,7 @@ class SellPosController extends Controller
 
                     return $output;
                 }
-            }
+            }*/
 
             $output = $this->getSellLineRow($variation_id, $location_id, $quantity, $row_count, $is_direct_sell, $is_serial_no);
 

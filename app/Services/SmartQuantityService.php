@@ -338,9 +338,9 @@ class SmartQuantityService
             'conservative' => min($open_day_avg, $recent_open_avg),
         ];
 
-        \Illuminate\Support\Facades\Log::info('Velocity Options', array_map(function($v) {
+      /*  \Illuminate\Support\Facades\Log::info('Velocity Options', array_map(function($v) {
             return round($v, 2);
-        }, $velocity_options));
+        }, $velocity_options));*/
 
         // Select strategy based on merchant's pattern
         if (count($anomaly_sales) / count($sales_on_sales_days) > 0.2) {
