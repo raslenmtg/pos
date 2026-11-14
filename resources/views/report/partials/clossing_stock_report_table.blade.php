@@ -42,29 +42,26 @@
              <span class="display_currency" data-currency_symbol="true">{{$data['total_recovered']}}</span>
         </td>
     </tr>
+
     <tr>
-        <th>{{ __('lang_v1.total_purchase_return') }}:</th>
+        <th>{{ __('lang_v1.total_sell_discount') }}:</th>
         <td>
-             <span class="display_currency" data-currency_symbol="true">{{$data['total_purchase_return']}}</span>
+            <span class="display_currency" data-currency_symbol="true">{{$data['total_sell_discount']}}</span>
         </td>
     </tr>
     <tr>
-        <th>{{ __('lang_v1.total_purchase_discount') }}:</th>
+        <th>{{ __('lang_v1.total_reward_amount') }}:</th>
         <td>
-            <span class="display_currency" data-currency_symbol="true">{{$data['total_purchase_discount']}}</span>
+            <span class="display_currency" data-currency_symbol="true">{{$data['total_reward_amount']}}</span>
         </td>
     </tr>
-    {{--<tr>
-        <th>{{ __('lang_v1.total_sell_round_off') }}:</th>
-        <td>
-            <span class="display_currency" data-currency_symbol="true">{{$data['total_sell_round_off']}}</span>
-        </td>
-    </tr>--}}
     <tr>
-        <td colspan="2">
-        &nbsp;
+        <th>{{ __('lang_v1.total_sell_return') }}:</th>
+        <td>
+            <span class="display_currency" data-currency_symbol="true">{{$data['total_sell_return']}}</span>
         </td>
     </tr>
+    <tr><td> &nbsp;</td></tr>
     @foreach($data['right_side_module_data'] as $module_data)
         <tr>
             <th>{{ $module_data['label'] }}:</th>
