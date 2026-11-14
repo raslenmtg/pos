@@ -2939,6 +2939,8 @@ class TransactionUtil extends Util
 
         $qty_selling = null;
         foreach ($transaction_lines as $line) {
+            $purchase_sell_map = [];
+            $purchase_adjustment_map = [];
             //Check if stock is not enabled then no need to assign purchase & sell
             $product = Product::find($line->product_id);
             if (empty($product) || $product->enable_stock != 1) {
