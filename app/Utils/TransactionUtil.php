@@ -5376,7 +5376,7 @@ class TransactionUtil extends Util
         $data['total_adjustment'] = $transaction_totals['total_adjustment'];
         $data['total_recovered'] = $transaction_totals['total_recovered'];
 
-        // $data['closing_stock'] = $data['closing_stock'] - $data['total_adjustment'];
+         $data['closing_stock'] = $data['closing_stock'] - $data['total_adjustment'];
 
         $data['total_reward_amount'] = ! empty($total_reward_amount) ? $total_reward_amount : 0;
 
@@ -5418,21 +5418,6 @@ class TransactionUtil extends Util
             }
         }
 
-        // $data['net_profit'] = $module_total + $data['total_sell']
-        //                         + $data['closing_stock']
-        //                         - $data['total_purchase']
-        //                         - $data['total_sell_discount']
-        //                         + $data['total_sell_round_off']
-        //                         - $data['total_reward_amount']
-        //                         - $data['opening_stock']
-        //                         - $data['total_expense']
-        //                         + $data['total_recovered']
-        //                         - $data['total_transfer_shipping_charges']
-        //                         - $data['total_purchase_shipping_charge']
-        //                         + $data['total_sell_shipping_charge']
-        //                         + $data['total_purchase_discount']
-        //                         + $data['total_purchase_return']
-        //                         - $data['total_sell_return'];
         $data['net_profit'] = $module_total + $gross_profit
                                 + ( $data['total_ledger_discount_purchase'] + $data['total_recovered'] + $data['total_sell_shipping_charge'] + $data['total_purchase_discount'] + $data['total_sell_additional_expense'] + $data['total_sell_return_discount']
                                 ) - ($data['total_reward_amount']+ $data['total_ledger_discount_sell'] + $data['total_expense'] + $data['total_adjustment'] + $data['total_transfer_shipping_charges'] + $data['total_purchase_shipping_charge'] + $data['total_purchase_additional_expense'] + $data['total_sell_discount']

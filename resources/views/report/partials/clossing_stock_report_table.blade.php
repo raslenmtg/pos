@@ -1,21 +1,5 @@
 <table class="table table-striped">
     <tr>
-        <th>{{ __('report.closing_stock') }} <br><small class="text-muted">(@lang('lang_v1.by_purchase_price'))</small>:</th>
-        <td>
-            <span class="display_currency" data-currency_symbol="true">{{$data['closing_stock']}}</span>
-        </td>
-    </tr>
-    <tr>
-        <th>{{ __('report.closing_stock') }} <br><small class="text-muted">(@lang('lang_v1.by_sale_price'))</small>:</th>
-        <td>
-        @if(isset($stocks['closing_stock_by_sp']))
-            <span class="display_currency" data-currency_symbol="true">{{ $stocks['closing_stock_by_sp'] }}</span>
-        @else
-             <span id="closing_stock_by_sp"><i class="fa fa-sync fa-spin fa-fw "></i></span>
-        @endif
-        </td>
-    </tr>
-    <tr>
         <th>{{ __('home.total_sell') }}: <br>
             <!-- sub type for total sales -->
             @if(count($data['total_sell_by_subtype']) > 1)
