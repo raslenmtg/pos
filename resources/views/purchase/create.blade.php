@@ -222,8 +222,9 @@
 		</div>
 		@endif
 		<div class="col-12 text-center">
-			<button type="button" id="invoice_scan_btn" class="tw-dw-btn tw-dw-btn-success tw-text-white tw-dw-btn-sm" data-toggle="modal" data-target="#invoice_scan_modal">
+			<button type="button" disabled id="invoice_scan_btn" class="tw-dw-btn tw-dw-btn-success tw-text-white tw-dw-btn-sm" data-toggle="modal" data-target="#invoice_scan_modal">
 				<i class="fa fa-magic"></i> Scanner avec IA
+				<small>Temporairement désactiver</small>
 			</button>
 		</div>
 	@endcomponent
