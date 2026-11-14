@@ -76,7 +76,7 @@ class HomeController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
 
-        $is_admin = $this->businessUtil->is_admin(auth()->user());
+        $is_admin = $this->businessUtil->is_admin(auth()->user())||auth()->user()->can('dashboard.data');
 
         if (! auth()->user()->can('dashboard.data')) {
             return view('home.index');
