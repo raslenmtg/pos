@@ -67,7 +67,7 @@
                         @endif
                     </div>
                     @if (auth()->user()->can('dashboard.data'))
-                        @if ($is_admin)
+
                             <div class="tw-grid tw-grid-cols-1 tw-gap-4 tw-mt-6 sm:tw-grid-cols-2 xl:tw-grid-cols-4 sm:tw-gap-5">
                             
                                 <div
@@ -205,12 +205,12 @@
                                     </div>
                                 </div>
                             </div>
-                        @endif
+
                     @endif
               
         </div>
         @if (auth()->user()->can('dashboard.data'))
-            @if ($is_admin)
+
                 <div class="tw-relative">
                     <div class="tw-absolute tw-inset-0 tw-grid" aria-hidden="true">
                         <div class="tw-bg-gradient-to-r tw-from-@if(!empty(session('business.theme_color'))){{session('business.theme_color')}}@else{{'primary'}}@endif-800 tw-to-@if(!empty(session('business.theme_color'))){{session('business.theme_color')}}@else{{'primary'}}@endif-900"></div>
@@ -363,7 +363,7 @@
                         {!! $widget !!}
                     @endforeach
                 @endif --}}
-            @endif
+
         @endif
     </div>
     @if (auth()->user()->can('dashboard.data'))
