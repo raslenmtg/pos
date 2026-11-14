@@ -140,6 +140,25 @@ class OpeningStockController extends Controller
      * @param  int  $id
      * @return \Illuminate\Http\Response
      */
+    /**
+     * Update the specified resource in storage.
+     *
+     * PATCHED: replace the whole save() method in
+     * app/Http/Controllers/OpeningStockController.php with this one.
+     *
+     * Changes vs original:
+     *  1. Heavy re-mapping (adjustMappingPurchaseSellAfterEditingPurchase /
+     *     adjustStockOverSelling) only runs when a quantity really changed,
+     *     or a line was deleted. Saving with unchanged quantities no longer
+     *     scans the sell/purchase mapping table.
+     *  2. Lock wait limited to 10s for this request (fails fast, no 50s hang).
+     *  3. catch \Throwable and roll back only if a transaction is open.
+     *  4. Per-line transaction_date no longer leaks into the next line.
+     *  5. Null-check when an existing opening stock transaction is not found.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
     public function save(Request $request)
     {
         if (! auth()->user()->can('product.opening_stock')) {
@@ -154,9 +173,9 @@ class OpeningStockController extends Controller
             $user_id = $request->session()->get('user.id');
 
             $product = Product::where('business_id', $business_id)
-                                ->where('id', $product_id)
-                                ->with(['variations', 'product_tax'])
-                                ->first();
+                ->where('id', $product_id)
+                ->with(['variations', 'product_tax'])
+                ->first();
 
             $locations = BusinessLocation::forDropdown($business_id)->toArray();
 
@@ -166,17 +185,25 @@ class OpeningStockController extends Controller
                 $tax_id = ! empty($product->product_tax->id) ? $product->product_tax->id : null;
 
                 //Get start date for financial year.
-                $transaction_date = request()->session()->get('financial_year.start');
-                $transaction_date = \Carbon::createFromFormat('Y-m-d', $transaction_date)->toDateTimeString();
+                $default_transaction_date = request()->session()->get('financial_year.start');
+                $default_transaction_date = \Carbon::createFromFormat('Y-m-d', $default_transaction_date)->toDateTimeString();
+
+                //Fail fast instead of holding a PHP worker for 50s on a locked row.
+                DB::statement('SET SESSION innodb_lock_wait_timeout = 10');
 
                 DB::beginTransaction();
 
-                //$key_os is the location_id
+                //$location_id is the key of $opening_stocks
                 foreach ($opening_stocks as $location_id => $value) {
                     $new_purchase_lines = [];
                     $edit_purchase_lines = [];
                     $new_transaction_data = [];
                     $edit_transaction_data = [];
+
+                    //transaction_id => true when quantity went down / up on an existing line
+                    $qty_decreased_tx = [];
+                    $qty_increased_tx = [];
+
                     //Check if valid location
                     if (array_key_exists($location_id, $locations)) {
                         foreach ($value as $vid => $purchase_lines_data) {
@@ -199,12 +226,16 @@ class OpeningStockController extends Controller
                                 }
 
                                 $purchase_line_note = ! empty($pl['purchase_line_note']) ? $pl['purchase_line_note'] : null;
-                                $transaction_date = ! empty($pl['transaction_date']) ? $this->productUtil->uf_date($pl['transaction_date'], true) : $transaction_date;
+                                $line_transaction_date = ! empty($pl['transaction_date'])
+                                    ? $this->productUtil->uf_date($pl['transaction_date'], true)
+                                    : $default_transaction_date;
 
                                 $purchase_line = null;
 
+                                //The form sends the REMAINING quantity, so this also
+                                //guarantees the total can never go below what is already sold/adjusted.
                                 if ($qty_remaining < 0) {
-                                    throw new \Exception('La quantité restante ne peut pas être négative.');
+                                    throw new \Exception("Impossible de réduire le stock initial en dessous de la quantité déjà vendue ou ajustée. Utilisez un ajustement de stock.");
                                 }
                                 if (isset($pl['purchase_line_id'])) {
                                     $purchase_line = PurchaseLine::whereHas('transaction', function ($q) use ($business_id) {
@@ -215,12 +246,17 @@ class OpeningStockController extends Controller
                                     $old_qty = $purchase_line->quantity;
                                     $qty_remaining = $qty_remaining + $purchase_line->quantity_used;
 
-                                    if ($qty_remaining != $old_qty) {
+                                    if (abs($qty_remaining - $old_qty) > 0.00001) {
                                         $this->productUtil->updateProductQuantity($location_id, $product->id, $vid, $qty_remaining, $old_qty, null, false);
+
+                                        if ($qty_remaining < $old_qty) {
+                                            $qty_decreased_tx[$purchase_line->transaction_id] = true;
+                                        } else {
+                                            $qty_increased_tx[$purchase_line->transaction_id] = true;
+                                        }
                                     }
                                 } else {
                                     if ($qty_remaining != 0) {
-
                                         //create newly added purchase lines
                                         $purchase_line = new PurchaseLine();
                                         $purchase_line->product_id = $product->id;
@@ -247,13 +283,13 @@ class OpeningStockController extends Controller
                                     $purchase_line->save();
 
                                     $edit_transaction_data[$purchase_line->transaction_id] = [
-                                        'transaction_date' => $transaction_date,
+                                        'transaction_date' => $line_transaction_date,
                                         'additional_notes' => $purchase_line_note,
                                     ];
                                 } else {
                                     $new_purchase_lines[] = $purchase_line;
                                     $new_transaction_data[] = [
-                                        'transaction_date' => $transaction_date,
+                                        'transaction_date' => $line_transaction_date,
                                         'additional_notes' => $purchase_line_note,
                                     ];
                                 }
@@ -276,6 +312,10 @@ class OpeningStockController extends Controller
                                     ->where('location_id', $location_id)
                                     ->find($t_id);
 
+                                if (empty($transaction)) {
+                                    throw new \Exception('Transaction de stock initial introuvable.');
+                                }
+
                                 $transaction->total_before_tax = $purchase_total;
                                 $transaction->final_total = $purchase_total;
 
@@ -288,8 +328,8 @@ class OpeningStockController extends Controller
                                 $delete_purchase_line_ids = [];
                                 $delete_purchase_lines = null;
                                 $delete_purchase_lines = PurchaseLine::where('transaction_id', $transaction->id)
-                                            ->whereNotIn('id', $updated_purchase_line_ids)
-                                            ->get();
+                                    ->whereNotIn('id', $updated_purchase_line_ids)
+                                    ->get();
 
                                 if ($delete_purchase_lines->count()) {
                                     foreach ($delete_purchase_lines as $delete_purchase_line) {
@@ -305,14 +345,19 @@ class OpeningStockController extends Controller
                                     }
                                     //Delete deleted purchase lines
                                     PurchaseLine::where('transaction_id', $transaction->id)
-                                                ->whereIn('id', $delete_purchase_line_ids)
-                                                ->delete();
+                                        ->whereIn('id', $delete_purchase_line_ids)
+                                        ->delete();
                                 }
 
-                                $this->transactionUtil->adjustMappingPurchaseSellAfterEditingPurchase('received', $transaction, $delete_purchase_lines);
+                                //Re-map sells to purchases ONLY if stock went down or lines were deleted.
+                                if ($delete_purchase_lines->count() || ! empty($qty_decreased_tx[$t_id])) {
+                                    $this->transactionUtil->adjustMappingPurchaseSellAfterEditingPurchase('received', $transaction, $delete_purchase_lines);
+                                }
 
-                                //Adjust stock over selling if found
-                                $this->productUtil->adjustStockOverSelling($transaction);
+                                //Adjust stock over selling ONLY if stock went up.
+                                if (! empty($qty_increased_tx[$t_id])) {
+                                    $this->productUtil->adjustStockOverSelling($transaction);
+                                }
                             }
                         }
 
@@ -378,13 +423,19 @@ class OpeningStockController extends Controller
             $output = ['success' => 1,
                 'msg' => __('lang_v1.opening_stock_added_successfully'),
             ];
-        } catch (\Exception $e) {
-            DB::rollBack();
+        } catch (\Throwable $e) {
+            if (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => 0,
                 'msg' => $e->getMessage(),
             ];
+
+            if (request()->ajax()) {
+                return $output;
+            }
 
             return back()->with('status', $output);
         }

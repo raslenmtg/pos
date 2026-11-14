@@ -3403,9 +3403,14 @@ class TransactionUtil extends Util
                     'SAL.id AS adjust_line_id',
                     'transaction_sell_lines_purchase_lines.quantity',
                     'transaction_sell_lines_purchase_lines.purchase_line_id', 'transaction_sell_lines_purchase_lines.id as tslpl_id', ])
-                ->chunkById(1000, function ($rows) use (&$extra_sold) {
+                ->chunkById(1000, function ($rows) use (&$extra_sold,
+    &$sell_lines,
+    &$stock_adjustment_lines) {
 
             foreach ($rows as $row) {
+                if ($extra_sold <= 0) {
+                    break;
+                }
                 if ($row->quantity <= $extra_sold) {
                     if (! empty($row->sell_line_id)) {
                         $sell_lines[] = (object) ['id' => $row->sell_line_id,
@@ -3454,9 +3459,7 @@ class TransactionUtil extends Util
                     $extra_sold = 0;
                 }
 
-                if ($extra_sold == 0) {
-                    break;
-                }
+                return $extra_sold > 0;
             }}, 'transaction_sell_lines_purchase_lines.id');
         }
 
