@@ -3401,9 +3401,9 @@ class TransactionUtil extends Util
                     'SAL.id AS adjust_line_id',
                     'transaction_sell_lines_purchase_lines.quantity',
                     'transaction_sell_lines_purchase_lines.purchase_line_id', 'transaction_sell_lines_purchase_lines.id as tslpl_id', ])
-                ->get();
+                ->chunkById(1000, function ($rows) use (&$extra_sold) {
 
-            foreach ($tspl as $row) {
+            foreach ($rows as $row) {
                 if ($row->quantity <= $extra_sold) {
                     if (! empty($row->sell_line_id)) {
                         $sell_lines[] = (object) ['id' => $row->sell_line_id,
@@ -3455,7 +3455,7 @@ class TransactionUtil extends Util
                 if ($extra_sold == 0) {
                     break;
                 }
-            }
+            }}, 'transaction_sell_lines_purchase_lines.id');
         }
 
         $business = Business::find($transaction->business_id)->toArray();
