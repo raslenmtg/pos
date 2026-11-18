@@ -37,22 +37,19 @@
     </style>
 </head>
 <body>
-{{-- ===== TITLE ===== --}}
-<p class="text-right font-30 color-555" style="margin-bottom:10px;"><b>Bon de livraison</b></p>
-
 <table>
     <tr>
-        <td style="width:50%;">
+        <td style="width:50%; vertical-align:top;">
             @if(!$layout->show_letter_head && !empty($receipt_details->logo))
-                <img src="{{ $receipt_details->logo }}" style="max-width: 380px; max-height: 120px;">
+                <img src="{{ $receipt_details->logo }}" style="max-width: 380px; max-height: 120px; display:block;">
             @endif
         </td>
-        <td style="width:50%;" class="text-right">
+        <td style="width:50%; vertical-align:top;" class="text-right">
+            <p class="font-30 color-555" style="margin:0 0 10px 0;"><b>Bon de livraison</b></p>
             <p class="font-17">n°: {{ $receipt_details->invoice_no }}</p>
             <p class="font-17">Date: {{ $receipt_details->invoice_date }}</p>
         </td>
     </tr>
-<tr>
     <td colspan="2" class="text-center">
     @if(!empty($receipt_details->header_text))
         <div>{!! $receipt_details->header_text !!}</div>
