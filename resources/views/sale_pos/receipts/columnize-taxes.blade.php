@@ -50,7 +50,7 @@
 			font-size: 14px;
 			font-weight: bold;
 		}
-		
+
 		/* --- Doc Info Table (Date/Title/N°) --- */
 		.invoice-container-bon .doc-info-table {
 			margin-top: 10px;
@@ -113,7 +113,7 @@
 		.invoice-container-bon .items-table .col-netht { width: 10%; }
 		.invoice-container-bon .items-table .col-tva { width: 8%; }
 		.invoice-container-bon .items-table .col-ttc { width: 12%; }
-		
+
 		.invoice-container-bon .items-table small {
 			font-size: 9px;
 			color: #333;
@@ -136,7 +136,7 @@
 		.invoice-container-bon .footer-table .totals-box {
 			width: 35%;
 		}
-		
+
 		/* Nested TVA Table */
 		.invoice-container-bon .tva-table, .invoice-container-bon .totals-table {
 			border: 1px solid #000;
@@ -154,7 +154,7 @@
 		.invoice-container-bon .tva-table .header-row th {
 			text-align: center;
 		}
-		
+
 		/* Nested Totals Table */
 		.invoice-container-bon .totals-table td:first-child {
 			font-weight: bold;
@@ -194,7 +194,7 @@
 		.invoice-container-bon .bottom-bar-table .total-in-words {
 			font-weight: bold;
 		}
-		
+
 		/* small adjustments for page-number inline */
 		.invoice-container-bon .doc-number .pagenum,
 		.invoice-container-bon .doc-number .pagecount {
@@ -216,7 +216,32 @@
 <body>
 	<div class="invoice-container-bon">
 
-		<table class="header-table">
+		<table>
+			<tr>
+				<td style="width:50%; vertical-align:top;" >
+					<p class="font-30 color-555" style="margin:0 0 10px 0;"><b>Facture</b></p>
+					<p class="font-17">N°: {{ $receipt_details->invoice_no }}</p>
+					<p class="font-17">Date: {{ $receipt_details->invoice_date }}</p>
+				</td>
+				<td style="width:50%; vertical-align:top;text-align:right;">
+					@if(!empty($receipt_details->logo))
+						<img src="{{ $receipt_details->logo }}" style="max-width: 380px; max-height: 120px; display:inline-block;">
+					@endif
+				</td>
+			</tr>
+			<td colspan="2" class="text-center">
+				@if(!empty($receipt_details->header_text))
+					<div>{!! $receipt_details->header_text !!}</div>
+				@endif
+				@for($i = 1; $i <= 5; $i++)
+					@if(!empty($receipt_details->{'sub_heading_line'.$i}))
+						<div>{{ $receipt_details->{'sub_heading_line'.$i} }}</div>
+					@endif
+				@endfor
+			</td>
+		</table>
+
+			<table class="header-table">
 			<tr>
 				<td class="business-info">
 					@if(empty($receipt_details->letter_head))
@@ -253,16 +278,6 @@
 				</td>
 			</tr>
 		</table>
-
-		<table class="doc-info-table">
-			<tr>
-				<td><strong>Date :</strong> {{$receipt_details->invoice_date}}</td>
-				<td class="doc-number" style="font-size: 14px">
-					<strong>{!! $receipt_details->invoice_heading !!} N° :</strong> {{$receipt_details->invoice_no}} <br>
-
-				</td>
-			</tr>
-		</table>
 		<table class="items-table">
 			<thead>
 				<tr>
@@ -279,15 +294,15 @@
 			</thead>
 			<tbody>
 				@foreach($receipt_details->lines as $line)
-				
+
 					<tr>
 						<td class="col-code">	{{$loop->iteration}}</td>
 						<td class="col-designation">
-							{{$line['name']}} {{$line['product_variation']}} {{$line['variation']}} 
+							{{$line['name']}} {{$line['product_variation']}} {{$line['variation']}}
 							@if(!empty($line['brand'])), {{$line['brand']}} @endif
 							@if(!empty($line['product_description']))
 								<br><small>{!!$line['product_description']!!}</small>
-							@endif 
+							@endif
 							@if(!empty($line['sell_line_note']))
 								<br><small>{!!$line['sell_line_note']!!}</small>
 							@endif
@@ -344,7 +359,7 @@
 								@endforeach
 
 
-						
+
 						</tbody>
 					</table>
 				</td>

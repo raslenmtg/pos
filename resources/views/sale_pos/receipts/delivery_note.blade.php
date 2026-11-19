@@ -46,7 +46,7 @@
         </td>
         <td style="width:50%; vertical-align:top;" class="text-right">
             <p class="font-30 color-555" style="margin:0 0 10px 0;"><b>Bon de livraison</b></p>
-            <p class="font-17">n°: {{ $receipt_details->invoice_no }}</p>
+            <p class="font-17">N°: {{ $receipt_details->invoice_no }}</p>
             <p class="font-17">Date: {{ $receipt_details->invoice_date }}</p>
         </td>
     </tr>
@@ -60,7 +60,6 @@
             @endif
         @endfor
     </td>
-</tr>
     <tr>
         {{-- ===== BUSINESS ===== --}}
         <td style="width:50%;">
