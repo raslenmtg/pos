@@ -9,6 +9,7 @@ use App\Product;
 use App\ReferenceCount;
 use App\System;
 use App\Transaction;
+use App\TransactionPayment;
 use App\TransactionSellLine;
 use App\Unit;
 use App\User;
@@ -1253,32 +1254,46 @@ class Util
      * @param  int  $contact_id
      * @return mixed
      */
+
     public function getContactDue($contact_id, $business_id = null)
     {
-        // aad type sell_return for to calculate total_sell_return 
-        $query = Contact::where('contacts.id', $contact_id)
-            ->join('transactions AS t', 'contacts.id', '=', 't.contact_id')
-            ->whereIn('t.type', ['sell', 'opening_balance', 'purchase', 'sell_return','ledger_discount'])
-            ->select(
-                DB::raw("SUM(IF(t.status = 'final' AND t.type = 'sell', final_total, 0)) as total_invoice"),
-                DB::raw("SUM(IF(t.type = 'purchase', final_total, 0)) as total_purchase"),
-                DB::raw("SUM(IF(t.status = 'final' AND t.type = 'sell', (SELECT SUM(IF(is_return = 1,-1*amount,amount)) FROM transaction_payments WHERE transaction_payments.transaction_id=t.id), 0)) as total_paid"),
-                DB::raw("SUM(IF(t.type = 'purchase', (SELECT SUM(amount) FROM transaction_payments WHERE transaction_payments.transaction_id=t.id), 0)) as purchase_paid"),
-                DB::raw("SUM(IF(t.type = 'opening_balance', final_total, 0)) as opening_balance"),
-                DB::raw("SUM(IF(t.type = 'sell_return', final_total, 0)) as total_sell_return"),
-                DB::raw("SUM(IF(t.type = 'opening_balance', (SELECT SUM(amount) FROM transaction_payments WHERE transaction_payments.transaction_id=t.id), 0)) as opening_balance_paid"),
-                DB::raw("SUM(IF(t.type = 'ledger_discount', final_total, 0)) as total_ledger_discount"),
-                DB::raw("(SELECT COALESCE(SUM(p.amount - COALESCE((SELECT SUM(c.amount) FROM transaction_payments c WHERE c.parent_id = p.id), 0)), 0)
-          FROM transaction_payments p
-          WHERE p.payment_for = contacts.id AND p.is_advance = 1) as unallocated_advance")
-            );
-        if (! empty($business_id)) {
-            $query->where('contacts.business_id', $business_id);
-        }
+        $transaction_totals = Transaction::where('contact_id', $contact_id)
+            ->where('status', '!=', 'draft')
+            ->whereIn('type', ['sell', 'opening_balance', 'purchase', 'sell_return', 'purchase_return', 'ledger_discount'])
+            ->when(! empty($business_id), function ($query) use ($business_id) {
+                $query->where('business_id', $business_id);
+            })
+            ->selectRaw("COALESCE(SUM(IF(type = 'sell' AND status = 'final', final_total, 0)), 0) as total_invoice")
+            ->selectRaw("COALESCE(SUM(IF(type = 'purchase', final_total, 0)), 0) as total_purchase")
+            ->selectRaw("COALESCE(SUM(IF(type = 'sell_return', final_total, 0)), 0) as total_sell_return")
+            ->selectRaw("COALESCE(SUM(IF(type = 'purchase_return', final_total, 0)), 0) as total_purchase_return")
+            ->selectRaw("COALESCE(SUM(IF(type = 'opening_balance', final_total, 0)), 0) as total_opening_balance")
+            ->selectRaw("COALESCE(SUM(IF(type = 'ledger_discount', final_total, 0)), 0) as total_ledger_discount")
+            ->first();
 
-        $contact_payments = $query->first();
+        $payment_totals = TransactionPayment::leftJoin('transactions as t', 'transaction_payments.transaction_id', '=', 't.id')
+            ->where('transaction_payments.payment_for', $contact_id)
+            ->where(function ($query) {
+                $query->where('t.type', '!=', 'expense')
+                    ->orWhereNull('t.type');
+            })
+            ->selectRaw("COALESCE(SUM(IF(t.type = 'sell' AND transaction_payments.is_return = 0, transaction_payments.amount, 0)), 0) as sell_paid")
+            ->selectRaw("COALESCE(SUM(IF(t.type = 'sell' AND transaction_payments.is_return = 1, transaction_payments.amount, 0)), 0) as sell_change_return")
+            ->selectRaw("COALESCE(SUM(IF(t.type = 'opening_balance' AND transaction_payments.is_return = 0, transaction_payments.amount, 0)), 0) as opening_balance_paid")
+            ->selectRaw("COALESCE(SUM(IF(t.type = 'purchase' AND transaction_payments.is_return = 0, transaction_payments.amount, 0)), 0) as purchase_paid")
+            ->selectRaw("COALESCE(SUM(IF(t.type = 'sell_return', transaction_payments.amount, 0)), 0) as sell_return_paid")
+            ->selectRaw("COALESCE(SUM(IF(t.type = 'purchase_return', transaction_payments.amount, 0)), 0) as purchase_return_paid")
+            ->selectRaw("COALESCE(SUM(IF(transaction_payments.is_advance = 1, transaction_payments.amount - COALESCE((SELECT SUM(c.amount) FROM transaction_payments c WHERE c.parent_id = transaction_payments.id), 0), 0)), 0) as unallocated_advance")
+            ->first();
 
-        $due = $contact_payments->total_invoice -$contact_payments->unallocated_advance + $contact_payments->total_purchase - $contact_payments->total_paid - $contact_payments->purchase_paid + $contact_payments->opening_balance - $contact_payments->opening_balance_paid - $contact_payments->total_sell_return  - $contact_payments->total_ledger_discount;
+        $total_overall_invoice = $transaction_totals->total_invoice - $transaction_totals->total_sell_return + $transaction_totals->total_opening_balance;
+        $total_overall_purchase = $transaction_totals->total_purchase - $transaction_totals->total_purchase_return;
+        $overall_total_invoice_paid = $payment_totals->sell_paid - $payment_totals->sell_change_return;
+
+        $total_overall_paid_customer = $overall_total_invoice_paid - $payment_totals->sell_return_paid + $payment_totals->opening_balance_paid + $payment_totals->unallocated_advance;
+        $total_overall_paid_supplier = $payment_totals->purchase_paid - $payment_totals->purchase_return_paid;
+
+        $due = $total_overall_invoice + $total_overall_purchase - $total_overall_paid_customer - $total_overall_paid_supplier - $transaction_totals->total_ledger_discount;
 
         return $due;
     }
