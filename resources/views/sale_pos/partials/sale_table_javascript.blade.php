@@ -27,7 +27,7 @@ sell_table = $('#sell_table').DataTable({
         serverSide: true,
         fixedHeader:false,
         fixedHeader:false,
-        aaSorting: [[1, 'desc']],
+        aaSorting: [[2, 'desc']],
         scrollY: "75vh",
         scrollX:        true,
         scrollCollapse: true,
@@ -78,6 +78,22 @@ sell_table = $('#sell_table').DataTable({
             }
         },
         columns: [
+            {
+                data: 'statement_select',
+                name: 'statement_select',
+                orderable: false,
+                searchable: false,
+                visible: false,
+                className: 'selectable_td invoice-statement-col',
+                defaultContent: '',
+                render: function(data, type, row) {
+                    if (type !== 'display' || !row.transaction_id) {
+                        return '';
+                    }
+
+                    return '<input type="checkbox" class="invoice-statement-row" value="' + row.transaction_id + '">';
+                }
+            },
             { data: 'action', name: 'action', orderable: false, "searchable": false},
             { data: 'transaction_date', name: 'transaction_date'  },
             { data: 'invoice_no', name: 'invoice_no'},
@@ -124,7 +140,7 @@ sell_table = $('#sell_table').DataTable({
             $('.payment_method_count').html(__count_status(data, 'payment_methods'));
         },
         createdRow: function( row, data, dataIndex ) {
-            $( row ).find('td:eq(6)').attr('class', 'clickable_td');
+            $( row ).find('td:eq(7)').attr('class', 'clickable_td');
         }
     });
     

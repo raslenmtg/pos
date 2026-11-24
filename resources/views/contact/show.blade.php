@@ -205,6 +205,23 @@
                                 <div class="col-md-12">
                                     @component('components.widget')
                                         @include('sell.partials.sell_list_filters', ['only' => ['sell_list_filter_payment_status', 'sell_list_filter_date_range']])
+                                        <div class="pull-right" style="margin: 6px 0 10px 0;">
+                                            <button type="button" class="tw-dw-btn tw-dw-btn-primary tw-text-white tw-dw-btn-sm" id="toggle_invoice_statement_mode">
+                                                Générer le relevé
+                                            </button>
+                                        </div>
+                                        <div class="clearfix"></div>
+                                        <div id="invoice_statement_selection_bar" class="alert alert-info" style="display:none; margin-top: 10px; margin-bottom: 0;">
+                                            <span id="invoice_statement_selection_text">0 factures selectionnées</span>
+                                            -
+                                            <strong id="invoice_statement_selected_total"></strong>
+                                            <button type="button" class="btn btn-xs btn-primary pull-right" id="generate_invoice_statement" disabled>
+                                                Générer le relevé
+                                            </button>
+                                            <button type="button" class="btn btn-xs btn-default pull-right" id="cancel_invoice_statement" style="margin-right: 6px;">
+                                                Annuler
+                                            </button>
+                                        </div>
                                     @endcomponent
                                 </div>
                             </div>
@@ -214,9 +231,9 @@
                                 </div>
                             </div>
                         </div>
-                        @if(in_array('subscription', $enabled_modules))
+                   {{--     @if(in_array('subscription', $enabled_modules))
                             @include('contact.partials.subscriptions')
-                        @endif
+                        @endif--}}
                     @endif
                     <div class="tab-pane
                             @if(!empty($view_type) &&  $view_type == 'documents_and_notes')
@@ -317,6 +334,90 @@
 @section('javascript')
 <script type="text/javascript">
 $(document).ready( function(){
+    var is_invoice_statement_mode = false;
+    var selected_invoice_statement_rows = {};
+
+    function get_invoice_statement_total() {
+        var total = 0;
+        $.each(selected_invoice_statement_rows, function(key, value) {
+            total += value.amount;
+        });
+
+        return total;
+    }
+
+    function get_invoice_statement_count() {
+        return Object.keys(selected_invoice_statement_rows).length;
+    }
+
+    function extract_orig_value(html) {
+        var wrapped = $('<div>').html(html || '');
+        var orig = wrapped.find('[data-orig-value]').first().data('orig-value');
+
+        return orig ? parseFloat(orig) : 0;
+    }
+
+    function update_invoice_statement_bar() {
+        var count = get_invoice_statement_count();
+        var total = get_invoice_statement_total();
+
+        $('#invoice_statement_selection_text').text(count + ' factures selectionnees');
+        $('#invoice_statement_selected_total').text('total ' + __currency_trans_from_en(total, true));
+        $('#generate_invoice_statement').prop('disabled', count === 0);
+    }
+
+    function sync_invoice_statement_checkboxes() {
+        if (!is_invoice_statement_mode || typeof sell_table === 'undefined') {
+            return;
+        }
+
+        var all_checked = true;
+        var has_rows = false;
+
+        sell_table.rows({page: 'current'}).every(function() {
+            var row_data = this.data();
+            var sale_id = row_data.transaction_id || $(this.node()).data('transaction-id');
+            if (!sale_id) {
+                return;
+            }
+
+            has_rows = true;
+            var checked = !!selected_invoice_statement_rows[sale_id];
+            $(this.node()).find('.invoice-statement-row').prop('checked', checked);
+            if (!checked) {
+                all_checked = false;
+            }
+        });
+
+        $('#select_all_invoice_statements').prop('checked', has_rows && all_checked);
+    }
+
+    function reset_invoice_statement_selection() {
+        selected_invoice_statement_rows = {};
+        $('#select_all_invoice_statements').prop('checked', false);
+        update_invoice_statement_bar();
+        sync_invoice_statement_checkboxes();
+    }
+
+    function set_invoice_statement_mode(enabled) {
+        is_invoice_statement_mode = enabled;
+
+        if (typeof sell_table !== 'undefined') {
+            sell_table.column(0).visible(enabled);
+            sell_table.columns.adjust();
+        }
+
+        $('#invoice_statement_selection_bar').toggle(enabled);
+        $('#toggle_invoice_statement_mode').toggle(!enabled);
+
+        if (!enabled) {
+            reset_invoice_statement_selection();
+        } else {
+            update_invoice_statement_bar();
+            sync_invoice_statement_checkboxes();
+        }
+    }
+
     $('#ledger_date_range').daterangepicker(
         dateRangeSettings,
         function (start, end) {
@@ -379,6 +480,99 @@ $(document).ready( function(){
 
     $('a[href="#sales_tab"]').on('shown.bs.tab', function (e) {
         sell_table.ajax.reload();
+    });
+
+    var invoice_statement_table_init_try = setInterval(function() {
+        if (typeof sell_table !== 'undefined') {
+            clearInterval(invoice_statement_table_init_try);
+            sell_table.column(0).visible(false);
+            sell_table.on('draw', function() {
+                sync_invoice_statement_checkboxes();
+            });
+        }
+    }, 100);
+
+    $(document).on('click', '#toggle_invoice_statement_mode', function() {
+        set_invoice_statement_mode(true);
+    });
+
+    $(document).on('click', '#cancel_invoice_statement', function() {
+        set_invoice_statement_mode(false);
+    });
+
+    $(document).on('change', '.invoice-statement-row', function() {
+        var row = $(this).closest('tr');
+        var row_api = sell_table.row(row);
+        var row_data = row_api.data() || {};
+        var sale_id = row_data.transaction_id || row.data('transaction-id');
+
+        if (!sale_id) {
+            return;
+        }
+
+        if ($(this).is(':checked')) {
+            selected_invoice_statement_rows[sale_id] = {
+                amount: extract_orig_value(row_data.final_total)
+            };
+        } else {
+            delete selected_invoice_statement_rows[sale_id];
+        }
+
+        update_invoice_statement_bar();
+        sync_invoice_statement_checkboxes();
+    });
+
+    $(document).on('change', '#select_all_invoice_statements', function() {
+        var should_check = $(this).is(':checked');
+        $('#sell_table tbody .invoice-statement-row').each(function() {
+            if ($(this).is(':checked') !== should_check) {
+                $(this).prop('checked', should_check).trigger('change');
+            }
+        });
+    });
+
+    $(document).on('click', '#generate_invoice_statement', function() {
+        var ids = Object.keys(selected_invoice_statement_rows);
+        if (!ids.length) {
+            toastr.warning('Veuillez selectionner au moins une facture.');
+
+            return;
+        }
+
+        $.ajax({
+            method: 'POST',
+            url: "{{ route('contacts.invoice_statement', [$contact->id]) }}",
+            dataType: 'json',
+            data: {
+                _token: $('meta[name="csrf-token"]').attr('content'),
+                contact_id: {{ $contact->id }},
+                ids: ids
+            },
+            success: function(result) {
+                if (result.success === 1 && result.receipt && result.receipt.html_content !== '') {
+                    $('#receipt_section').html(result.receipt.html_content);
+                    __currency_convert_recursively($('#receipt_section'));
+
+                    var old_title = document.title;
+                    if (result.receipt.print_title) {
+                        document.title = result.receipt.print_title;
+                    }
+
+                    __print_receipt('receipt_section');
+                    setTimeout(function() {
+                        document.title = old_title;
+                    }, 3000);
+
+                    toastr.success('Releve genere avec succes.');
+                    set_invoice_statement_mode(false);
+                } else {
+                    toastr.error(result.msg || 'Impossible de generer le releve.');
+                }
+            },
+            error: function() {
+                toastr.error('Erreur lors de la generation du releve.');
+            }
+        });
     });
 
     //Date picker

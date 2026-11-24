@@ -353,6 +353,7 @@ class SellController extends Controller
        
             $sales_order_statuses = Transaction::sales_order_statuses();
             $datatable = Datatables::of($sells)
+                ->addColumn('transaction_id', '{{$id}}')
                 ->addColumn(
                     'action',
                     function ($row) use ($only_shipments, $is_admin, $sale_type) {
@@ -597,6 +598,9 @@ class SellController extends Controller
                         } else {
                             return '';
                         }
+                    },
+                    'data-transaction-id' => function ($row) {
+                        return $row->id;
                     }, ]);
 
             $rawColumns = ['final_total', 'action', 'total_paid', 'total_remaining', 'payment_status', 'invoice_no', 'discount_amount', 'tax_amount', 'total_before_tax', 'shipping_status', 'types_of_service_name', 'payment_methods', 'return_due', 'conatct_name', 'status'];

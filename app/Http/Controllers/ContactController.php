@@ -6,6 +6,7 @@ use App\Business;
 use App\BusinessLocation;
 use App\Contact;
 use App\CustomerGroup;
+use App\InvoiceLayout;
 use App\Notifications\CustomerNotification;
 use App\PurchaseLine;
 use App\Transaction;
@@ -1349,6 +1350,209 @@ class ContactController extends Controller
         } else {
             return view('contact.ledger')
              ->with(compact('ledger_details', 'contact', 'location', 'is_admin'));
+        }
+    }
+
+    public function printInvoiceStatement(Request $request, $id)
+    {
+        if (! $request->ajax()) {
+            abort(404);
+        }
+
+        if (! auth()->user()->can('supplier.view') && ! auth()->user()->can('customer.view') && ! auth()->user()->can('supplier.view_own') && ! auth()->user()->can('customer.view_own')) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        try {
+            $business_id = $request->session()->get('user.business_id');
+
+            $validator = validator($request->all(), [
+                'contact_id' => 'required|integer',
+                'ids' => 'required|array|min:1|max:500',
+                'ids.*' => 'integer',
+            ]);
+
+            if ($validator->fails()) {
+                return ['success' => 0, 'msg' => 'Selection invalide.'];
+            }
+
+            $contact_id = (int) $request->input('contact_id');
+            if ((int) $id !== $contact_id) {
+                return ['success' => 0, 'msg' => 'Contact invalide.'];
+            }
+
+            $contact = Contact::where('business_id', $business_id)->find($contact_id);
+            if (empty($contact)) {
+                return ['success' => 0, 'msg' => 'Client introuvable.'];
+            }
+
+            $is_selected_contacts = User::isSelectedContacts(auth()->user()->id);
+            $user_contacts = [];
+            if ($is_selected_contacts) {
+                $user_contacts = auth()->user()->contactAccess->pluck('id')->toArray();
+            }
+
+            if (! auth()->user()->can('supplier.view') && auth()->user()->can('supplier.view_own')) {
+                if ($contact->created_by != auth()->user()->id & ! in_array($contact->id, $user_contacts)) {
+                    abort(403, 'Unauthorized action.');
+                }
+            }
+            if (! auth()->user()->can('customer.view') && auth()->user()->can('customer.view_own')) {
+                if ($contact->created_by != auth()->user()->id & ! in_array($contact->id, $user_contacts)) {
+                    abort(403, 'Unauthorized action.');
+                }
+            }
+
+            $ids = collect($request->input('ids', []))->map(function ($value) {
+                return (int) $value;
+            })->filter()->unique()->values();
+
+            if ($ids->isEmpty()) {
+                return ['success' => 0, 'msg' => 'Aucune facture selectionnee.'];
+            }
+
+            $sales = Transaction::where('transactions.business_id', $business_id)
+                ->where('transactions.contact_id', $contact_id)
+                ->where('transactions.type', 'sell')
+                ->where('transactions.status', 'final')
+                ->whereNotNull('transactions.invoice_no')
+                ->whereIn('transactions.id', $ids->all())
+                ->with([
+                    'payment_lines:id,transaction_id,amount,is_return',
+                    'sell_lines' => function ($query) {
+                        $query->whereNull('parent_sell_line_id')
+                            ->select('id', 'transaction_id', 'tax_id', 'item_tax', 'quantity','unit_price','unit_price_before_discount')
+                            ->with('line_tax:id,name,amount');
+                    },
+                ])
+                ->orderBy('transactions.transaction_date')
+                ->get([
+                    'transactions.id',
+                    'transactions.business_id',
+                    'transactions.location_id',
+                    'transactions.contact_id',
+                    'transactions.invoice_no',
+                    'transactions.transaction_date',
+                    'transactions.total_before_tax',
+                    'transactions.tax_amount',
+                    'transactions.final_total',
+                    'transactions.tax_id',
+                    'transactions.is_direct_sale',
+                    'transactions.is_export',
+                ]);
+
+            if ($sales->isEmpty()) {
+                return ['success' => 0, 'msg' => 'Aucune facture valide trouvee pour cette selection.'];
+            }
+
+            $business = Business::find($business_id);
+            $edition_date = now();
+            $period_start = $sales->first()->transaction_date;
+            $period_end = $sales->last()->transaction_date;
+            $last_sale_date = $sales->last()->transaction_date;
+
+            $client_code = ! empty($contact->contact_id) ? $contact->contact_id : ('C'.$contact->id);
+            $client_code = preg_replace('/[^A-Za-z0-9\-]/', '', strtoupper($client_code));
+            $reference = 'REL-'.$client_code.'-'.\Carbon\Carbon::parse($last_sale_date)->format('Y-m');
+
+            $timbre_by_sale = [];
+            $total_ht = 0;
+            $total_tva = 0;
+            $total_timbre = 0;
+            $total_ttc = 0;
+            $total_paid = 0;
+            $total_due = 0;
+            $has_timbre_column = false;
+            $tax_details = [];
+
+            foreach ($sales as $sale) {
+                $sale_paid = $sale->payment_lines->sum(function ($payment) {
+                    return (int) $payment->is_return === 1 ? -1 * (float) $payment->amount : (float) $payment->amount;
+                });
+                $sale_due = (float) $sale->final_total - $sale_paid;
+
+                $sale_timbre = 0;
+                if (! empty($business) && (int) $business->enable_timbre === 1 && ! empty($business->timbre_value) && empty($sale->is_export) && (float) $sale->tax_amount > 0) {
+                    $sale_timbre = min((float) $business->timbre_value, (float) $sale->tax_amount);
+                }
+
+                if ($sale_timbre > 0) {
+                    $has_timbre_column = true;
+                }
+                $timbre_by_sale[$sale->id] = $sale_timbre;
+                $mapped = $sale->sell_lines->map(function ($line) use (&$tax_details) {
+                    $qty = (float) $line->quantity;
+                    $rate = (float) ($line->line_tax?->amount ?? 0);
+                    $unitPrice = (float) $line->unit_price_before_discount;
+
+                    $unitBeforeTax = $rate > 0 ? $unitPrice / (1 + ($rate / 100)) : $unitPrice;
+                    $lineBeforeTax = $unitBeforeTax * $qty;
+                    $lineTax = (float) ($line->item_tax ?? 0); // remove `* $qty` if item_tax is already per line
+
+                    if (! empty($line->tax_id) && $lineTax != 0) {
+                        $name = $line->line_tax->name ?? 'TVA';
+                        $key = $line->tax_id.'_'.$name;
+
+                        $tax_details[$key] ??= ['name' => $name, 'rate' => $rate, 'base' => 0, 'tax' => 0];
+                        $tax_details[$key]['base'] += $lineBeforeTax;
+                        $tax_details[$key]['tax'] += $lineTax;
+                    }
+
+                    return [
+                        'tax' => $lineTax,
+                        'before_tax' => $lineBeforeTax,
+                    ];
+                });
+
+                $sale->tax_amount = (float) $mapped->sum('tax');
+                $sale->total_before_tax = (float) $mapped->sum('before_tax');
+
+                $total_ht += (float) $sale->total_before_tax;
+                $total_tva += $sale->tax_amount;
+                $total_timbre += $sale_timbre;
+                $total_ttc += (float) $sale->final_total;
+                $total_paid += $sale_paid;
+                $total_due += $sale_due;
+
+            }
+
+            usort($tax_details, function ($a, $b) {
+                return $b['rate'] <=> $a['rate'];
+            });
+
+
+
+
+            $receipt_html = view('contact.partials.invoice_statement')->with([
+                'sales' => $sales,
+                'contact' => $contact,
+                'business' => $business,
+                'edition_date' => $edition_date,
+                'period_start' => $period_start,
+                'period_end' => $period_end,
+                'reference' => $reference,
+                'timbre_by_sale' => $timbre_by_sale,
+                'has_timbre_column' => $has_timbre_column,
+                'tax_details' => $tax_details,
+                'total_ht' => $total_ht,
+                'total_tva' => $total_tva,
+                'total_timbre' => $total_timbre,
+                'total_ttc' => $total_ttc,
+                'total_paid' => $total_paid,
+                'total_due' => $total_due,
+            ])->render();
+
+            return [
+                'success' => 1,
+                'receipt' => [
+                    'html_content' => $receipt_html,
+                    'print_title' => 'Releve de factures - '.$reference,
+                ],
+            ];
+        } catch (\Exception $e) {
+            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
+
+            return ['success' => 0, 'msg' => __('messages.something_went_wrong')];
         }
     }
 
