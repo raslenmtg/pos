@@ -1,7 +1,7 @@
 @php
     $totals = ['taxable_value' => 0];
 @endphp
-<title> Facture n°_{{$receipt_details->invoice_no}}</title>
+<title> {{$receipt_details->invoice_heading}} n°_{{$receipt_details->invoice_no}}</title>
 <style>
     @media print {
         @page {
@@ -89,7 +89,7 @@
                     @endif
 
                     <div style="font-weight: bold; font-size: 24px; margin-top: 8px;">
-                        {!! $receipt_details->invoice_no_prefix !!} {{$receipt_details->invoice_no}}
+                        {{$receipt_details->invoice_heading}} n°: {{$receipt_details->invoice_no}}
                     </div>
                 </td>
 

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
 
-    <title> Facture n°_{{$receipt_details->invoice_no}}</title>
+    <title> {{$receipt_details->invoice_heading}} n°_{{$receipt_details->invoice_no}}</title>
     <style>
         body {
             font-family: 'Helvetica', 'Arial', sans-serif;

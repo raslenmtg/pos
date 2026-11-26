@@ -6,7 +6,7 @@
 <html lang="fr">
 <head>
 	<meta charset="UTF-8">
-	<title> Facture n°_{{$receipt_details->invoice_no}}</title>
+	<title> {{$receipt_details->invoice_heading}} n°_{{$receipt_details->invoice_no}}</title>
 	<style>
 		/* --- ALL STYLES ARE NOW SCOPED TO .invoice-container-bon --- */
 		.invoice-container-bon {
@@ -219,7 +219,7 @@
 		<table>
 			<tr>
 				<td style="width:50%; vertical-align:top;" >
-					<p class="font-30 color-555" style="margin:0 0 10px 0;"><b>Facture</b></p>
+					<p class="font-30 color-555" style="margin:0 0 10px 0;"><b>{{$receipt_details->invoice_heading}}</b></p>
 					<p class="font-17">N°: {{ $receipt_details->invoice_no }}</p>
 					<p class="font-17">Date: {{ $receipt_details->invoice_date }}</p>
 				</td>
