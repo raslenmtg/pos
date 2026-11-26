@@ -52,14 +52,19 @@
 						@endif
 					
 					</div>
-
-					{{-- Barcode --}}
 					<div class="barcode-section" style="text-align: center;">
-						<img class="barcode" style="max-width: 95%; height: {{$barcode_details->height*0.22}}in; margin: 2px auto; display: block;" src="data:image/png;base64,{{DNS1D::getBarcodePNG($page_product->sub_sku, $page_product->barcode_type, 2,90, array(0, 0, 0), false)}}">
-						<div class="sku" style="font-size: 9px; font-weight: 500; margin-top: 1px; text-align: center;">
-							{{$page_product->sub_sku}}
+						<img
+								class="barcode"
+								style="display: block; width: auto; height: {{$barcode_details->height * 0.3}}in; max-width: 95%; margin: 2px auto;"
+								src="data:image/png;base64,{{ DNS1D::getBarcodePNG((string) $page_product->sub_sku, 'C128', 2, 50) }}"
+						>
+
+						<div style="font-size: 9px; margin-top: 1px; text-align: center;">
+							{{ $page_product->sub_sku }}
 						</div>
 					</div>
+
+
 				</div>
 			</div>
 		</td>
