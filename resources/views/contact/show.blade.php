@@ -209,6 +209,9 @@
                                             <button type="button" class="tw-dw-btn tw-dw-btn-primary tw-text-white tw-dw-btn-sm" id="toggle_invoice_statement_mode">
                                                 Générer le relevé
                                             </button>
+                                            <button type="button" class="tw-dw-btn tw-dw-btn-primary tw-text-white tw-dw-btn-sm" id="toggle_global_invoice_mode">
+                                                Générer une facture globale
+                                            </button>
                                         </div>
                                         <div class="clearfix"></div>
                                         <div id="invoice_statement_selection_bar" class="alert alert-info" style="display:none; margin-top: 10px; margin-bottom: 0;">
@@ -217,6 +220,9 @@
                                             <strong id="invoice_statement_selected_total"></strong>
                                             <button type="button" class="btn btn-xs btn-primary pull-right" id="generate_invoice_statement" disabled>
                                                 Générer le relevé
+                                            </button>
+                                            <button type="button" class="btn btn-xs btn-success pull-right" id="generate_global_invoice" disabled style="margin-right: 6px;">
+                                                Générer la facture globale
                                             </button>
                                             <button type="button" class="btn btn-xs btn-default pull-right" id="cancel_invoice_statement" style="margin-right: 6px;">
                                                 Annuler
@@ -364,6 +370,7 @@ $(document).ready( function(){
         $('#invoice_statement_selection_text').text(count + ' factures selectionnees');
         $('#invoice_statement_selected_total').text('total ' + __currency_trans_from_en(total, true));
         $('#generate_invoice_statement').prop('disabled', count === 0);
+        $('#generate_global_invoice').prop('disabled', count === 0);
     }
 
     function sync_invoice_statement_checkboxes() {
@@ -496,6 +503,10 @@ $(document).ready( function(){
         set_invoice_statement_mode(true);
     });
 
+    $(document).on('click', '#toggle_global_invoice_mode', function() {
+        set_invoice_statement_mode(true);
+    });
+
     $(document).on('click', '#cancel_invoice_statement', function() {
         set_invoice_statement_mode(false);
     });
@@ -571,6 +582,50 @@ $(document).ready( function(){
             },
             error: function() {
                 toastr.error('Erreur lors de la generation du releve.');
+            }
+        });
+    });
+
+    $(document).on('click', '#generate_global_invoice', function() {
+        var ids = Object.keys(selected_invoice_statement_rows);
+        if (!ids.length) {
+            toastr.warning('Veuillez selectionner au moins une facture.');
+
+            return;
+        }
+
+        $.ajax({
+            method: 'POST',
+            url: "{{ route('contacts.global_invoice', [$contact->id]) }}",
+            dataType: 'json',
+            data: {
+                _token: $('meta[name="csrf-token"]').attr('content'),
+                contact_id: {{ $contact->id }},
+                ids: ids
+            },
+            success: function(result) {
+                if (result.success === 1 && result.receipt && result.receipt.html_content !== '') {
+                    $('#receipt_section').html(result.receipt.html_content);
+                    __currency_convert_recursively($('#receipt_section'));
+
+                    var old_title = document.title;
+                    if (result.receipt.print_title) {
+                        document.title = result.receipt.print_title;
+                    }
+
+                    __print_receipt('receipt_section');
+                    setTimeout(function() {
+                        document.title = old_title;
+                    }, 3000);
+
+                    toastr.success('Facture globale generee avec succes.');
+                    set_invoice_statement_mode(false);
+                } else {
+                    toastr.error(result.msg || 'Impossible de generer la facture globale.');
+                }
+            },
+            error: function() {
+                toastr.error('Erreur lors de la generation de la facture globale.');
             }
         });
     });

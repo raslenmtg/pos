@@ -12,6 +12,7 @@ use App\PurchaseLine;
 use App\Transaction;
 use App\TransactionPayment;
 use App\User;
+use App\Utils\BusinessUtil;
 use App\Utils\ContactUtil;
 use App\Utils\ModuleUtil;
 use App\Utils\NotificationUtil;
@@ -1547,6 +1548,380 @@ class ContactController extends Controller
                 'receipt' => [
                     'html_content' => $receipt_html,
                     'print_title' => 'Releve de factures - '.$reference,
+                ],
+            ];
+        } catch (\Exception $e) {
+            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
+
+            return ['success' => 0, 'msg' => __('messages.something_went_wrong')];
+        }
+    }
+
+    public function printGlobalInvoice(Request $request, $id)
+    {
+        if (! $request->ajax()) {
+            abort(404);
+        }
+
+        if (! auth()->user()->can('supplier.view') && ! auth()->user()->can('customer.view') && ! auth()->user()->can('supplier.view_own') && ! auth()->user()->can('customer.view_own')) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        try {
+            $business_id = $request->session()->get('user.business_id');
+
+            $validator = validator($request->all(), [
+                'contact_id' => 'required|integer',
+                'ids' => 'required|array|min:1|max:500',
+                'ids.*' => 'integer',
+            ]);
+
+            if ($validator->fails()) {
+                return ['success' => 0, 'msg' => 'Selection invalide.'];
+            }
+
+            $contact_id = (int) $request->input('contact_id');
+            if ((int) $id !== $contact_id) {
+                return ['success' => 0, 'msg' => 'Contact invalide.'];
+            }
+
+            $contact = Contact::where('business_id', $business_id)->find($contact_id);
+            if (empty($contact)) {
+                return ['success' => 0, 'msg' => 'Client introuvable.'];
+            }
+
+            $ids = collect($request->input('ids', []))->map(function ($value) {
+                return (int) $value;
+            })->filter()->unique()->values();
+
+            if ($ids->isEmpty()) {
+                return ['success' => 0, 'msg' => 'Aucune facture selectionnee.'];
+            }
+
+            // Users who only have the "view own" permissions can only invoice their own sales
+            $can_view_all = auth()->user()->can('customer.view') || auth()->user()->can('supplier.view');
+
+            $sales = Transaction::where('transactions.business_id', $business_id)
+                ->where('transactions.contact_id', $contact_id)
+                ->where('transactions.type', 'sell')
+                ->where('transactions.status', 'final')
+                ->whereNotNull('transactions.invoice_no')
+                ->whereIn('transactions.id', $ids->all())
+                ->when(! $can_view_all, function ($query) {
+                    $query->where('transactions.created_by', auth()->id());
+                })
+                ->with([
+                    'payment_lines:id,transaction_id,amount,is_return,method',
+                    'sell_lines' => function ($query) {
+                        $query->whereNull('parent_sell_line_id')
+                            ->with([
+                                'product:id,name,unit_id,secondary_unit_id,tax,not_for_selling',
+                                'product.unit:id,short_name',
+                                'variations:id,name,sub_sku,product_variation_id',
+                                'variations.product_variation:id,name,is_dummy',
+                                'sub_unit:id,short_name',
+                                'line_tax:id,name,amount',
+                            ]);
+                    },
+                ])
+                ->orderBy('transactions.transaction_date')
+                ->get([
+                    'transactions.id',
+                    'transactions.business_id',
+                    'transactions.location_id',
+                    'transactions.contact_id',
+                    'transactions.invoice_no',
+                    'transactions.transaction_date',
+                    'transactions.total_before_tax',
+                    'transactions.tax_amount',
+                    'transactions.final_total',
+                    'transactions.discount_amount',
+                    'transactions.discount_type',
+                    'transactions.tax_id',
+                    'transactions.round_off_amount',
+                    'transactions.shipping_charges',
+                    'transactions.packing_charge',
+                    'transactions.additional_expense_key_1',
+                    'transactions.additional_expense_value_1',
+                    'transactions.additional_expense_key_2',
+                    'transactions.additional_expense_value_2',
+                    'transactions.additional_expense_key_3',
+                    'transactions.additional_expense_value_3',
+                    'transactions.additional_expense_key_4',
+                    'transactions.additional_expense_value_4',
+                    'transactions.additional_notes',
+                    'transactions.is_export',
+                ]);
+
+            if ($sales->isEmpty()) {
+                return ['success' => 0, 'msg' => 'Aucune facture valide trouvee pour cette selection.'];
+            }
+
+            // Header, layout and payment types come from one location: refuse mixed selections
+            $location_ids = $sales->pluck('location_id')->unique();
+            if ($location_ids->count() > 1) {
+                return ['success' => 0, 'msg' => 'Les ventes selectionnees appartiennent a plusieurs emplacements. Selectionnez les ventes d\'un seul emplacement.'];
+            }
+
+            $location_details = BusinessLocation::find($location_ids->first());
+            $business = Business::find($business_id);
+            $business_details = (new BusinessUtil)->getDetails($business_id);
+            $invoice_layout = (new BusinessUtil)->invoiceLayout($business_id, $location_details->sale_invoice_layout_id ?? null);
+            $last_sale = $sales->last();
+            $last_sale_date = $last_sale->transaction_date;
+
+            $client_code = ! empty($contact->contact_id) ? $contact->contact_id : ('C'.$contact->id);
+            $client_code = preg_replace('/[^A-Za-z0-9\-]/', '', strtoupper($client_code));
+            $reference = $client_code.'-'.\Carbon\Carbon::parse($last_sale_date)->format('Y-m');
+
+            // false = print the timbre fiscal exactly as charged on the selected sales (sum of their tax_amount, like a normal invoice)
+            // true  = print ONE timbre fiscal (business timbre_value) for the whole global invoice
+            $single_timbre = true;
+
+            $timbre_enabled = ! empty($business) && (int) $business->enable_timbre === 1;
+
+            // HT and TVA are derived from the TTC line totals and the VAT rate, per rate
+            $grouped = [];
+            $total_ht = 0;                  // net HT (after line discounts)
+            $total_tva = 0;
+            $sum_before_tax = 0;            // sum of transactions.total_before_tax (TTC after line discounts)
+            $total_line_discount = 0;       // line discounts (same basis as unit_price_before_discount)
+            $total_discount = 0;            // invoice-level discounts
+            $total_order_tax = 0;           // sum of transactions.tax_amount (timbre fiscal / order tax)
+            $total_final = 0;               // sum of transactions.final_total
+            $total_paid = 0;
+            $total_shipping = 0;
+            $total_packing = 0;
+            $total_additional = 0;
+            $total_round = 0;
+            $taxes = [];                    // one entry per VAT rate, summed over every sale
+
+            foreach ($sales as $sale) {
+                $sale_paid = $sale->payment_lines->sum(function ($payment) {
+                    return (int) $payment->is_return === 1 ? -1 * (float) $payment->amount : (float) $payment->amount;
+                });
+                $total_paid += $sale_paid;
+                $total_final += (float) $sale->final_total;
+                $sum_before_tax += (float) $sale->total_before_tax;
+                $total_order_tax += (float) $sale->tax_amount;
+                $total_shipping += (float) $sale->shipping_charges;
+                $total_packing += (float) $sale->packing_charge;
+                $total_round += (float) $sale->round_off_amount;
+                for ($i = 1; $i <= 4; $i++) {
+                    $total_additional += (float) ($sale->{'additional_expense_value_'.$i} ?? 0);
+                }
+
+                $total_discount += $sale->discount_type === 'percentage'
+                    ? (float) $sale->total_before_tax * (float) $sale->discount_amount / 100
+                    : (float) $sale->discount_amount;
+
+                foreach ($sale->sell_lines as $line) {
+                    $qty = (float) $line->quantity;
+                    $rate = (float) ($line->line_tax?->amount ?? 0);
+
+                    // In this database unit_price / unit_price_inc_tax are TTC and item_tax is the tax of the whole line,
+                    // so HT and TVA are derived from the TTC line total and the rate (HT + TVA = TTC exactly).
+                    $net_ttc_unit = (float) $line->unit_price_inc_tax;             // after discount, TTC
+                    $gross_ttc_unit = (float) $line->unit_price_before_discount;   // before discount, TTC
+                    $discount_unit = max(0, $gross_ttc_unit - $net_ttc_unit);
+                    $divider = $rate > 0 ? (1 + $rate / 100) : 1;
+
+                    $line_total_ttc = $net_ttc_unit * $qty;
+                    $line_total_ht = $line_total_ttc / $divider;
+                    $line_tax = $line_total_ttc - $line_total_ht;
+                    $net_ht_unit = $qty > 0 ? $line_total_ht / $qty : 0;
+                    $total_line_discount += $discount_unit * $qty;
+
+                    $variation_name = $line->variations->name ?? '';
+                    if (empty($variation_name) || $variation_name === 'DUMMY') {
+                        $variation_name = '';
+                    }
+                    $product_variation_name = $line->variations->product_variation->name ?? '';
+                    if (empty($product_variation_name) || $product_variation_name === 'DUMMY') {
+                        $product_variation_name = '';
+                    }
+
+                    $unit_name = $line->sub_unit->short_name ?? $line->product->unit->short_name ?? '';
+
+                    // different price or different discount => different line
+                    $group_key = $line->product_id.'|'.$line->variation_id.'|'.round($gross_ttc_unit, 6).'|'.round($net_ttc_unit, 6).'|'.($line->tax_id ?? 0);
+
+                    if (! isset($grouped[$group_key])) {
+                        $grouped[$group_key] = [
+                            'name' => $line->product->name ?? '',
+                            'product_variation' => $product_variation_name,
+                            'variation' => $variation_name,
+                            'units' => $unit_name,
+                            'unit_price_before_discount' => $this->commonUtil->num_f($gross_ttc_unit, false, $business_details),
+                            'unit_price_ht' => $net_ht_unit,
+                            'discount_unit' => $discount_unit,
+                            'quantity' => 0,
+                            'tax_id' => $line->tax_id,
+                            'tax_name' => $line->line_tax->name ?? 'TVA',
+                            'tax_percent' => $rate,
+                            'tax' => 0,
+                            'line_total_ht' => 0,
+                            'line_total' => 0,
+                        ];
+                    }
+
+                    $grouped[$group_key]['quantity'] += $qty;
+                    $grouped[$group_key]['tax'] += $line_tax;
+                    $grouped[$group_key]['line_total_ht'] += $line_total_ht;
+                    $grouped[$group_key]['line_total'] += $line_total_ttc;
+
+                    $tax_key = (string) round($rate, 4);
+                    if (! isset($taxes[$tax_key])) {
+                        $taxes[$tax_key] = ['rate' => $rate, 'base' => 0, 'amount' => 0];
+                    }
+                    $taxes[$tax_key]['base'] += $line_total_ht;
+                    $taxes[$tax_key]['amount'] += $line_tax;
+
+                    $total_ht += $line_total_ht;
+                    $total_tva += $line_tax;
+                }
+            }
+
+            // Timbre fiscal / order tax row (same as the "tax" row of a normal invoice)
+            if ($single_timbre) {
+                $order_tax_row = ($timbre_enabled && ! empty($business->timbre_value)) ? (float) $business->timbre_value : 0;
+                $total_ttc = $total_final - $total_order_tax + $order_tax_row;
+            } else {
+                $order_tax_row = $total_order_tax;
+                $total_ttc = $total_final;
+            }
+            $order_tax_label = $timbre_enabled ? 'Timbre fiscal' : 'Taxe supplémentaire';
+
+
+
+            $lines = collect($grouped)->values()->map(function ($line) use ($business_details) {
+                $line['quantity_uf'] = $line['quantity'];
+                $line['unit_price_exc_tax'] = $this->commonUtil->num_f($line['unit_price_ht'], false, $business_details);
+                $line['line_total_exc_tax'] = $this->commonUtil->num_f($line['line_total_ht'], false, $business_details);
+                $line['base_unit_price'] = $line['unit_price_before_discount'];
+                $line['line_discount'] = $this->commonUtil->num_f($line['discount_unit'], false, $business_details);
+                $line['total_line_discount'] = $this->commonUtil->num_f($line['discount_unit'] * $line['quantity'], false, $business_details);
+                $line['line_total'] = $this->commonUtil->num_f($line['line_total'], false, $business_details);
+
+                return $line;
+            });
+
+            $subtotal_ht = $this->commonUtil->num_f($total_ht, true, $business_details);
+            $subtotal = $this->commonUtil->num_f($sum_before_tax, true, $business_details);
+            $total = $this->commonUtil->num_f($total_ttc, true, $business_details);
+            $total_paid_f = $this->commonUtil->num_f($total_paid, true, $business_details);
+            $total_due_f = $this->commonUtil->num_f($total_ttc - $total_paid, true, $business_details);
+            $shipping_f = $this->commonUtil->num_f($total_shipping, true, $business_details);
+            $packing_f = $this->commonUtil->num_f($total_packing, true, $business_details);
+            $additional_f = $this->commonUtil->num_f($total_additional, true, $business_details);
+
+            // Taxes table: "TVA 19 %" => total of every sale for that rate, then Total TVA
+            uasort($taxes, function ($a, $b) {
+                return $a['rate'] <=> $b['rate'];
+            });
+            $taxes_f = [];
+            $tax_details = [];
+            foreach ($taxes as $t) {
+                if ($t['rate'] <= 0 && (float) $t['amount'] == 0.0) {
+                    continue;
+                }
+                $rate_label = rtrim(rtrim(number_format($t['rate'], 2, '.', ''), '0'), '.');
+                $label = 'TVA '.$rate_label.' %';
+
+                $taxes_f[$label] = $this->commonUtil->num_f($t['amount'], true, $business_details);
+                $tax_details[] = [
+                    'label' => $label,
+                    'rate' => $t['rate'],
+                    'base' => $this->commonUtil->num_f($t['base'], true, $business_details),
+                    'tax' => $this->commonUtil->num_f($t['amount'], true, $business_details),
+                ];
+            }
+            $taxes_f['Total TVA'] = $this->commonUtil->num_f($total_tva, true, $business_details);
+
+            $additional_expenses = [];
+            if (! empty($total_additional)) {
+                $additional_expenses['Frais supplementaires'] = $additional_f;
+            }
+
+            // Aggregate payments of every selected sale by payment method.
+            $payment_types = $this->transactionUtil->payment_types($location_details->id ?? null, true);
+            $payments_agg = [];
+            $payments_f = [];
+            foreach ($sales as $sale) {
+                foreach ($sale->payment_lines as $payment) {
+                    $method = $payment->method;
+                    $amount = (int) $payment->is_return === 1 ? -1 * (float) $payment->amount : (float) $payment->amount;
+                    if (! isset($payments_agg[$method])) {
+                        $payments_agg[$method] = ['method' => $payment_types[$method] ?? $method, 'amount' => 0];
+                    }
+                    $payments_agg[$method]['amount'] += $amount;
+                }
+            }
+            foreach ($payments_agg as $value) {
+                $payments_f[] = [
+                    'method' => $value['method'],
+                    'amount' => $this->commonUtil->num_f($value['amount'], true, $business_details),
+                    'date' => '',
+                ];
+            }
+
+            // Start from the real invoice receipt (all layout keys populated), then override with the summed values.
+            $receipt_details = $this->transactionUtil->getReceiptDetails(
+                $last_sale->id,
+                $last_sale->location_id,
+                $invoice_layout,
+                $business_details,
+                $location_details,
+                'browser'
+            );
+
+            $receipt_details->invoice_no = $reference;
+            $receipt_details->invoice_heading = 'FACTURE';
+            $receipt_details->invoice_date = $this->commonUtil->format_date($last_sale_date, false, $business_details);
+            $receipt_details->lines = $lines;
+            $receipt_details->subtotal = $subtotal;                       // like a normal invoice: sum of total_before_tax
+            $receipt_details->subtotal_exc_tax = $subtotal_ht;            // net HT
+            $receipt_details->subtotal_unformatted = $sum_before_tax;
+            $receipt_details->discount = $total_discount > 0 ? $this->commonUtil->num_f($total_discount, true, $business_details) : 0;
+            $receipt_details->total_line_discount = $total_line_discount > 0 ? $this->commonUtil->num_f($total_line_discount, true, $business_details) : 0;
+            $receipt_details->shipping_charges =$total_shipping>0? $shipping_f:null;
+            $receipt_details->packing_charge = $packing_f;
+            $receipt_details->additional_expenses = $additional_expenses;
+            // "tax" row of the totals block = timbre fiscal / order tax, exactly like a normal invoice
+            $receipt_details->tax = $order_tax_row != 0 ? $this->commonUtil->num_f($order_tax_row, true, $business_details) : 0;
+            $receipt_details->tax_label = $order_tax_label;
+            $receipt_details->taxes = $taxes_f;
+            $receipt_details->tax_details = $tax_details;
+            $receipt_details->group_tax_details = null;
+            $receipt_details->total = $total;
+            $receipt_details->total_unformatted = $total_ttc;
+            $receipt_details->total_paid = $total_paid_f;
+            $receipt_details->total_due = $total_due_f;
+            $receipt_details->payments = $payments_f;
+            $receipt_details->show_qr_code = false;
+            $receipt_details->qr_code_text = '';
+            $receipt_details->all_due = null;
+            $receipt_details->previous_due = null;
+            $receipt_details->total_in_words = '';
+
+            // sale-specific data taken from the last sale must not appear on a multi-sale document
+            $receipt_details->additional_notes = null;
+            $receipt_details->sales_person = null;
+            $receipt_details->commission_agent = null;
+            $receipt_details->show_barcode = false;
+            $receipt_details->shipping_address = null;
+            $receipt_details->delivery_date = null;
+
+            $design = ! empty($invoice_layout->design) ? $invoice_layout->design : 'classic';
+            $view = 'sale_pos.receipts.'.$design;
+
+            $receipt_html = view($view, compact('receipt_details'))->render();
+
+            return [
+                'success' => 1,
+                'receipt' => [
+                    'html_content' => $receipt_html,
+                    'print_title' => 'Facture - '.$reference,
                 ],
             ];
         } catch (\Exception $e) {

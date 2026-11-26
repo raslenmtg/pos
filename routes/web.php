@@ -267,6 +267,7 @@ Route::middleware([ 'auth', 'SetSessionData', 'language', 'AdminSidebarMenu', 'C
     Route::post('/contacts/import', [ContactController::class, 'postImportContacts']);
     Route::post('/contacts/check-contacts-id', [ContactController::class, 'checkContactId']);
     Route::post('/contacts/{id}/invoice-statement', [ContactController::class, 'printInvoiceStatement'])->name('contacts.invoice_statement');
+    Route::post('/contacts/{id}/global-invoice', [ContactController::class, 'printGlobalInvoice'])->name('contacts.global_invoice');
     Route::get('/contacts/customers', [ContactController::class, 'getCustomers']);
     Route::resource('contacts', ContactController::class);
 
