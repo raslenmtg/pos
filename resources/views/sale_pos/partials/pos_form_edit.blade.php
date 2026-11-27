@@ -137,31 +137,31 @@
 			</div>
 		</div>
 	@endif
-	<!-- Call restaurant module if defined -->
-    @if(in_array('tables' ,$enabled_modules) || in_array('service_staff' ,$enabled_modules))
-    	<span id="restaurant_module_span" 
-    		data-transaction_id="{{$transaction->id}}">
-      		<div class="col-md-3"></div>
-    	</span>
-    @endif
-	@if(in_array('kitchen' ,$enabled_modules))
-		<div class="col-md-3">
-			<div class="form-group">
-				<div class="checkbox">
-				<label>
-						{!! Form::checkbox('is_kitchen_order', 1, $transaction->is_kitchen_order, ['class' => 'input-icheck status', 'id' => 'is_kitchen_order']); !!} {{ __('lang_v1.kitchen_order') }}
-				</label>
-				</div>
-			</div>
-		</div>
-    @endif
-    @if(in_array('subscription', $enabled_modules))
-		<div class="col-md-4 col-sm-6">
-			<label>
-              {!! Form::checkbox('is_recurring', 1, $transaction->is_recurring, ['class' => 'input-icheck', 'id' => 'is_recurring']); !!} @lang('lang_v1.subscribe')?
-            </label><button type="button" data-toggle="modal" data-target="#recurringInvoiceModal" class="btn btn-link"><i class="fa fa-external-link-square-alt"></i></button>@show_tooltip(__('lang_v1.recurring_invoice_help'))
-		</div>
-	@endif
+		{{--<!-- Call restaurant module if defined -->
+              @if(in_array('tables' ,$enabled_modules) || in_array('service_staff' ,$enabled_modules))
+                  <span id="restaurant_module_span"
+                      data-transaction_id="{{$transaction->id}}">
+                        <div class="col-md-3"></div>
+                  </span>
+              @endif
+              @if(in_array('kitchen' ,$enabled_modules))
+                  <div class="col-md-3">
+                      <div class="form-group">
+                          <div class="checkbox">
+                          <label>
+                                  {!! Form::checkbox('is_kitchen_order', 1, $transaction->is_kitchen_order, ['class' => 'input-icheck status', 'id' => 'is_kitchen_order']); !!} {{ __('lang_v1.kitchen_order') }}
+                          </label>
+                          </div>
+                      </div>
+                  </div>
+              @endif
+              @if(in_array('subscription', $enabled_modules))
+                  <div class="col-md-4 col-sm-6">
+                      <label>
+                        {!! Form::checkbox('is_recurring', 1, $transaction->is_recurring, ['class' => 'input-icheck', 'id' => 'is_recurring']); !!} @lang('lang_v1.subscribe')?
+                      </label><button type="button" data-toggle="modal" data-target="#recurringInvoiceModal" class="btn btn-link"><i class="fa fa-external-link-square-alt"></i></button>@show_tooltip(__('lang_v1.recurring_invoice_help'))
+                  </div>
+              @endif--}}
 </div>
 <!-- include module fields -->
 @if(!empty($pos_module_data))

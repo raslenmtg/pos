@@ -101,7 +101,7 @@ class Transaction extends Model
         return $this->belongsTo(\App\Transaction::class, 'return_parent_id');
     }
 
-    public function table()
+  /*  public function table()
     {
         return $this->belongsTo(\App\Restaurant\ResTable::class, 'res_table_id');
     }
@@ -109,7 +109,7 @@ class Transaction extends Model
     public function service_staff()
     {
         return $this->belongsTo(\App\User::class, 'res_waiter_id');
-    }
+    }*/
 
     public function recurring_invoices()
     {

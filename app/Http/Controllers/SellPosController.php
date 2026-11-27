@@ -1263,9 +1263,9 @@ class SellPosController extends Controller
                     $input['res_waiter_id'] = request()->get('res_waiter_id');
                 }
 
-                if ($this->transactionUtil->isModuleEnabled('kitchen')) {
+             /*   if ($this->transactionUtil->isModuleEnabled('kitchen')) {
                     $input['is_kitchen_order'] = request()->get('is_kitchen_order');
-                }
+                }*/
 
                 //upload document
                 $document_name = $this->transactionUtil->uploadFile($request, 'sell_document', 'documents');

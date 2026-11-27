@@ -333,28 +333,42 @@ class AdminSidebarMenu
                             }
                         }
 
-                        if (in_array('add_sale', $enabled_modules) && auth()->user()->can('direct_sell.access')) {
+                        if ( auth()->user()->can('direct_sell.access')&&auth()->user()->can('sell.create')) {
+                            $sub->url(
+                                action([\App\Http\Controllers\SellController::class, 'create'], ['status' => 'group']),
+                                __('lang_v1.add_invoice_group'),
+                                ['icon' => '', 'active' => request()->get('status') == 'group']
+                            );
+                        }
+                        if ( auth()->user()->can('direct_sell.access')&&auth()->user()->can('sell.create')) {
+                            $sub->url(
+                                action([\App\Http\Controllers\SellController::class, 'getDrafts']),
+                                __('lang_v1.list_invoice_group'),
+                                ['icon' => '', 'active' => request()->segment(1) == 'sells' && request()->segment(2) == 'group']
+                            );
+                        }
+                        if ( auth()->user()->can('direct_sell.access')) {
                             $sub->url(
                                 action([\App\Http\Controllers\SellController::class, 'create'], ['status' => 'draft']),
                                 __('lang_v1.add_draft'),
                                 ['icon' => '', 'active' => request()->get('status') == 'draft']
                             );
                         }
-                        if (in_array('add_sale', $enabled_modules) && ($is_admin || auth()->user()->hasAnyPermission(['draft.view_all', 'draft.view_own']))) {
+                        if  ($is_admin || auth()->user()->hasAnyPermission(['draft.view_all', 'draft.view_own'])) {
                             $sub->url(
                                 action([\App\Http\Controllers\SellController::class, 'getDrafts']),
                                 __('lang_v1.list_drafts'),
                                 ['icon' => '', 'active' => request()->segment(1) == 'sells' && request()->segment(2) == 'drafts']
                             );
                         }
-                        if (in_array('add_sale', $enabled_modules) && auth()->user()->can('direct_sell.access')) {
+                        if ( auth()->user()->can('direct_sell.access')) {
                             $sub->url(
                                 action([\App\Http\Controllers\SellController::class, 'create'], ['status' => 'quotation']),
                                 __('lang_v1.add_quotation'),
                                 ['icon' => '', 'active' => request()->get('status') == 'quotation']
                             );
                         }
-                        if (in_array('add_sale', $enabled_modules) && ($is_admin || auth()->user()->hasAnyPermission(['quotation.view_all', 'quotation.view_own']))) {
+                        if  ($is_admin || auth()->user()->hasAnyPermission(['quotation.view_all', 'quotation.view_own'])) {
                             $sub->url(
                                 action([\App\Http\Controllers\SellController::class, 'getQuotations']),
                                 __('lang_v1.list_quotations'),
