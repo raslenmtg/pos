@@ -333,18 +333,16 @@ class AdminSidebarMenu
                             }
                         }
 
-                        if ( auth()->user()->can('direct_sell.access')&&auth()->user()->can('sell.create')) {
+                        if (auth()->user()->can('direct_sell.access') && auth()->user()->can('sell.create')) {
                             $sub->url(
-                                action([\App\Http\Controllers\SellController::class, 'createGroupedInvoice'], ['status' => 'group']),
-                                __('lang_v1.add_invoice_group'),
-                                ['icon' => '', 'active' => request()->get('status') == 'group']
-                            );
-                        }
-                        if ( auth()->user()->can('direct_sell.access')&&auth()->user()->can('sell.create')) {
-                            $sub->url(
-                                action([\App\Http\Controllers\SellController::class, 'getGroupedInvoices']),
+                                action([\App\Http\Controllers\GroupedInvoiceController::class, 'index']),
                                 __('lang_v1.list_invoice_group'),
-                                ['icon' => '', 'active' => request()->segment(1) == 'sells' && request()->segment(2) == 'group']
+                                ['icon' => '', 'active' => request()->segment(1) == 'grouped-invoices' && request()->segment(2) != 'create']
+                            );
+                            $sub->url(
+                                action([\App\Http\Controllers\GroupedInvoiceController::class, 'create']),
+                                __('lang_v1.add_invoice_group'),
+                                ['icon' => '', 'active' => request()->segment(1) == 'grouped-invoices' && request()->segment(2) == 'create']
                             );
                         }
                         if ( auth()->user()->can('direct_sell.access')) {

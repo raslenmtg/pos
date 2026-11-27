@@ -1709,17 +1709,4 @@ class SellController extends Controller
         exit;
     }
 
-    public function getGroupedInvoices(){
-
-
-    }
-
-    public function createGroupedInvoice(){
-
-
-    }
-
-
-
-
 }
