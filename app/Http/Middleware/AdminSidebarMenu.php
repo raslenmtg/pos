@@ -335,14 +335,14 @@ class AdminSidebarMenu
 
                         if ( auth()->user()->can('direct_sell.access')&&auth()->user()->can('sell.create')) {
                             $sub->url(
-                                action([\App\Http\Controllers\SellController::class, 'create'], ['status' => 'group']),
+                                action([\App\Http\Controllers\SellController::class, 'createGroupedInvoice'], ['status' => 'group']),
                                 __('lang_v1.add_invoice_group'),
                                 ['icon' => '', 'active' => request()->get('status') == 'group']
                             );
                         }
                         if ( auth()->user()->can('direct_sell.access')&&auth()->user()->can('sell.create')) {
                             $sub->url(
-                                action([\App\Http\Controllers\SellController::class, 'getDrafts']),
+                                action([\App\Http\Controllers\SellController::class, 'getGroupedInvoices']),
                                 __('lang_v1.list_invoice_group'),
                                 ['icon' => '', 'active' => request()->segment(1) == 'sells' && request()->segment(2) == 'group']
                             );

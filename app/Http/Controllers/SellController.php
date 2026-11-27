@@ -1708,4 +1708,18 @@ class SellController extends Controller
         echo 'Mapping reset success';
         exit;
     }
+
+    public function getGroupedInvoices(){
+
+
+    }
+
+    public function createGroupedInvoice(){
+
+
+    }
+
+
+
+
 }
