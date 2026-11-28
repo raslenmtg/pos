@@ -79,10 +79,10 @@
         <td class="w-50">
             <p><strong>{{ $business->name ?? '' }}</strong></p>
             @if(!empty($business) && !empty($business->business_address))
-                <p>{!! $business->business_address !!}</p>
+                <p>{!! nl2br(e($business->business_address)) !!}</p>
             @endif
-            @if( !empty($business->mobile))
-                <p>Telephone: {{ $business->contact }}</p>
+            @if(!empty($business) && !empty($business->mobile))
+                <p>Telephone: {{ $business->mobile }}</p>
             @endif
             @if(!empty($business) && !empty($business->tax_number_1))
                 <p>M.F: {{ $business->tax_number_1 }}</p>
@@ -173,6 +173,7 @@
         </table>
     @endif
     <p><strong>Nombre de factures:</strong> {{ count($sales) }}</p>
+    <p><strong>Reste a payer sur ces factures:</strong> @format_currency($total_due)</p>
     <small class="muted" style="font-size: 10px;text-align: center">Ce document est un recapitulatif et ne remplace pas les factures originales.</small>
 </div>
 </body>
