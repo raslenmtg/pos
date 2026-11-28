@@ -254,13 +254,6 @@ class SellController extends Controller
                 });
             }
 
-            if (! empty(request()->list_for) && request()->list_for == 'service_staff_report') {
-                $sells->whereNotNull('transactions.res_waiter_id');
-            }
-
-            if (! empty(request()->res_waiter_id)) {
-                $sells->where('transactions.res_waiter_id', request()->res_waiter_id);
-            }
 
             if (! empty(request()->input('sub_type'))) {
                 $sells->where('transactions.sub_type', request()->input('sub_type'));
@@ -274,12 +267,28 @@ class SellController extends Controller
                 $sells->where('transactions.status', request()->input('status'));
             }
 
-            if (! empty(request()->input('sales_cmsn_agnt'))) {
-                $sells->where('transactions.commission_agent', request()->input('sales_cmsn_agnt'));
+            // Filter by sub_status (e.g., 'invoiced', '!invoiced')
+            if (! empty(request()->input('sub_status'))) {
+                $sub_status = request()->input('sub_status');
+                if (str_starts_with($sub_status, '!')) {
+                    $sells->where('transactions.sub_status', '!=', substr($sub_status, 1));
+                } else {
+                    $sells->where('transactions.sub_status', $sub_status);
+                }
             }
 
-            if (! empty(request()->input('service_staffs'))) {
-                $sells->where('transactions.res_waiter_id', request()->input('service_staffs'));
+            // Filter by grouped_invoice_id (e.g., 'null' for not grouped)
+            if (! empty(request()->input('grouped_invoice_id'))) {
+                $gid = request()->input('grouped_invoice_id');
+                if ($gid == 'null') {
+                    $sells->whereNull('transactions.grouped_invoice_id');
+                } else {
+                    $sells->where('transactions.grouped_invoice_id', $gid);
+                }
+            }
+
+            if (! empty(request()->input('sales_cmsn_agnt'))) {
+                $sells->where('transactions.commission_agent', request()->input('sales_cmsn_agnt'));
             }
 
             $only_pending_shipments = request()->only_pending_shipments == 'true' ? true : false;
@@ -304,9 +313,6 @@ class SellController extends Controller
                 }
             }
 
-            if (! empty(request()->input('delivery_person'))) {
-                $sells->where('transactions.delivery_person', request()->input('delivery_person'));
-            }
 
             $sells->groupBy('transactions.id');
 
@@ -330,7 +336,7 @@ class SellController extends Controller
 
                 $sales = $sells->where('transactions.is_suspend', 1)
                             ->with($with)
-                            ->addSelect('transactions.is_suspend', 'transactions.res_table_id', 'transactions.res_waiter_id', 'transactions.additional_notes')
+                            ->addSelect('transactions.is_suspend')
                             ->get();
 
                 return view('sale_pos.partials.suspended_sales_modal')->with(compact('sales', 'is_tables_enabled', 'is_service_staff_enabled', 'transaction_sub_type'));
@@ -504,10 +510,6 @@ class SellController extends Controller
                         return (string) view('sell.partials.payment_status', ['payment_status' => $payment_status, 'id' => $row->id]);
                     }
                 )
-                ->editColumn(
-                    'types_of_service_name',
-                    '<span class="service-type-label" data-orig-value="{{$types_of_service_name}}" data-status-name="{{$types_of_service_name}}">{{$types_of_service_name}}</span>'
-                )
                 ->addColumn('total_remaining', function ($row) {
                     $total_remaining = $row->final_total - $row->total_paid;
                     $total_remaining_html = '<span class="payment_due" data-orig-value="'.$total_remaining.'">'.$this->transactionUtil->num_f($total_remaining, true).'</span>';
@@ -603,7 +605,7 @@ class SellController extends Controller
                         return $row->id;
                     }, ]);
 
-            $rawColumns = ['final_total', 'action', 'total_paid', 'total_remaining', 'payment_status', 'invoice_no', 'discount_amount', 'tax_amount', 'total_before_tax', 'shipping_status', 'types_of_service_name', 'payment_methods', 'return_due', 'conatct_name', 'status'];
+            $rawColumns = ['final_total', 'action', 'total_paid', 'total_remaining', 'payment_status', 'invoice_no', 'discount_amount', 'tax_amount', 'total_before_tax', 'shipping_status', 'payment_methods', 'return_due', 'conatct_name', 'status'];
 
             return $datatable->rawColumns($rawColumns)
                       ->make(true);
@@ -825,7 +827,7 @@ class SellController extends Controller
                     ->where('id', $id)
                     ->with(['contact', 'delivery_person_user', 'sell_lines' => function ($q) {
                         $q->whereNull('parent_sell_line_id');
-                    }, 'sell_lines.product', 'sell_lines.product.unit', 'sell_lines.product.second_unit', 'sell_lines.variations', 'sell_lines.variations.product_variation', 'payment_lines', 'sell_lines.modifiers', 'sell_lines.lot_details', 'tax', 'sell_lines.sub_unit', 'table', 'service_staff', 'sell_lines.service_staff', 'types_of_service', 'sell_lines.warranties', 'media']);
+                    }, 'sell_lines.product', 'sell_lines.product.unit', 'sell_lines.product.second_unit', 'sell_lines.variations', 'sell_lines.variations.product_variation', 'payment_lines', 'sell_lines.modifiers', 'sell_lines.lot_details', 'tax', 'sell_lines.sub_unit', 'sell_lines.service_staff', 'sell_lines.warranties', 'media']);
 
         if (! auth()->user()->can('sell.view') && ! auth()->user()->can('direct_sell.access') && auth()->user()->can('view_own_sell_only')) {
             $query->where('transactions.created_by', request()->session()->get('user.id'));
@@ -1145,9 +1147,9 @@ class SellController extends Controller
         $pos_settings = empty($business_details->pos_settings) ? $this->businessUtil->defaultPosSettings() : json_decode($business_details->pos_settings, true);
 
         $waiters = [];
-        if ($this->productUtil->isModuleEnabled('service_staff') && ! empty($pos_settings['inline_service_staff'])) {
+       /* if ($this->productUtil->isModuleEnabled('service_staff') && ! empty($pos_settings['inline_service_staff'])) {
             $waiters = $this->productUtil->serviceStaffDropdown($business_id);
-        }
+        }*/
 
         $invoice_schemes = [];
         $default_invoice_schemes = null;
@@ -1661,13 +1663,13 @@ class SellController extends Controller
 
         $sales_representative = User::forDropdown($business_id, false, false, true);
 
-        $is_service_staff_enabled = $this->transactionUtil->isModuleEnabled('service_staff');
+        $is_service_staff_enabled = false;
 
         //Service staff filter
         $service_staffs = null;
-        if ($this->productUtil->isModuleEnabled('service_staff')) {
+      /*  if ($this->productUtil->isModuleEnabled('service_staff')) {
             $service_staffs = $this->productUtil->serviceStaffDropdown($business_id);
-        }
+        }*/
 
         $delevery_person = User::forDropdown($business_id, false, false, true);
 

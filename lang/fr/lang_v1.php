@@ -50,6 +50,8 @@ return [
     'add_discount' => 'Ajouter une remise',
     'add_draft' => 'Ajouter un brouillon',
     'add_invoice_group' => 'Ajouter Facture groupée',
+    'generate_grouped_invoice' => 'Générer facture groupée',
+    'select_customer' => 'Séléctionner un client',
     'add_edit_invoice_number' => 'Ajouter modifier le numéro de facture',
     'add_edit_opening_stock' => "Ajouter ou modifier le stock d'ouverture",
     'add_edit_payment' => 'Ajouter\ modifier le paiement',

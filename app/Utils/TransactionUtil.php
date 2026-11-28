@@ -2135,7 +2135,12 @@ class TransactionUtil extends Util
             $invoice_no = $this->generateReferenceNumber('sales_order', $ref_count, $business_id);
 
             return $invoice_no;
-        } else {
+        }  elseif ($status == 'grouped_invoice') {
+            $ref_count = $this->setAndGetReferenceCount('grouped_invoice', $business_id);
+            $invoice_no = $this->generateReferenceNumber('grouped_invoice', $ref_count, $business_id);
+
+            return $invoice_no;
+            } else {
             return Str::random(5);
         }
     }
@@ -4740,9 +4745,9 @@ class TransactionUtil extends Util
                         ->whereNull('tsl.parent_sell_line_id');
                 })
                 ->leftJoin('users as u', 'transactions.created_by', '=', 'u.id')
-                ->leftJoin('users as ss', 'transactions.res_waiter_id', '=', 'ss.id')
-                ->leftJoin('users as dp', 'transactions.delivery_person', '=', 'dp.id')
-                ->leftJoin('res_tables as tables', 'transactions.res_table_id', '=', 'tables.id')
+
+
+
                 ->join(
                     'business_locations AS bl',
                     'transactions.location_id',
@@ -4755,12 +4760,7 @@ class TransactionUtil extends Util
                     '=',
                     'SR.return_parent_id'
                 )
-                ->leftJoin(
-                    'types_of_services AS tos',
-                    'transactions.types_of_service_id',
-                    '=',
-                    'tos.id'
-                )
+
                 ->where('transactions.business_id', $business_id)
                 ->where('transactions.type', $sale_type)
                 ->select(
@@ -4784,7 +4784,7 @@ class TransactionUtil extends Util
                     'transactions.rp_redeemed',
                     'transactions.rp_redeemed_amount',
                     'transactions.rp_earned',
-                    'transactions.types_of_service_id',
+
                     'transactions.shipping_status',
                     'transactions.pay_term_number',
                     'transactions.pay_term_type',
@@ -4811,14 +4811,10 @@ class TransactionUtil extends Util
                         TP2.transaction_id=SR.id ) as return_paid'),
                     DB::raw('COALESCE(SR.final_total, 0) as amount_return'),
                     'SR.id as return_transaction_id',
-                    'tos.name as types_of_service_name',
                     'transactions.service_custom_field_1',
                     DB::raw('COUNT( DISTINCT tsl.id) as total_items'),
-                    DB::raw("CONCAT(COALESCE(ss.surname, ''),' ',COALESCE(ss.first_name, ''),' ',COALESCE(ss.last_name,'')) as waiter"),
-                    'tables.name as table_name',
                     DB::raw('SUM(tsl.quantity - tsl.so_quantity_invoiced) as so_qty_remaining'),
                     'transactions.is_export',
-                    DB::raw("CONCAT(COALESCE(dp.surname, ''),' ',COALESCE(dp.first_name, ''),' ',COALESCE(dp.last_name,'')) as delivery_person")
                 )
                 ->orderBy('transactions.transaction_date', 'desc');
 

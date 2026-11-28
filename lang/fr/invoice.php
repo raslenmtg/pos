@@ -11,6 +11,7 @@
      'edit_invoice' => 'Modifier le schéma de facture',
      'name' => 'Nom',
      'invoice' => 'Facture',
+     'invoice_no' => 'N° Facture',
      'prefix' => 'Préfixe',
      'start_number' => 'Commencer à partir de',
      'total_digits' => 'Nombre de chiffres',

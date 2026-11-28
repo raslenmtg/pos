@@ -18,6 +18,7 @@ use App\Http\Controllers\DiscountController;
 use App\Http\Controllers\DocumentAndNoteController;
 use App\Http\Controllers\ExpenseCategoryController;
 use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\GroupedInvoiceController;
 use App\Http\Controllers\GroupTaxController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImportOpeningStockController;
@@ -493,6 +494,10 @@ Route::middleware([ 'auth', 'SetSessionData', 'language', 'AdminSidebarMenu', 'C
     Route::post('/inventaire/export/excel', [InventaireController::class, 'exportExcel'])->name('inventaire.export_excel');
     Route::post('/inventaire/export/pdf', [InventaireController::class, 'exportPdf'])->name('inventaire.export_pdf');
     Route::resource('inventaire', InventaireController::class);
+
+
+    Route::resource('grouped-invoices', GroupedInvoiceController::class);
+    Route::get('grouped-invoices/{id}/print', [GroupedInvoiceController::class, 'print']);
 
     Route::get('/cash-register/register-details', [CashRegisterController::class, 'getRegisterDetails']);
     Route::get('/cash-register/close-register/{id?}', [CashRegisterController::class, 'getCloseRegister']);

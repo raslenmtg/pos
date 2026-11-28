@@ -140,11 +140,11 @@ class SellPosController extends Controller
 
         //Service staff filter
         $service_staffs = null;
-        if ($is_service_staff_enabled) {
+       /* if ($is_service_staff_enabled) {
             $service_staffs = $this->productUtil->serviceStaffDropdown($business_id);
-        }
+        }*/
 
-        $is_types_service_enabled = $this->moduleUtil->isModuleEnabled('types_of_service');
+        $is_types_service_enabled = false;
 
         $shipping_statuses = $this->transactionUtil->shipping_statuses();
 
@@ -1068,10 +1068,10 @@ class SellPosController extends Controller
         }
 
         $waiters = [];
-        if ($this->productUtil->isModuleEnabled('service_staff') && !empty($pos_settings['inline_service_staff'])) {
+       /* if ($this->productUtil->isModuleEnabled('service_staff') && !empty($pos_settings['inline_service_staff'])) {
             $waiters_enabled = true;
             $waiters = $this->productUtil->serviceStaffDropdown($business_id);
-        }
+        }*/
         $redeem_details = [];
         if (request()->session()->get('business.enable_rp') == 1) {
             $redeem_details = $this->transactionUtil->getRewardRedeemDetails($business_id, $transaction->contact_id);
@@ -1256,16 +1256,16 @@ class SellPosController extends Controller
 
                 $input['selling_price_group_id'] = $price_group_id;
 
-                if ($this->transactionUtil->isModuleEnabled('tables')) {
-                    $input['res_table_id'] = request()->get('res_table_id');
-                }
-                if ($this->transactionUtil->isModuleEnabled('service_staff')) {
-                    $input['res_waiter_id'] = request()->get('res_waiter_id');
-                }
+                /*   if ($this->transactionUtil->isModuleEnabled('tables')) {
+                      $input['res_table_id'] = request()->get('res_table_id');
+                  }
+                  if ($this->transactionUtil->isModuleEnabled('service_staff')) {
+                      $input['res_waiter_id'] = request()->get('res_waiter_id');
+                  }
 
-             /*   if ($this->transactionUtil->isModuleEnabled('kitchen')) {
-                    $input['is_kitchen_order'] = request()->get('is_kitchen_order');
-                }*/
+                 if ($this->transactionUtil->isModuleEnabled('kitchen')) {
+                      $input['is_kitchen_order'] = request()->get('is_kitchen_order');
+                  }*/
 
                 //upload document
                 $document_name = $this->transactionUtil->uploadFile($request, 'sell_document', 'documents');
@@ -1316,7 +1316,7 @@ class SellPosController extends Controller
 
                 $transaction = $this->transactionUtil->updateSellTransaction($id, $business_id, $input, $invoice_total, $user_id);
 
-                //update service staff timer
+              /*  //update service staff timer
                 if (!$is_direct_sale && $transaction->status == 'final') {
                     foreach ($input['products'] as $product_line) {
                         if (!empty($product_line['res_service_staff_id'])) {
@@ -1358,7 +1358,7 @@ class SellPosController extends Controller
                             }
                         }
                     }
-                }
+                }*/
 
                 //Update Sell lines
                 $deleted_lines = $this->transactionUtil->createOrUpdateSellLines($transaction, $input['products'], $input['location_id'], true, $status_before);

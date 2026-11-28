@@ -410,7 +410,7 @@ class CashRegisterUtil extends Util
                 )
                 ->get();
 
-        //If types of service
+      /*  //If types of service
         $types_of_service_details = null;
         if ($is_types_of_service_enabled) {
             $types_of_service_details = Transaction::where('transactions.created_by', $user_id)
@@ -420,13 +420,9 @@ class CashRegisterUtil extends Util
                 ->where('transactions.status', 'final')
                 ->leftjoin('types_of_services AS tos', 'tos.id', '=', 'transactions.types_of_service_id')
                 ->groupBy('tos.id')
-                ->select(
-                    'tos.name as types_of_service_name',
-                    DB::raw('SUM(final_total) as total_sales')
-                )
                 ->orderBy('total_sales', 'desc')
                 ->get();
-        }
+        }*/
 
         $transaction_details = Transaction::where('transactions.created_by', $user_id)
                 ->whereBetween('transactions.created_at', [$open_time, $close_time])
