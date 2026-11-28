@@ -290,7 +290,7 @@ class ReportController extends Controller
         //$products=$products->prepend(['__all__'=>'Tous'])->toArray();
        // $customers=$customers->prepend(['__all__'=>'Tous'])->toArray();
        // array_unshift($customers,);
-        $customers = ['__all__' => 'Tous',...$customers->toArray()];
+        $customers = ['__all__' => 'Tous'] + $customers->toArray();
 
         return view('report.product_sell_by_customer')
             ->with(compact('products', 'customers', 'business_locations'));
