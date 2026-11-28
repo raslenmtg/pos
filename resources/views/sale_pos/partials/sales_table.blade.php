@@ -4,9 +4,6 @@
 <table class="table table-bordered table-striped ajax_view" id="sell_table">
     <thead>
         <tr>
-            <th class="invoice-statement-col">
-                <input type="checkbox" id="select_all_invoice_statements">
-            </th>
             <th>@lang('messages.action')</th>
             <th>@lang('messages.date')</th>
             <th>@lang('sale.invoice_no')</th>
@@ -32,7 +29,7 @@
     </thead>
     <tfoot>
         <tr class="bg-gray font-17 footer-total text-center">
-            <td colspan="7"><strong>@lang('sale.total'):</strong></td>
+            <td colspan="6"><strong>@lang('sale.total'):</strong></td>
             <td class="footer_payment_status_count"></td>
             <td class="payment_method_count"></td>
             <td class="footer_sale_total"></td>
