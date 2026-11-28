@@ -1,4 +1,4 @@
-<table class="table table-bordered table-striped ajax_view" id="purchase_table" style="width: 100%;">
+<table class="table table-bordered table-striped ajax_view" id="purchase_table" >
     <thead>
         <tr>
             <th>@lang('messages.action')</th>

@@ -226,7 +226,7 @@ class SellController extends Controller
                 }
             }
 
-            if (! empty(request()->input('source'))) {
+          /*  if (! empty(request()->input('source'))) {
                 //only exception for woocommerce
                 if (request()->input('source') == 'woocommerce') {
                     $sells->whereNotNull('transactions.woocommerce_order_id');
@@ -241,18 +241,18 @@ class SellController extends Controller
                 if (request()->has('crm_is_order_request')) {
                     $sells->where('transactions.crm_is_order_request', 1);
                 }
-            }
+            }*/
 
             if (! empty(request()->input('only_export')) && request()->input('only_export') == 1) {
                 $sells->where('transactions.is_export', 1);
             }
 
-            if (request()->only_subscriptions) {
+          /*  if (request()->only_subscriptions) {
                 $sells->where(function ($q) {
                     $q->whereNotNull('transactions.recur_parent_id')
                         ->orWhere('transactions.is_recurring', 1);
                 });
-            }
+            }*/
 
 
             if (! empty(request()->input('sub_type'))) {

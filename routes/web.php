@@ -496,6 +496,7 @@ Route::middleware([ 'auth', 'SetSessionData', 'language', 'AdminSidebarMenu', 'C
 
     Route::resource('grouped-invoices', GroupedInvoiceController::class);
     Route::get('grouped-invoices/{id}/print', [GroupedInvoiceController::class, 'print']);
+    Route::post('/contacts/{id}/global-invoice', [ContactController::class, 'printGlobalInvoice'])->name('contacts.global_invoice');
 
     Route::get('/cash-register/register-details', [CashRegisterController::class, 'getRegisterDetails']);
     Route::get('/cash-register/close-register/{id?}', [CashRegisterController::class, 'getCloseRegister']);

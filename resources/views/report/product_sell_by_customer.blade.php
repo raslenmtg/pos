@@ -96,11 +96,11 @@
                 }
             });
 
-            // "Tous" on customers: single tag meaning "no filter"
+            // "Tous" on customers: clear specific selections so backend returns all customers
             $('#psc_customers').on('select2:select', function (e) {
                 var vals = $(this).val() || [];
                 if (e.params.data.id === '__all__') {
-                    $(this).val(['__all__']).trigger('change');
+                    $(this).val([]).trigger('change');
                 } else if (vals.indexOf('__all__') !== -1) {
                     $(this).val(vals.filter(function (v) { return v !== '__all__'; })).trigger('change');
                 }
@@ -127,7 +127,10 @@
                 var p = $('#psc_date_filter').data('daterangepicker');
                 applied = {
                     ids: ids,
-                    customers: ($('#psc_customers').val() || []).filter(function (v) { return v !== '__all__'; }),
+                    customers: ($('#psc_customers').val() || [])
+                        .filter(function (v) { return v && v !== '__all__'; })
+                        .map(function (v) { return parseInt(v, 10); })
+                        .filter(function (n) { return !isNaN(n) && n > 0; }),
                     location: $('#psc_location_id').val(),
                     start: $('#psc_date_filter').val() ? p.startDate.format('YYYY-MM-DD') : null,
                     end: $('#psc_date_filter').val() ? p.endDate.format('YYYY-MM-DD') : null

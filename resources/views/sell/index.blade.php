@@ -82,7 +82,6 @@
                             <th>@lang('lang_v1.total_items')</th>
                             <th>@lang('lang_v1.added_by')</th>
                             <th>@lang('sale.sell_note')</th>
-                            <th>@lang('sale.staff_note')</th>
                             <th>@lang('sale.shipping_details')</th>
 
                         </tr>
@@ -90,14 +89,14 @@
                     <tbody></tbody>
                     <tfoot>
                         <tr class="bg-gray font-17 footer-total text-center">
-                            <td colspan="6"><strong>@lang('sale.total'):</strong></td>
+                            <td colspan="5"><strong>@lang('sale.total'):</strong></td>
                             <td class="footer_payment_status_count"></td>
                             <td class="payment_method_count"></td>
                             <td class="footer_sale_total"></td>
                             <td class="footer_total_paid"></td>
                             <td class="footer_total_remaining"></td>
                             <td class="footer_total_sell_return_due"></td>
-                            <td colspan="6"></td>
+                            <td colspan="5"></td>
 
                         </tr>
                     </tfoot>
@@ -258,10 +257,7 @@
                         data: 'additional_notes',
                         name: 'additional_notes'
                     },
-                    {
-                        data: 'staff_note',
-                        name: 'staff_note'
-                    },
+
                     {
                         data: 'shipping_details',
                         name: 'shipping_details'

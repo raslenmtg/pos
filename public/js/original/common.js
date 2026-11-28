@@ -238,7 +238,7 @@ $(document).ready(function () {
     jQuery.extend($.fn.dataTable.defaults, {
         //Uncomment below line to enable save state of datatable.
         //stateSave: true,
-        autoWidth: false,
+        autoWidth: true,
         fixedHeader: true,
         dom: '<"row margin-bottom-20 text-center"<"col-sm-1"l><"col-sm-8"B><"col-sm-3"f> r>tip',
         buttons: buttons,
