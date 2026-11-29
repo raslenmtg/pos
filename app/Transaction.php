@@ -287,7 +287,7 @@ class Transaction extends Model
             'opening_balance' => __('lang_v1.opening_balance'),
             'payment' => __('lang_v1.payment'),
             'ledger_discount' => __('lang_v1.ledger_discount'),
-            'grouped_invoice' => __('lang_v1.grouped_invoice'),
+
         ];
     }
 

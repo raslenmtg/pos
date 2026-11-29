@@ -1901,7 +1901,7 @@ class SellPosController extends Controller
         $transactions = $query->orderBy('transactions.created_at', 'desc')
             ->groupBy('transactions.id')
             ->select('transactions.*')
-            ->with(['contact', 'table'])
+            ->with(['contact'])
             ->limit(10)
             ->get();
 
