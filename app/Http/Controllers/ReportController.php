@@ -1257,7 +1257,7 @@ class ReportController extends Controller
         if ($request->ajax()) {
             $cashRegisterUtil = app(\App\Utils\CashRegisterUtil::class);
             $moduleUtil = app(\App\Utils\ModuleUtil::class);
-            $types_enabled = $moduleUtil->isModuleEnabled('types_of_service');
+            $types_enabled = false;
             $permitted_locations = auth()->user()->permitted_locations();
 
             $userNameSql = "CONCAT(COALESCE(u.surname,''),' ',COALESCE(u.first_name,''),' ',COALESCE(u.last_name,''))";

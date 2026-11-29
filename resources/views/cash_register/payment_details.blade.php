@@ -262,7 +262,7 @@
       </tr>
     </table>
     <hr>
-    <p>
+    <p class="tw-p-2 bg-aqua-active">
         @lang('cash_receipt.expected_cash') =
         {{$register_details->cash_in_hand}} (@lang('messages.opening')) +
         {{$register_details->total_cash_advance_payment}} (@lang('cash_receipt.payments_due')) +

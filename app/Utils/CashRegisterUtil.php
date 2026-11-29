@@ -439,7 +439,7 @@ class CashRegisterUtil extends Util
 
         return ['product_details_by_brand' => $product_details_by_brand,
             'transaction_details' => $transaction_details,
-            'types_of_service_details' => $types_of_service_details,
+            //'types_of_service_details' => $types_of_service_details,
             'product_details' => $product_details,
         ];
     }

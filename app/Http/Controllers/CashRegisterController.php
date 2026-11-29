@@ -146,9 +146,7 @@ class CashRegisterController extends Controller
         $open_time = $register_details['open_time'];
         $close_time = \Carbon::now()->toDateTimeString();
 
-        $is_types_of_service_enabled = $this->moduleUtil->isModuleEnabled('types_of_service');
-
-        $details = $this->cashRegisterUtil->getRegisterTransactionDetails($user_id, $open_time, $close_time, $is_types_of_service_enabled);
+        $details = $this->cashRegisterUtil->getRegisterTransactionDetails($user_id, $open_time, $close_time);
 
         $payment_types = $this->cashRegisterUtil->payment_types($register_details->location_id, true, $business_id);
 
@@ -175,7 +173,7 @@ class CashRegisterController extends Controller
         $open_time = $register_details['open_time'];
         $close_time = \Carbon::now()->toDateTimeString();
 
-        $is_types_of_service_enabled = $this->moduleUtil->isModuleEnabled('types_of_service');
+        $is_types_of_service_enabled = false;
 
         $details = $this->cashRegisterUtil->getRegisterTransactionDetails($user_id, $open_time, $close_time, $is_types_of_service_enabled);
 
