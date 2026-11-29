@@ -311,6 +311,20 @@
 <div class="modal fade" id="edit_ledger_discount_modal" tabindex="-1" role="dialog" 
         aria-labelledby="gridSystemModalLabel">
 </div>
+<div class="modal fade" id="ledger_lines_modal" tabindex="-1" role="dialog" aria-labelledby="ledger_lines_title">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close no-print" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                <h4 class="modal-title" id="ledger_lines_title"></h4>
+            </div>
+            <div class="modal-body" id="ledger_lines_body"></div>
+            <div class="modal-footer">
+                <button type="button" class="tw-dw-btn tw-dw-btn-neutral tw-text-white no-print" data-dismiss="modal">@lang('messages.close')</button>
+            </div>
+        </div>
+    </div>
+</div>
 @include('ledger_discount.create')
 
 @stop
@@ -513,16 +527,30 @@ function get_contact_ledger() {
                 .html(result);
             __currency_convert_recursively($('#contact_ledger_div'));
 
+            // Latest first (each date cell carries data-order = chronological position,
+            // balances are already computed per row), paginated with the app's page size.
             $('#ledger_table').DataTable({
                 searching: false,
-                ordering:false,
-                paging:false,
-                fixedHeader:false,
-                dom: 't'
+                paging: true,
+                ordering: true,
+                order: [[0, 'desc']],
+                columnDefs: [
+                    { targets: 0, orderable: true },
+                    { targets: '_all', orderable: false }
+                ],
+                fixedHeader: false,
+                dom: '<"row margin-bottom-10"<"col-sm-3"l>>rt<"row"<"col-sm-5"i><"col-sm-7"p>>'
             });
         },
     });
 }
+
+// Ledger format 3: show the lines of a sale/purchase in a modal
+$(document).on('click', '.show_ledger_lines', function() {
+    $('#ledger_lines_title').text($(this).data('title'));
+    $('#ledger_lines_body').html($(this).closest('td').find('.ledger_lines_html').html());
+    $('#ledger_lines_modal').modal('show');
+});
 
 $(document).on('click', '#send_ledger', function() {
     var start_date = $('#ledger_date_range').data('daterangepicker').startDate.format('YYYY-MM-DD');
