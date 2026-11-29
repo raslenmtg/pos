@@ -2,10 +2,10 @@
 
 return [
     '12_hour' => '12 heures',
-    '1_30_days_past_due' => '1 à 30 jours passés',
+    '1_30_days_past_due' => '1 à 30 jours passÉs',
     '24_hour' => '24 heures',
-    '30_60_days_past_due' => '30 à 60 jours passés',
-    '60_90_days_past_due' => '60 à 90 jours passés',
+    '30_60_days_past_due' => '30 à 60 jours passÉs',
+    '60_90_days_past_due' => '60 à 90 jours passÉs',
     'Admin' => 'Admin',
     'Cashier' => 'La caissière',
     'Uncategorised' => 'Non classé',
