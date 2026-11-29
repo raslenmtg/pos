@@ -1674,7 +1674,12 @@ class SellPosController extends Controller
 
         $product->secondary_unit_quantity = !isset($product->secondary_unit_quantity) ? 0 : $product->secondary_unit_quantity;
 
-        $product->formatted_qty_available = $this->productUtil->num_f($product->qty_available, false, null, true);
+        // Units that do not allow decimals show whole quantities (12, not 12.00)
+        if ((int) $product->unit_allow_decimal !== 1 && floor((float) $product->qty_available) == (float) $product->qty_available) {
+            $product->formatted_qty_available = number_format((float) $product->qty_available, 0, session('currency')['decimal_separator'], session('currency')['thousand_separator']);
+        } else {
+            $product->formatted_qty_available = $this->productUtil->num_f($product->qty_available, false, null, true);
+        }
 
         $sub_units = $this->productUtil->getSubUnits($business_id, $product->unit_id, false, $product->product_id);
 

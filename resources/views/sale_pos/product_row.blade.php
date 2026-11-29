@@ -116,7 +116,12 @@
 <br>
 		<small class="text-muted p-1">
 			@if($product->enable_stock)
-			{{ @num_format($product->qty_available) }} {{$product->unit}} @lang('lang_v1.in_stock')
+			@php
+				$stock_display = ((int) $product->unit_allow_decimal !== 1 && floor((float) $product->qty_available) == (float) $product->qty_available)
+					? number_format((float) $product->qty_available, 0, session('currency')['decimal_separator'], session('currency')['thousand_separator'])
+					: number_format((float) $product->qty_available, session('business.currency_precision', 2), session('currency')['decimal_separator'], session('currency')['thousand_separator']);
+			@endphp
+			{{ $stock_display }} {{$product->unit}} @lang('lang_v1.in_stock')
 			@else
 				--
 			@endif
