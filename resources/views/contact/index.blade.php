@@ -153,24 +153,22 @@
                                 @if ($type == 'supplier')
                                     <th>@lang('business.business_name')</th>
                                     <th>@lang('contact.name')</th>
-                                    <th>@lang('business.email')</th>
-                                    <th>@lang('contact.tax_no')</th>
-                                    <th>@lang('account.opening_balance')</th>
-                                    <th>@lang('lang_v1.advance_balance')</th>
-                                    <th>@lang('lang_v1.added_on')</th>
-                                    <th>@lang('business.address')</th>
                                     <th>@lang('contact.mobile')</th>
+                                    <th>@lang('contact.tax_no')</th>
                                     <th>@lang('contact.total_purchase_due')</th>
                                     <th>@lang('lang_v1.total_purchase_return_due')</th>
+                                    <th>@lang('lang_v1.advance_balance')</th>
+                                    <th>@lang('business.address')</th>
+                                    <th>@lang('business.email')</th>
                                 @elseif($type == 'customer')
                                     <th>@lang('business.business_name')</th>
                                     <th>@lang('user.name')</th>
-                                    <th>@lang('business.email')</th>
+                                    <th>@lang('contact.mobile')</th>
                                     <th>@lang('contact.tax_no')</th>
                                     <th>@lang('lang_v1.credit_limit')</th>
-                                    <th>@lang('account.opening_balance')</th>
+                                    <th>@lang('contact.total_sale_due')</th>
+                                    <th>@lang('lang_v1.total_sell_return_due')</th>
                                     <th>@lang('lang_v1.advance_balance')</th>
-                                    <th>@lang('lang_v1.added_on')</th>
                                     @if ($reward_enabled)
                                         <th id="rp_col">{{ session('business.rp_name') }}</th>
                                     @endif
@@ -179,42 +177,30 @@
                                     @endif
                                     <th>@lang('lang_v1.customer_group')</th>
                                     <th>@lang('business.address')</th>
-                                    <th>@lang('contact.mobile')</th>
-                                    <th>@lang('contact.total_sale_due')</th>
-                                    <th>@lang('lang_v1.total_sell_return_due')</th>
+                                    <th>@lang('business.email')</th>
                                 @endif
 
                             </tr>
                         </thead>
                         <tfoot>
-                            <tr class="bg-gray font-17 text-center footer-total">
-                                <td></td>
-                                <td></td>
-                                <td></td>
-                                <td></td>
-                                <td></td>
-                                <td></td>
-                                <td @if ($type == 'supplier') colspan="5"
-                            @elseif($type == 'customer')
-                                @php
-                                    $colspan = 7;
-                                    if ($reward_enabled) {
-                                        $colspan++;
-                                    }
-                                    if ($is_export_enabled) {
-                                        $colspan++;
-                                    }
-                                @endphp
-                                colspan="{{ $colspan }}"
-                                    @endif>
-                                    <strong>
-                                        @lang('sale.total'):
-                                    </strong>
-                                </td>
+                        <tr class="bg-gray font-17 text-center footer-total">
+                            @if ($type == 'supplier')
+                                {{-- columns: action, contact_id, business_name, name, mobile, tax_no, due, return_due, balance, address, email = 11 --}}
+                                <td colspan="6"><strong>@lang('sale.total'):</strong></td>
                                 <td class="footer_contact_due"></td>
                                 <td class="footer_contact_return_due"></td>
-
-                            </tr>
+                                <td class="footer_contact_balance"></td>
+                                <td></td>
+                                <td></td>
+                            @elseif($type == 'customer')
+                                {{-- columns: action, contact_id, business_name, name, mobile, tax_no, credit_limit, due, return_due, balance, [rp], [export], customer_group, address, email --}}
+                                <td colspan="7"><strong>@lang('sale.total'):</strong></td>
+                                <td class="footer_contact_due"></td>
+                                <td class="footer_contact_return_due"></td>
+                                <td class="footer_contact_balance"></td>
+                                <td colspan="{{ 3 + ($reward_enabled ? 1 : 0) + ($is_export_enabled ? 1 : 0) }}"></td>
+                            @endif
+                        </tr>
                         </tfoot>
                     </table>
                 </div>

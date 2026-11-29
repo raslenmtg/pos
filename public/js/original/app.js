@@ -53,8 +53,8 @@ $(document).ready(function() {
                 // Date + time picker (default)
                 $el.datetimepicker({
                     format: ((typeof moment_date_format !== 'undefined') ? moment_date_format : 'YYYY-MM-DD') +
-                            ' ' +
-                            ((typeof moment_time_format !== 'undefined') ? moment_time_format : 'HH:mm'),
+                        ' ' +
+                        ((typeof moment_time_format !== 'undefined') ? moment_time_format : 'HH:mm'),
                     ignoreReadonly: true,
                 });
             }
@@ -111,7 +111,7 @@ $(document).ready(function() {
                     window.dispatchEvent(evt);
                     //event can be listened as
                     //window.addEventListener("brandAdded", function(evt) {}
-                    
+
                 } else {
                     toastr.error(result.msg);
                 }
@@ -419,15 +419,16 @@ $(document).ready(function() {
             { data: 'contact_id', name: 'contact_id' },
             { data: 'supplier_business_name', name: 'supplier_business_name' },
             { data: 'name', name: 'name' },
-            { data: 'email', name: 'email' },
-            { data: 'tax_number', name: 'tax_number' },
-            { data: 'opening_balance', name: 'opening_balance', searchable: false },
-            { data: 'balance', name: 'balance', searchable: false },
-            { data: 'created_at', name: 'contacts.created_at' },
-            { data: 'address', name: 'address', orderable: false },
             { data: 'mobile', name: 'mobile' },
+
+            { data: 'tax_number', name: 'tax_number' },
             { data: 'due', searchable: false, orderable: false },
             { data: 'return_due', searchable: false, orderable: false },
+            { data: 'balance', name: 'balance', searchable: false },
+
+            { data: 'address', name: 'address', orderable: false },
+            { data: 'email', name: 'email' },
+
         ];
     } else if (contact_table_type == 'customer') {
         var columns = [
@@ -435,12 +436,12 @@ $(document).ready(function() {
             { data: 'contact_id', name: 'contact_id' },
             { data: 'supplier_business_name', name: 'supplier_business_name' },
             { data: 'name', name: 'name' },
-            { data: 'email', name: 'email' },
+            { data: 'mobile', name: 'mobile' },
             { data: 'tax_number', name: 'tax_number' },
             { data: 'credit_limit', name: 'credit_limit' },
-            { data: 'opening_balance', name: 'opening_balance', searchable: false },
+            { data: 'due', searchable: false, orderable: false },
+            { data: 'return_due', searchable: false, orderable: false },
             { data: 'balance', name: 'balance', searchable: false },
-            { data: 'created_at', name: 'contacts.created_at' }
         ];
 
         if ($('#rp_col').length) {
@@ -466,13 +467,11 @@ $(document).ready(function() {
 
         remaining_columns.push({ data: 'customer_group', name: 'cg.name' });
         remaining_columns.push({ data: 'address', name: 'address', orderable: false });
-        remaining_columns.push({ data: 'mobile', name: 'mobile' });
-        remaining_columns.push({ data: 'due', searchable: false, orderable: false });
-        remaining_columns.push({ data: 'return_due', searchable: false, orderable: false });
+        remaining_columns.push( { data: 'email', name: 'email' });
 
         Array.prototype.push.apply(columns, remaining_columns);
     }
-    
+
     contact_table = $('#contact_table').DataTable({
         processing: true,
         serverSide: true,
@@ -532,18 +531,23 @@ $(document).ready(function() {
         fnDrawCallback: function(oSettings) {
             __currency_convert_recursively($('#contact_table'));
         },
-        "footerCallback": function ( row, data, start, end, display ) {
+        "footerCallback": function (row, data, start, end, display) {
             var total_due = 0;
             var total_return_due = 0;
-            for (var r in data){
-                total_due += $(data[r].due).data('orig-value') ? 
-                parseFloat($(data[r].due).data('orig-value')) : 0;
+            var total_balance = 0;
+            for (var r in data) {
+                total_due += $(data[r].due).data('orig-value') ?
+                    parseFloat($(data[r].due).data('orig-value')) : 0;
 
-                total_return_due += $(data[r].return_due).data('orig-value') ? 
-                parseFloat($(data[r].return_due).data('orig-value')) : 0;
+                total_return_due += $(data[r].return_due).data('orig-value') ?
+                    parseFloat($(data[r].return_due).data('orig-value')) : 0;
+
+                total_balance += $(data[r].balance).data('orig-value') ?
+                    parseFloat($(data[r].balance).data('orig-value')) : 0;
             }
             $('.footer_contact_due').html(__currency_trans_from_en(total_due));
             $('.footer_contact_return_due').html(__currency_trans_from_en(total_return_due));
+            $('.footer_contact_balance').html(__currency_trans_from_en(total_balance));
         }
     });
 
@@ -686,7 +690,7 @@ $(document).ready(function() {
                                         $('#mobile').select();
                                     }
                                 });
-                                
+
                             } else {
                                 submitContactForm(form);
                             }
@@ -695,7 +699,7 @@ $(document).ready(function() {
                 },
             });
 
-            $('#contact_add_form').trigger('contactFormvalidationAdded');
+        $('#contact_add_form').trigger('contactFormvalidationAdded');
     });
 
     $(document).on('click', '.edit_contact_button', function(e) {
@@ -965,7 +969,7 @@ $(document).ready(function() {
             }
         });
 
-         //Product expiry
+        //Product expiry
         $('input#enable_timbre').change(function() {
             if ($(this).is(':checked')) {
                 $('select#timbre_value').attr('disabled', false);
@@ -1135,7 +1139,7 @@ $(document).ready(function() {
         } else{
             $('.sequential_field').addClass('hide');
         }
-        
+
         show_invoice_preview();
     });
     $(document).on('change', '#prefix', function() {
@@ -1475,7 +1479,7 @@ $(document).ready(function() {
     //date filter for expense table
     if ($('#expense_date_range').length == 1) {
         $('#expense_date_range').daterangepicker(
-            dateRangeSettings, 
+            dateRangeSettings,
             function(start, end) {
                 $('#expense_date_range').val(
                     start.format(moment_date_format) + ' ~ ' + end.format(moment_date_format)
@@ -1987,57 +1991,57 @@ $(document).ready(function() {
 
 
     discounts_table = $('#discounts_table').DataTable({
-                    processing: true,
-                    serverSide: true,
-                    fixedHeader:false,
-                    ajax: base_path + '/discount',
-                    columnDefs: [
-                        {
-                            targets: [0, 8, 10],
-                            orderable: false,
-                            searchable: false,
-                        },
-                    ],
-                    aaSorting: [1, 'asc'],
-                    columns: [
-                        { data: 'row_select'},
-                        { data: 'name', name: 'discounts.name' },
-                        { data: 'starts_at', name: 'starts_at' },
-                        { data: 'ends_at', name: 'ends_at' },
-                        { data: 'discount_amount', name: 'discount_amount'},
-                        { data: 'priority', name: 'priority' },
-                        { data: 'brand', name: 'b.name' },
-                        { data: 'category', name: 'c.name' },
-                        { data: 'products' },
-                        { data: 'location', name: 'l.name' },
-                        { data: 'action', name: 'action' },
-                    ],
-                });
+        processing: true,
+        serverSide: true,
+        fixedHeader:false,
+        ajax: base_path + '/discount',
+        columnDefs: [
+            {
+                targets: [0, 8, 10],
+                orderable: false,
+                searchable: false,
+            },
+        ],
+        aaSorting: [1, 'asc'],
+        columns: [
+            { data: 'row_select'},
+            { data: 'name', name: 'discounts.name' },
+            { data: 'starts_at', name: 'starts_at' },
+            { data: 'ends_at', name: 'ends_at' },
+            { data: 'discount_amount', name: 'discount_amount'},
+            { data: 'priority', name: 'priority' },
+            { data: 'brand', name: 'b.name' },
+            { data: 'category', name: 'c.name' },
+            { data: 'products' },
+            { data: 'location', name: 'l.name' },
+            { data: 'action', name: 'action' },
+        ],
+    });
 
 
     types_of_service_table = $('#types_of_service_table').DataTable({
-                        processing: true,
-                        serverSide: true,
-                        fixedHeader:false,
-                        ajax: base_path + '/types-of-service',
-                        columnDefs: [
-                            {
-                                targets: [3],
-                                orderable: false,
-                                searchable: false,
-                            },
-                        ],
-                        aaSorting: [1, 'asc'],
-                        columns: [
-                            { data: 'name', name: 'name' },
-                            { data: 'description', name: 'description' },
-                            { data: 'packing_charge', name: 'packing_charge' },
-                            { data: 'action', name: 'action' },
-                        ],
-                        fnDrawCallback: function(oSettings) {
-                            __currency_convert_recursively($('#types_of_service_table'));
-                        },
-                    });
+        processing: true,
+        serverSide: true,
+        fixedHeader:false,
+        ajax: base_path + '/types-of-service',
+        columnDefs: [
+            {
+                targets: [3],
+                orderable: false,
+                searchable: false,
+            },
+        ],
+        aaSorting: [1, 'asc'],
+        columns: [
+            { data: 'name', name: 'name' },
+            { data: 'description', name: 'description' },
+            { data: 'packing_charge', name: 'packing_charge' },
+            { data: 'action', name: 'action' },
+        ],
+        fnDrawCallback: function(oSettings) {
+            __currency_convert_recursively($('#types_of_service_table'));
+        },
+    });
 
     //Search Settings
     //Set all labels as select2 options
@@ -2091,8 +2095,8 @@ $(document).ready(function() {
             scrollTop: label.offset().top - 100
         }, 500);
         label.css('background-color', 'yellow');
-        setTimeout(function(){ 
-            label.css('background-color', ''); 
+        setTimeout(function(){
+            label.css('background-color', '');
         }, 3000);
     });
 
@@ -2268,7 +2272,7 @@ function show_product_type_form() {
         $('#enable_stock').iCheck('uncheck');
         $('input[name="woocommerce_disable_sync"]').iCheck('check');
     }
-    
+
     var action = $('#type').attr('data-action');
     var product_id = $('#type').attr('data-product_id');
     $.ajax({
@@ -2443,20 +2447,20 @@ $(document).on('click', '.load_more_notifications', function(e) {
 
 $(document).on('click', 'a.load_notifications', function(e) {
     e.preventDefault();
-        $('li.load_more_li').addClass('hide');
-        var this_link = $(this);
-        var href = '/load-more-notifications?page=1';
-        $('span.notifications_count').html(__fa_awesome());
-        $.ajax({
-            url: href,
-            dataType: 'html',
-            success: function(result) {
-                $('li.notification-li').remove();
-                $('ul#notifications_list').prepend(result);
-                $('span.notifications_count').text('');
-                $('li.load_more_li').removeClass('hide');
-            },
-        });
+    $('li.load_more_li').addClass('hide');
+    var this_link = $(this);
+    var href = '/load-more-notifications?page=1';
+    $('span.notifications_count').html(__fa_awesome());
+    $.ajax({
+        url: href,
+        dataType: 'html',
+        success: function(result) {
+            $('li.notification-li').remove();
+            $('ul#notifications_list').prepend(result);
+            $('span.notifications_count').text('');
+            $('li.load_more_li').removeClass('hide');
+        },
+    });
 });
 
 $(document).on('click', 'a.delete_purchase_return', function(e) {
@@ -2545,7 +2549,7 @@ $(document).on('click', 'button.delete_type_of_service', function(e) {
 
 $(document).on('shown.bs.modal', '.view_modal', function(e){
     if ($('#shipping_documents_dropzone').length) {
-       $(this).find("div#shipping_documents_dropzone").dropzone({
+        $(this).find("div#shipping_documents_dropzone").dropzone({
             url: $('#media_upload_url').val(),
             paramName: 'file',
             uploadMultiple: true,
@@ -2610,13 +2614,13 @@ $(document).on('show.bs.modal', '.register_details_modal, .close_register_modal'
 function updateProfitLoss(start = null, end = null, location_id = null, selector = null) {
     if(start == null){
         var start = $('#profit_loss_date_filter')
-                    .data('daterangepicker')
-                    .startDate.format('YYYY-MM-DD');
+            .data('daterangepicker')
+            .startDate.format('YYYY-MM-DD');
     }
     if(end == null){
         var end = $('#profit_loss_date_filter')
-                    .data('daterangepicker')
-                    .endDate.format('YYYY-MM-DD');
+            .data('daterangepicker')
+            .endDate.format('YYYY-MM-DD');
     }
     if(location_id == null){
         var location_id = $('#profit_loss_location_filter').val();
@@ -2754,8 +2758,8 @@ $(document).on('click', 'a.update_contact_status', function(e){
 
 $(document).on('shown.bs.modal', '.contact_modal', function(e) {
     $('.dob-date-picker').datepicker({
-      autoclose: true,
-      endDate: 'today',
+        autoclose: true,
+        endDate: 'today',
     });
 });
 
@@ -2818,7 +2822,7 @@ $(document).on('click', '.delete-media', function () {
                             thumbnail.remove();
                         } else if (tr) {
                             tr.remove();
-                        }   
+                        }
                         toastr.success(result.msg);
                     } else {
                         toastr.error(result.msg);
@@ -2886,7 +2890,7 @@ function submitContactForm(form) {
                 } else if(lead_view == 'list_view' && typeof(leads_datatable) != 'undefined') {
                     leads_datatable.ajax.reload();
                 }
-                
+
             } else {
                 toastr.error(result.msg);
             }
