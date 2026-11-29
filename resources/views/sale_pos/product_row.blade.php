@@ -116,7 +116,12 @@
 <br>
 		<small class="text-muted p-1">
 			@if($product->enable_stock)
-			{{ @num_format($product->qty_available) }} {{$product->unit}} @lang('lang_v1.in_stock')
+			@php
+				$stock_display = ((int) $product->unit_allow_decimal !== 1 && floor((float) $product->qty_available) == (float) $product->qty_available)
+					? number_format((float) $product->qty_available, 0, session('currency')['decimal_separator'], session('currency')['thousand_separator'])
+					: number_format((float) $product->qty_available, session('business.currency_precision', 2), session('currency')['decimal_separator'], session('currency')['thousand_separator']);
+			@endphp
+			{{ $stock_display }} {{$product->unit}} @lang('lang_v1.in_stock')
 			@else
 				--
 			@endif
@@ -236,11 +241,17 @@
         		@endphp
         	@endif
         @endforeach
+		@php
+			// Units that do not allow decimals show a whole quantity (1, not 1.00)
+			$qty_display = (! $allow_decimal && floor((float) $product->quantity_ordered) == (float) $product->quantity_ordered)
+				? number_format($product->quantity_ordered, 0, '', '')
+				: number_format($product->quantity_ordered, session('business.quantity_precision', 2), session('currency')['decimal_separator'], session('currency')['thousand_separator']);
+		@endphp
 		<div class="input-group input-number">
 			<span class="input-group-btn hidden-xs"><button type="button" class="btn btn-default btn-flat quantity-down"><i class="fa fa-minus text-danger"></i></button></span>
 		<input type="text" data-min="1" 
 			class="form-control pos_quantity input_number mousetrap input_quantity" 
-			value="{{@format_quantity($product->quantity_ordered)}}" name="products[{{$row_count}}][quantity]" data-allow-overselling="@if(empty($pos_settings['allow_overselling'])){{'false'}}@else{{'true'}}@endif" 
+			value="{{ $qty_display }}" name="products[{{$row_count}}][quantity]" data-allow-overselling="@if(empty($pos_settings['allow_overselling'])){{'false'}}@else{{'true'}}@endif" 
 			@if($allow_decimal) 
 				data-decimal=1 
 			@else 
