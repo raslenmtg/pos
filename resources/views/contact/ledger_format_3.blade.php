@@ -63,7 +63,7 @@
 <div class="col-md-12 col-sm-12 @if(!empty($for_pdf)) width-100 @endif">
 	<p class="text-center" style="text-align: center;"><strong>@lang('lang_v1.ledger_table_heading', ['start_date' => $ledger_details['start_date'], 'end_date' => $ledger_details['end_date']])</strong></p>
 	<div class="table-responsive">
-		<table class="table no-datatable @if(!empty($for_pdf)) table-pdf td-border @endif" id="ledger_table">
+		<table class="table no-datatable @if(!empty($for_pdf)) table-pdf td-border @endif" id="ledger_table" data-token="{{ $ledger_token ?? '' }}">
 		<thead>
 			<tr class="row-border blue-heading">
 				<th width="18%" class="text-center">@lang('lang_v1.date')</th>
@@ -80,7 +80,8 @@
 			</tr>
 		</thead>
 		<tbody>
-			@foreach($ledger_details['ledger'] as $data)
+			{{-- Screen: rows come from the server page by page (DataTables). PDF/email: rendered inline. --}}
+			@foreach(!empty($for_pdf) ? $ledger_details['ledger'] : [] as $data)
 				<tr @if(!empty($data['transaction_type']) && in_array($data['transaction_type'], ['sell', 'purchase']))
 					class="bg-gray"
 					@if(!empty($for_pdf)) style="color: #000;background-color: #d2d6de!important;" @endif
@@ -98,20 +99,6 @@
 					<td>
 						{!! $data['others'] !!}
 
-						@if(empty($for_pdf) && !empty($data['transaction_type']) && in_array($data['transaction_type'], ['sell', 'purchase']))
-							{{-- Lines are shown in a modal: DataTables cannot keep nested rows inside its tbody --}}
-							<button type="button" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-info show_ledger_lines" data-title="{{ $data['type'] }} {{ $data['ref_no'] }}">
-								<i class="fas fa-eye"></i> @lang('messages.view')
-							</button>
-							<div class="ledger_lines_html" style="display: none;">
-								@if($data['transaction_type'] == 'sell')
-									@include('sale_pos.partials.sale_line_details', ['sell' => (object)$data, 'enabled_modules' => [], 'is_warranty_enabled' => false, 'for_ledger' => true])
-								@else
-									@include('contact.partials.ledger_purchase_lines_details', ['purchase' => (object)$data])
-								@endif
-							</div>
-						@endif
-
 						@if(!empty($is_admin) && !empty($data['transaction_id']) && $data['transaction_type'] == 'ledger_discount')
 							<br>
 							<button type="button" class="tw-dw-btn tw-dw-btn-outline tw-dw-btn-xs tw-dw-btn-error delete_ledger_discount" data-href="{{action([\App\Http\Controllers\LedgerDiscountController::class, 'destroy'], ['ledger_discount' => $data['transaction_id']])}}"><i class="fas fa-trash"></i></button>
@@ -119,9 +106,7 @@
 						@endif
 					</td>
 				</tr>
-				{{-- PDF only: a modal cannot be printed, so lines stay inline there --}}
-				@if(!empty($for_pdf))
-				@if(!empty($data['transaction_type']) && $data['transaction_type'] == 'sell')
+				@if(!empty($data['transaction_type']) && $data['transaction_type'] == 'sell' && isset($data['sell_lines']))
 					<tr>
 						<td colspan="10" class="bg-light-gray" style="padding: 0 20px 10px;">
 							@include('sale_pos.partials.sale_line_details', ['sell' => (object)$data, 'enabled_modules' => [], 'is_warranty_enabled' => false, 'for_ledger' => true])
@@ -129,13 +114,12 @@
 					</tr>
 				@endif
 
-				@if(!empty($data['transaction_type']) && $data['transaction_type'] == 'purchase')
+				@if(!empty($data['transaction_type']) && $data['transaction_type'] == 'purchase' && isset($data['purchase_lines']))
 					<tr>
 						<td colspan="10" class="bg-light-gray" style="padding: 0 20px 10px;">
 							@include('contact.partials.ledger_purchase_lines_details', ['purchase' => (object)$data])
 						</td>
 					</tr>
-				@endif
 				@endif
 			@endforeach
 		</tbody>

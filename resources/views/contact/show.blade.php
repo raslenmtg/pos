@@ -496,6 +496,53 @@ function get_contact_payments(url = null) {
     });
 }
 
+// Ledger rows are paginated on the server: the table body is loaded page by page,
+// latest first. Sort is only possible on the date column (running balance order).
+function init_ledger_table(filters) {
+    var $table = $('#ledger_table');
+    if (!$table.length) {
+        return;
+    }
+
+    // td classes of the original views
+    var money = 'ws-nowrap align-right';
+    var column_classes = {
+        format_1: ['row-border', '', '', '', '', money, money, '', ''],
+        format_2: ['row-border', '', '', ''],
+        format_3: ['row-border', '', '', '', '', money, money, money, '', '']
+    };
+    var classes = column_classes[filters.format] || column_classes.format_1;
+
+    var columns = [];
+    $table.find('thead th').each(function(i) {
+        columns.push({ data: 'c' + i, className: classes[i] || '', orderable: i === 0 });
+    });
+
+    $table.DataTable({
+        processing: true,
+        serverSide: true,
+        searching: false,
+        ordering: true,
+        order: [[0, 'desc']],
+        columns: columns,
+        fixedHeader: false,
+        dom: '<"row margin-bottom-10"<"col-sm-3"l>>rt<"row"<"col-sm-5"i><"col-sm-7"p>>',
+        ajax: {
+            url: '/contacts/ledger?contact_id={{$contact->id}}',
+            data: function(d) {
+                delete d.columns;
+                delete d.search;
+                d.ledger_rows = 1;
+                d.token = $table.data('token');
+                d.start_date = filters.start_date;
+                d.end_date = filters.end_date;
+                d.format = filters.format;
+                d.location_id = filters.location_id;
+            }
+        }
+    });
+}
+
 function get_contact_ledger() {
 
     var start_date = '';
@@ -527,29 +574,30 @@ function get_contact_ledger() {
                 .html(result);
             __currency_convert_recursively($('#contact_ledger_div'));
 
-            // Latest first (each date cell carries data-order = chronological position,
-            // balances are already computed per row), paginated with the app's page size.
-            $('#ledger_table').DataTable({
-                searching: false,
-                paging: true,
-                ordering: true,
-                order: [[0, 'desc']],
-                columnDefs: [
-                    { targets: 0, orderable: true },
-                    { targets: '_all', orderable: false }
-                ],
-                fixedHeader: false,
-                dom: '<"row margin-bottom-10"<"col-sm-3"l>>rt<"row"<"col-sm-5"i><"col-sm-7"p>>'
-            });
+            init_ledger_table(data);
         },
     });
 }
 
-// Ledger format 3: show the lines of a sale/purchase in a modal
+// Ledger format 3: lines of a sale/purchase are loaded on demand in a modal
 $(document).on('click', '.show_ledger_lines', function() {
-    $('#ledger_lines_title').text($(this).data('title'));
-    $('#ledger_lines_body').html($(this).closest('td').find('.ledger_lines_html').html());
+    var btn = $(this);
+    $('#ledger_lines_title').text(btn.data('title'));
+    $('#ledger_lines_body').html('<p class="text-center"><i class="fas fa-spinner fa-spin"></i></p>');
     $('#ledger_lines_modal').modal('show');
+
+    $.ajax({
+        url: '/contacts/ledger?contact_id={{$contact->id}}',
+        data: { lines_for: btn.data('transaction-id') },
+        dataType: 'html',
+        success: function(result) {
+            $('#ledger_lines_body').html(result);
+            __currency_convert_recursively($('#ledger_lines_body'));
+        },
+        error: function() {
+            $('#ledger_lines_body').html('<p class="text-danger text-center">@lang("messages.something_went_wrong")</p>');
+        }
+    });
 });
 
 $(document).on('click', '#send_ledger', function() {

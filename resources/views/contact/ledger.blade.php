@@ -109,7 +109,7 @@
 <div class="col-md-12 col-sm-12 @if(!empty($for_pdf)) width-100 @endif">
 	<p class="text-center" style="text-align: center;"><strong>@lang('lang_v1.ledger_table_heading', ['start_date' => $ledger_details['start_date'], 'end_date' => $ledger_details['end_date']])</strong></p>
 	<div class="table-responsive">
-	<table class="table table-striped @if(!empty($for_pdf)) table-pdf td-border @endif" id="ledger_table">
+	<table class="table table-striped @if(!empty($for_pdf)) table-pdf td-border @endif" id="ledger_table" data-token="{{ $ledger_token ?? '' }}">
 		<thead>
 			<tr class="row-border blue-heading">
 				<th width="18%" class="text-center">@lang('lang_v1.date')</th>
@@ -126,7 +126,8 @@
 			</tr>
 		</thead>
 		<tbody>
-			@foreach($ledger_details['ledger'] as $data)
+			{{-- Screen: rows come from the server page by page (DataTables). PDF/email: rendered inline. --}}
+				@foreach(!empty($for_pdf) ? $ledger_details['ledger'] : [] as $data)
 
                 @if($data['type'] == 'Opening Balance') 
                     @continue
