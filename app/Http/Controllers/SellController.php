@@ -1283,8 +1283,6 @@ class SellController extends Controller
             $business_id = request()->session()->get('user.business_id');
             $is_quotation = request()->input('is_quotation', 0);
 
-            $is_woocommerce = $this->moduleUtil->isModuleInstalled('Woocommerce');
-
             $sells = Transaction::leftJoin('contacts', 'transactions.contact_id', '=', 'contacts.id')
                 ->leftJoin('users as u', 'transactions.created_by', '=', 'u.id')
                 ->join(
@@ -1293,10 +1291,6 @@ class SellController extends Controller
                     '=',
                     'bl.id'
                 )
-                ->leftJoin('transaction_sell_lines as tsl', function ($join) {
-                    $join->on('transactions.id', '=', 'tsl.transaction_id')
-                        ->whereNull('tsl.parent_sell_line_id');
-                })
                 ->where('transactions.business_id', $business_id)
                 ->where('transactions.type', 'sell')
                 ->where('transactions.status', 'draft')
@@ -1304,14 +1298,12 @@ class SellController extends Controller
                     'transactions.id',
                     'transaction_date',
                     'invoice_no',
+                    'final_total',
                     'contacts.name',
-                    'contacts.mobile',
                     'contacts.supplier_business_name',
                     'bl.name as business_location',
                     'is_direct_sale',
                     'sub_status',
-                    DB::raw('COUNT( DISTINCT tsl.id) as total_items'),
-                    DB::raw('SUM(tsl.quantity) as total_quantity'),
                     DB::raw("CONCAT(COALESCE(u.surname, ''), ' ', COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, '')) as added_by"),
                     'transactions.is_export'
                 );
@@ -1359,9 +1351,6 @@ class SellController extends Controller
                 $sells->where('contacts.id', $customer_id);
             }
 
-            if ($is_woocommerce) {
-                $sells->addSelect('transactions.woocommerce_order_id');
-            }
 
             $sells->groupBy('transactions.id');
 
@@ -1436,25 +1425,8 @@ class SellController extends Controller
                         return $html;
                     })
                 ->removeColumn('id')
-                ->editColumn('invoice_no', function ($row) {
-                    $invoice_no = $row->invoice_no;
-                    if (! empty($row->woocommerce_order_id)) {
-                        $invoice_no .= ' <i class="fab fa-wordpress text-primary no-print" title="'.__('lang_v1.synced_from_woocommerce').'"></i>';
-                    }
-
-                    if ($row->sub_status == 'proforma') {
-                        $invoice_no .= '<br><span class="label bg-gray">'.__('lang_v1.proforma_invoice').'</span>';
-                    }
-
-                    if (! empty($row->is_export)) {
-                        $invoice_no .= '</br><small class="label label-default no-print" title="'.__('lang_v1.export').'">'.__('lang_v1.export').'</small>';
-                    }
-
-                    return $invoice_no;
-                })
                 ->editColumn('transaction_date', '{{@format_date($transaction_date)}}')
-                ->editColumn('total_items', '{{@format_quantity($total_items)}}')
-                ->editColumn('total_quantity', '{{@format_quantity($total_quantity)}}')
+                ->editColumn('final_total', '@format_currency($final_total)')
                 ->addColumn('conatct_name', '@if(!empty($supplier_business_name)) {{$supplier_business_name}}, <br>@endif {{$name}}')
                 ->filterColumn('conatct_name', function ($query, $keyword) {
                     $query->where(function ($q) use ($keyword) {
@@ -1462,18 +1434,7 @@ class SellController extends Controller
                         ->orWhere('contacts.supplier_business_name', 'like', "%{$keyword}%");
                     });
                 })
-                ->filterColumn('added_by', function ($query, $keyword) {
-                    $query->whereRaw("CONCAT(COALESCE(u.surname, ''), ' ', COALESCE(u.first_name, ''), ' ', COALESCE(u.last_name, '')) like ?", ["%{$keyword}%"]);
-                })
-                ->setRowAttr([
-                    'data-href' => function ($row) {
-                        if (auth()->user()->can('sell.view')) {
-                            return  action([\App\Http\Controllers\SellController::class, 'show'], [$row->id]);
-                        } else {
-                            return '';
-                        }
-                    }, ])
-                ->rawColumns(['action', 'invoice_no', 'transaction_date', 'conatct_name'])
+                ->rawColumns(['action', 'invoice_no', 'transaction_date', 'conatct_name','final_total'])
                 ->make(true);
         }
     }
