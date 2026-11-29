@@ -25,7 +25,7 @@ return [
     'all' => 'Tout',
     'settings' => 'Paramètres',
     'business_location_settings' => "Paramètres de localisation d'entreprise",
-    'print' => 'Impression',
+    'print' => 'Imprimer',
     'submit' => 'Soumettre',
     'purchase_sell_mismatch_exception' => 'ERREUR: NON AUTORISÉ: Incompatibilité entre la quantité vendue et la quantité achetée Produit: :product',
     'purchase_stock_adjustment_mismatch_exception' => "ERREUR: NON ADMIS: Non-concordance entre l'ajustement du stock et la quantité achetée Produit: :product",

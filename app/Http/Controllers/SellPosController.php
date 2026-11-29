@@ -2906,7 +2906,7 @@ class SellPosController extends Controller
     /**
      * Converts drafts and quotations to invoice
      */
-    public function convertToProforma($id)
+   /* public function convertToProforma($id)
     {
         if (!auth()->user()->can('sell.create') && !auth()->user()->can('direct_sell.access')) {
             abort(403, 'Unauthorized action.');
@@ -2936,7 +2936,7 @@ class SellPosController extends Controller
         }
 
         return $output;
-    }
+    }*/
 
     /**
      * Copy quotation

@@ -1407,11 +1407,11 @@ class SellController extends Controller
                                     </li>';
 
 
-                        if ($row->sub_status != 'proforma') {
+                       /* if ($row->sub_status != 'proforma') {
                             $html .= '<li>
                                         <a href="'.action([\App\Http\Controllers\SellPosController::class, 'convertToProforma'], [$row->id]).'" class="convert-to-proforma"><i class="fas fa-sync-alt"></i>'.__('lang_v1.convert_to_proforma').'</a>
                                     </li>';
-                        }
+                        }*/
 
                         if (auth()->user()->can('draft.delete') || auth()->user()->can('quotation.delete')) {
                             $html .= '<li>
