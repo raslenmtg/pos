@@ -60,9 +60,8 @@
                         <th>@lang('messages.date')</th>
                         <th>@lang('purchase.ref_no')</th>
                         <th>@lang('sale.customer_name')</th>
-                        <th>@lang('lang_v1.contact_no')</th>
                         <th>@lang('sale.location')</th>
-                        <th>@lang('lang_v1.total_items')</th>
+                        <th>@lang('sale.total_amount')</th>
                         <th>@lang('lang_v1.added_by')</th>
                         <th>@lang('messages.action')</th>
                     </tr>
@@ -113,7 +112,7 @@ $(document).ready( function(){
             }
         },
         columnDefs: [ {
-            "targets": 7,
+            "targets": 6,
             "orderable": false,
             "searchable": false
         } ],
@@ -121,14 +120,13 @@ $(document).ready( function(){
             { data: 'transaction_date', name: 'transaction_date'  },
             { data: 'invoice_no', name: 'invoice_no'},
             { data: 'conatct_name', name: 'conatct_name'},
-            { data: 'mobile', name: 'contacts.mobile'},
             { data: 'business_location', name: 'bl.name'},
-            { data: 'total_items', name: 'total_items', "searchable": false},
+            { data: 'final_total', name: 'final_total', "searchable": false},
             { data: 'added_by', name: 'added_by'},
             { data: 'action', name: 'action'}
         ],
         "fnDrawCallback": function (oSettings) {
-            __currency_convert_recursively($('#purchase_table'));
+            __currency_convert_recursively($('#sell_table'));
         }
     });
     $(document).on('change', '#sell_list_filter_location_id, #sell_list_filter_customer_id, #created_by',  function() {

@@ -1,15 +1,27 @@
 @extends('layouts.app')
 
 @php
-	$title = $transaction->type == 'sales_order' ? __('lang_v1.edit_sales_order') : __('sale.edit_sale');
+
+	if($transaction->status == 'draft' && $transaction->is_quotation == 1){
+        $status = 'quotation';
+    } else if ($transaction->status == 'draft' && $transaction->sub_status == 'proforma') {
+        $status = 'proforma';
+    } else {
+        $status = $transaction->status;
+    }
+   $title = $status == 'quotation' ? __('lang_v1.edit_quotation') : ($status == 'draft' ? __('lang_v1.edit_draft') : __('sale.edit_sale'));
 @endphp
 @section('title', $title)
 
 @section('content')
 <!-- Content Header (Page header) -->
 <section class="content-header">
-    <h1 class="tw-text-xl md:tw-text-3xl tw-font-bold tw-text-black">{{$title}} <small class="tw-text-sm md:tw-text-base tw-text-gray-700 tw-font-semibold">(@if($transaction->type == 'sales_order') @lang('restaurant.order_no') @else @lang('sale.invoice_no') @endif: <span class="text-success">#{{$transaction->invoice_no}})</span></small></h1>
-</section>
+	<h1 class="tw-text-xl md:tw-text-3xl tw-font-bold tw-text-black">
+		{{$title}}
+		<small class="tw-text-sm md:tw-text-base tw-text-gray-700 tw-font-semibold">
+			(N° {{ $status == 'quotation' ? __('sale.quotation') : ($status == 'draft' ? __('sale.draft') : __('sale.sell')) }} : <span class="text-success">#{{$transaction->invoice_no}}</span>)
+		</small>
+	</h1></section>
 <!-- Main content -->
 <section class="content">
 <input type="hidden" id="amount_rounding_method" value="{{$pos_settings['amount_rounding_method'] ?? ''}}">
@@ -26,7 +38,8 @@
 @php
 	$custom_labels = json_decode(session('business.custom_labels'), true);
 	$common_settings = session()->get('business.common_settings');
-@endphp
+
+	@endphp
 <input type="hidden" id="item_addition_method" value="{{$business_details->item_addition_method}}">
 	{!! Form::open(['url' => action([\App\Http\Controllers\SellPosController::class, 'update'], ['po' => $transaction->id ]), 'method' => 'put', 'id' => 'edit_sell_form', 'files' => true ]) !!}
 
@@ -80,7 +93,7 @@
 					</div>
 				@endif--}}
 
-				@if(in_array('subscription', $enabled_modules))
+			{{--	@if(in_array('subscription', $enabled_modules))
 					<div class="col-md-4 pull-right col-sm-6">
 						<div class="checkbox">
 							<label>
@@ -88,7 +101,7 @@
 				            </label><button type="button" data-toggle="modal" data-target="#recurringInvoiceModal" class="btn btn-link"><i class="fa fa-external-link"></i></button>@show_tooltip(__('lang_v1.recurring_invoice_help'))
 						</div>
 					</div>
-				@endif
+				@endif--}}
 				<div class="clearfix"></div>
 				<div class="@if(!empty($commission_agent)) col-sm-3 @else col-sm-4 @endif">
 					<div class="form-group">
@@ -164,7 +177,7 @@
 				@endif
 				<div class="@if(!empty($commission_agent)) col-sm-3 @else col-sm-4 @endif">
 					<div class="form-group">
-						{!! Form::label('transaction_date', __('sale.sale_date') . ':*') !!}
+						{!! Form::label('transaction_date', 'Date '.($status == 'quotation' ? __('sale.quotation') : ($status == 'draft' ? __('sale.draft') : __('sale.sell'))). ':*') !!}
 						<div class="input-group">
 							<span class="input-group-addon">
 								<i class="fa fa-calendar"></i>
@@ -173,38 +186,28 @@
 						</div>
 					</div>
 				</div>
-				@php
-					if($transaction->status == 'draft' && $transaction->is_quotation == 1){
-						$status = 'quotation';
-					} else if ($transaction->status == 'draft' && $transaction->sub_status == 'proforma') {
-						$status = 'proforma';
-					} else {
-						$status = $transaction->status;
-					}
-				@endphp
-				@if($transaction->type == 'sales_order')
-					<input type="hidden" name="status" id="status" value="{{$transaction->status}}">
-				@else
-					<div class="@if(!empty($commission_agent)) col-sm-3 @else col-sm-4 @endif">
+
+					{!! Form::hidden('status', $status, ['id' => 'status']) !!}
+				{{--	<div class="@if(!empty($commission_agent)) col-sm-3 @else col-sm-4 @endif">
 						<div class="form-group">
 							{!! Form::label('status', __('sale.status') . ':*') !!}
 							{!! Form::select('status', $statuses, $status, ['class' => 'form-control select2', 'placeholder' => __('messages.please_select'), 'required']); !!}
 						</div>
-					</div>
-				@endif
-				@if($transaction->status == 'draft')
+					</div>--}}
+
+			{{--	@if($transaction->status == 'draft')
 				<div class="col-sm-3">
 					<div class="form-group">
 						{!! Form::label('invoice_scheme_id', __('invoice.invoice_scheme') . ':') !!}
 						{!! Form::select('invoice_scheme_id', $invoice_schemes, $default_invoice_schemes->id, ['class' => 'form-control select2', 'placeholder' => __('messages.please_select')]); !!}
 					</div>
 				</div>
-				@endif
+				@endif--}}
 				@can('edit_invoice_number')
 				<div class="col-sm-3">
 					<div class="form-group">
-						{!! Form::label('invoice_no', $transaction->type == 'sales_order' ? __('restaurant.order_no'): __('sale.invoice_no') . ':') !!}
-						{!! Form::text('invoice_no', $transaction->invoice_no, ['class' => 'form-control', 'placeholder' => $transaction->type == 'sales_order' ? __('restaurant.order_no'): __('sale.invoice_no')]); !!}
+						{!! Form::label('invoice_no', 'N° '.($status == 'quotation' ? __('sale.quotation') : ($status == 'draft' ? __('sale.draft') : __('sale.sell'))) . ':') !!}
+						{!! Form::text('invoice_no', $transaction->invoice_no, ['class' => 'form-control', 'placeholder' =>  'N° '.($status == 'quotation' ? __('sale.quotation') : ($status == 'draft' ? __('sale.draft') : __('sale.sell'))) . ':']); !!}
 					</div>
 				</div>
 				@endcan
@@ -727,8 +730,7 @@
 			@endcomponent
 		@endcan
 	@endif--}}
-
-	@if($transaction->type = 'sell')
+	@if($transaction->type == 'sell' && !in_array($status ?? '', ['quotation', 'draft']))
 	@can('sell.payments')
 		@component('components.widget', ['class' => 'box-solid', 'title' => __('purchase.add_payment')])
 		<div class="row">
