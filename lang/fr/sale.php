@@ -46,6 +46,7 @@
      'all_drafts' => 'Tous les commandes client',
      'sell_details' => 'Détails de vente',
      'quotation' => 'devis',
+     'payments' => 'Paiements',
      'draft' => 'commande',
      'sell' => 'vente',
      'amount' => 'Montant',
