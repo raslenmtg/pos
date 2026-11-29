@@ -324,12 +324,6 @@ class AdminSidebarMenu
                                         ['icon' => '', 'active' => request()->segment(1) == 'pos' && request()->segment(2) == null]
                                     );
                                 }
-
-                                $sub->url(
-                                    action([\App\Http\Controllers\SellPosController::class, 'create']),
-                                    __('sale.pos_sale'),
-                                    ['icon' => '', 'active' => request()->segment(1) == 'pos' && request()->segment(2) == 'create']
-                                );
                             }
                         }
 
