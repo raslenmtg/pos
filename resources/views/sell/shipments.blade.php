@@ -106,7 +106,6 @@
                                 </th>
                             @endif
                             <th>@lang('sale.payment_status')</th>
-                            <th>@lang('restaurant.service_staff')</th>
                         </tr>
                     </thead>
                 </table>
@@ -206,7 +205,6 @@ $(document).ready( function(){
                 { data: 'shipping_custom_field_5', name: 'shipping_custom_field_5'},
             @endif
             { data: 'payment_status', name: 'payment_status'},
-            { data: 'waiter', name: 'ss.first_name', @if(empty($is_service_staff_enabled)) visible: false @endif }
         ],
         "fnDrawCallback": function (oSettings) {
             __currency_convert_recursively($('#sell_table'));
