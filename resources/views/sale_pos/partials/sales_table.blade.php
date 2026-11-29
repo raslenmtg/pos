@@ -25,15 +25,15 @@
         </tr>
     </thead>
     <tfoot>
-        <tr class="bg-gray font-17 footer-total text-center">
-            <td colspan="4"><strong>@lang('sale.total'):</strong></td>
+    <tr class="bg-gray font-17 text-center footer-total">
+            <td colspan="5"><strong>@lang('sale.total'):</strong></td>
             <td class="footer_payment_status_count"></td>
             <td class="payment_method_count"></td>
             <td class="footer_sale_total"></td>
             <td class="footer_total_paid"></td>
             <td class="footer_total_remaining"></td>
             <td class="footer_total_sell_return_due"></td>
-            <td colspan="6"></td>
+            <td colspan="5"></td>
 
         </tr>
     </tfoot>
