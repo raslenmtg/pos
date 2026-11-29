@@ -191,7 +191,8 @@ function __write_number(
     precision = __currency_precision
 ) {
     if(input_element.hasClass('input_quantity')) {
-        precision = __quantity_precision;
+        // data-decimal="0" (unit without decimals) => whole numbers only
+        precision = input_element.attr('data-decimal') === '0' ? 0 : __quantity_precision;
     }
 
     input_element.val(__number_f(value, false, use_page_currency, precision));
