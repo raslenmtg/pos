@@ -85,7 +85,7 @@
 					class="bg-gray"
 					@if(!empty($for_pdf)) style="color: #000;background-color: #d2d6de!important;" @endif
 				@endif>
-					<td class="row-border">{{@format_datetime($data['date'])}}</td>
+					<td class="row-border" data-order="{{ $loop->index }}">{{@format_datetime($data['date'])}}</td>
 					<td>{{$data['ref_no']}}</td>
 					<td>{{$data['type']}}</td>
 					<td>{{$data['location']}}</td>
@@ -98,6 +98,20 @@
 					<td>
 						{!! $data['others'] !!}
 
+						@if(empty($for_pdf) && !empty($data['transaction_type']) && in_array($data['transaction_type'], ['sell', 'purchase']))
+							{{-- Lines are shown in a modal: DataTables cannot keep nested rows inside its tbody --}}
+							<button type="button" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-info show_ledger_lines" data-title="{{ $data['type'] }} {{ $data['ref_no'] }}">
+								<i class="fas fa-eye"></i> @lang('messages.view')
+							</button>
+							<div class="ledger_lines_html" style="display: none;">
+								@if($data['transaction_type'] == 'sell')
+									@include('sale_pos.partials.sale_line_details', ['sell' => (object)$data, 'enabled_modules' => [], 'is_warranty_enabled' => false, 'for_ledger' => true])
+								@else
+									@include('contact.partials.ledger_purchase_lines_details', ['purchase' => (object)$data])
+								@endif
+							</div>
+						@endif
+
 						@if(!empty($is_admin) && !empty($data['transaction_id']) && $data['transaction_type'] == 'ledger_discount')
 							<br>
 							<button type="button" class="tw-dw-btn tw-dw-btn-outline tw-dw-btn-xs tw-dw-btn-error delete_ledger_discount" data-href="{{action([\App\Http\Controllers\LedgerDiscountController::class, 'destroy'], ['ledger_discount' => $data['transaction_id']])}}"><i class="fas fa-trash"></i></button>
@@ -105,6 +119,8 @@
 						@endif
 					</td>
 				</tr>
+				{{-- PDF only: a modal cannot be printed, so lines stay inline there --}}
+				@if(!empty($for_pdf))
 				@if(!empty($data['transaction_type']) && $data['transaction_type'] == 'sell')
 					<tr>
 						<td colspan="10" class="bg-light-gray" style="padding: 0 20px 10px;">
@@ -119,6 +135,7 @@
 							@include('contact.partials.ledger_purchase_lines_details', ['purchase' => (object)$data])
 						</td>
 					</tr>
+				@endif
 				@endif
 			@endforeach
 		</tbody>

@@ -83,13 +83,14 @@
 					}
 				@endphp
 				<tr @if(!empty($for_pdf) && $loop->iteration % 2 == 0) class="odd" @endif style="border:hidden;">
-					<td class="row-border">{{@format_datetime($data['date'])}}</td>
+					<td class="row-border" data-order="{{ $loop->index }}">{{@format_datetime($data['date'])}}</td>
 					<td>@if($loop->index == 0) {{$data['type']}} @endif {{$data['ref_no']}} @if(!empty($data['due_date']) && $data['payment_status'] != 'paid') <br>@lang('lang_v1.due') {{@format_date($data['due_date'])}} @endif</td>
 					<td>@format_currency($data['final_total'])</td>
 					<td>@format_currency($data['total_due'])</td>
 				</tr>
 			@endforeach
-			@if(count($ledger_details['ledger']) < 5)
+			{{-- blank filler rows only for the PDF/email version (colspan rows break DataTables) --}}
+			@if(!empty($for_pdf) && count($ledger_details['ledger']) < 5)
 				<tr style="border:hidden;"><td colspan="4">&nbsp;</td></tr>
 				<tr style="border:hidden;"><td colspan="4">&nbsp;</td></tr>
 				<tr style="border:hidden;"><td colspan="4">&nbsp;</td></tr>

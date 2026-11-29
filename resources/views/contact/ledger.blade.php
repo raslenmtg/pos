@@ -133,7 +133,7 @@
                 @endif 
 
 				<tr @if(!empty($for_pdf) && $loop->iteration % 2 == 0) class="odd" @endif>
-					<td class="row-border">{{@format_datetime($data['date'])}}</td>
+					<td class="row-border" data-order="{{ $loop->index }}">{{@format_datetime($data['date'])}}</td>
 					<td>{{$data['ref_no']}}</td>
 					<td>{{$data['type']}}</td>
 					<td>{{$data['location']}}</td>
