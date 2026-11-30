@@ -47,7 +47,7 @@
 	@if(!empty($for_pdf))
 	<br>
 	@endif
-	<table class="table table-striped @if(!empty($for_pdf)) table-pdf td-border @endif" id="ledger_table">
+	<table class="table table-striped @if(!empty($for_pdf)) table-pdf td-border @endif" id="ledger_table" data-token="{{ $ledger_token ?? '' }}">
 		<thead>
 			<tr class="row-border blue-heading">
 				<th>@lang('lang_v1.date')</th>
@@ -82,12 +82,15 @@
 						}
 					}
 				@endphp
+				{{-- Aging buckets above use every row; rows are only rendered for PDF/email (screen: DataTables, server side) --}}
+				@if(!empty($for_pdf))
 				<tr @if(!empty($for_pdf) && $loop->iteration % 2 == 0) class="odd" @endif style="border:hidden;">
 					<td class="row-border" data-order="{{ $loop->index }}">{{@format_datetime($data['date'])}}</td>
 					<td>@if($loop->index == 0) {{$data['type']}} @endif {{$data['ref_no']}} @if(!empty($data['due_date']) && $data['payment_status'] != 'paid') <br>@lang('lang_v1.due') {{@format_date($data['due_date'])}} @endif</td>
 					<td>@format_currency($data['final_total'])</td>
 					<td>@format_currency($data['total_due'])</td>
 				</tr>
+			@endif
 			@endforeach
 			{{-- blank filler rows only for the PDF/email version (colspan rows break DataTables) --}}
 			@if(!empty($for_pdf) && count($ledger_details['ledger']) < 5)

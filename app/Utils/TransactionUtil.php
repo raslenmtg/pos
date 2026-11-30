@@ -4938,7 +4938,8 @@ class TransactionUtil extends Util
                 $temp_array['payment_status'] = $transaction->payment_status;
             }
 
-            if ($format == 'format_3') {
+            // Lines are only built when asked for; the screen ledger loads them on demand (modal)
+            if ($format == 'format_3' && $line_details) {
                 foreach ($transaction->sell_lines as $key => $value) {
                     if (! empty($value->sub_unit_id)) {
                         $formated_sell_line = $this->recalculateSellLineTotals($business_id, $value);

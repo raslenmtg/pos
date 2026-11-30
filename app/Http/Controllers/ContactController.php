@@ -1314,9 +1314,30 @@ class ContactController extends Controller
             }
         }
 
-        $line_details = $format == 'format_3' ? true : false;
+        // Lines of one sale/purchase, loaded when the "view" button of a ledger row is clicked
+        if (request()->ajax() && request()->filled('lines_for')) {
+            return $this->getLedgerLines($business_id, $contact, request()->input('lines_for'));
+        }
 
-        $ledger_details = $this->transactionUtil->getLedgerDetails($contact_id, $start_date, $end_date, $format, $location_id, $line_details);
+        // Server-side pagination: only the requested page of rows is built and sent
+        if (request()->ajax() && request()->has('ledger_rows')) {
+            return $this->getLedgerRows($business_id, $contact, $is_admin, $start_date, $end_date, $format, $location_id);
+        }
+
+        // Lines are no longer loaded for every transaction (see getLedgerLines)
+        $ledger_details = $this->transactionUtil->getLedgerDetails($contact_id, $start_date, $end_date, $format, $location_id, false);
+
+        // The table body is loaded page by page through DataTables: keep the computed
+        // ledger for a few minutes so that paging/sorting does not recompute everything.
+        $ledger_token = null;
+        if (request()->input('action') != 'pdf') {
+            $ledger_token = \Illuminate\Support\Str::random(16);
+            \Illuminate\Support\Facades\Cache::put(
+                $this->ledgerCacheKey($business_id, $contact_id, $start_date, $end_date, $format, $location_id, $ledger_token),
+                $ledger_details['ledger'],
+                now()->addMinutes(15)
+            );
+        }
 
         $location = null;
         if (! empty($location_id)) {
@@ -1343,14 +1364,183 @@ class ContactController extends Controller
 
         if ($format == 'format_2') {
             return view('contact.ledger_format_2')
-             ->with(compact('ledger_details', 'contact', 'location'));
+             ->with(compact('ledger_details', 'contact', 'location', 'ledger_token'));
         } elseif ($format == 'format_3') {
             return view('contact.ledger_format_3')
-             ->with(compact('ledger_details', 'contact', 'location', 'is_admin'));
+             ->with(compact('ledger_details', 'contact', 'location', 'is_admin', 'ledger_token'));
         } else {
             return view('contact.ledger')
-             ->with(compact('ledger_details', 'contact', 'location', 'is_admin'));
+             ->with(compact('ledger_details', 'contact', 'location', 'is_admin', 'ledger_token'));
         }
+    }
+
+    private function ledgerCacheKey($business_id, $contact_id, $start_date, $end_date, $format, $location_id, $token)
+    {
+        return 'ledger_rows_'.md5(implode('|', [$business_id, $contact_id, $start_date, $end_date, $format, $location_id, $token]));
+    }
+
+    /**
+     * Rows of the contact ledger for DataTables (server-side processing).
+     * The running balance depends on all previous rows, so the full ledger is computed
+     * (and cached for the paging requests), but only the requested page is rendered.
+     */
+    private function getLedgerRows($business_id, $contact, $is_admin, $start_date, $end_date, $format, $location_id)
+    {
+        $cache_key = $this->ledgerCacheKey($business_id, $contact->id, $start_date, $end_date, $format, $location_id, request()->input('token'));
+
+        $ledger = \Illuminate\Support\Facades\Cache::get($cache_key);
+        if ($ledger === null) {
+            $ledger = $this->transactionUtil->getLedgerDetails($contact->id, $start_date, $end_date, $format, $location_id, false)['ledger'];
+            \Illuminate\Support\Facades\Cache::put($cache_key, $ledger, now()->addMinutes(15));
+        }
+
+        $layout = in_array($format, ['format_2', 'format_3']) ? $format : 'format_1';
+
+        // Same rows the views used to display
+        $rows = [];
+        foreach ($ledger as $index => $data) {
+            if ($layout == 'format_1' && $data['type'] == 'Opening Balance') {
+                continue;
+            }
+            if ($layout == 'format_2' && empty($data['total_due'])) {
+                continue;
+            }
+            $rows[] = [$index, $data];
+        }
+
+        $total = count($rows);
+
+        // Latest first by default; the date column is the only sortable one
+        if (request()->input('order.0.dir', 'desc') != 'asc') {
+            $rows = array_reverse($rows);
+        }
+
+        $offset = max(0, (int) request()->input('start', 0));
+        $length = (int) request()->input('length', 25);
+        if ($length > 0) {
+            $rows = array_slice($rows, $offset, $length);
+        }
+
+        $data = [];
+        foreach ($rows as [$index, $row]) {
+            $data[] = $this->ledgerRowCells($layout, $index, $row, $is_admin);
+        }
+
+        return response()->json([
+            'draw' => (int) request()->input('draw'),
+            'recordsTotal' => $total,
+            'recordsFiltered' => $total,
+            'data' => $data,
+        ]);
+    }
+
+    private function ledgerRowCells($layout, $index, $data, $is_admin)
+    {
+        $date = $this->ledgerDateTime($data['date']);
+
+        if ($layout == 'format_2') {
+            $label = ($index === 0 ? e($data['type']).' ' : '').e($data['ref_no']);
+            if (! empty($data['due_date']) && $data['payment_status'] != 'paid') {
+                $label .= ' <br>'.__('lang_v1.due').' '.\Carbon\Carbon::createFromTimestamp(strtotime((string) $data['due_date']))->format(session('business.date_format'));
+            }
+
+            return [
+                'c0' => $date,
+                'c1' => $label,
+                'c2' => $this->ledgerCurrency($data['final_total']),
+                'c3' => $this->ledgerCurrency($data['total_due']),
+            ];
+        }
+
+        $debit = $data['debit'] != '' ? $this->ledgerCurrency($data['debit']) : '';
+        $credit = $data['credit'] != '' ? $this->ledgerCurrency($data['credit']) : '';
+
+        $cells = [
+            'c0' => $date,
+            'c1' => e($data['ref_no']),
+            'c2' => e($data['type']),
+            'c3' => e($data['location']),
+            'c4' => e($data['payment_status']),
+            'c5' => $debit,
+            'c6' => $credit,
+        ];
+
+        if ($layout == 'format_3') {
+            $cells['c7'] = e($data['balance']);
+            $cells['c8'] = e($data['payment_method']);
+            $cells['c9'] = $this->ledgerOthersCell($data, $is_admin, true);
+            if (! empty($data['transaction_type']) && in_array($data['transaction_type'], ['sell', 'purchase'])) {
+                $cells['DT_RowClass'] = 'bg-gray';
+            }
+        } else {
+            $cells['c7'] = e($data['payment_method']);
+            $cells['c8'] = $this->ledgerOthersCell($data, $is_admin, false);
+        }
+
+        return $cells;
+    }
+
+    private function ledgerOthersCell($data, $is_admin, $show_lines)
+    {
+        return view('contact.partials.ledger_others_cell', compact('data', 'is_admin', 'show_lines'))->render();
+    }
+
+    private function ledgerDateTime($date)
+    {
+        $time_format = session('business.time_format') == 24 ? 'H:i' : 'h:i A';
+
+        return \Carbon\Carbon::createFromTimestamp(strtotime((string) $date))->format(session('business.date_format').' '.$time_format);
+    }
+
+    /** Same output as the @format_currency Blade directive */
+    private function ledgerCurrency($number)
+    {
+        $formatted = '';
+        if (session('business.currency_symbol_placement') == 'before') {
+            $formatted .= session('currency')['symbol'].' ';
+        }
+        $formatted .= number_format((float) $number, session('business.currency_precision', 2), session('currency')['decimal_separator'], session('currency')['thousand_separator']);
+        if (session('business.currency_symbol_placement') == 'after') {
+            $formatted .= ' '.session('currency')['symbol'];
+        }
+
+        return $formatted;
+    }
+
+    /**
+     * Lines of one sale or purchase of the contact (shown in the ledger modal).
+     */
+    private function getLedgerLines($business_id, $contact, $transaction_id)
+    {
+        $transaction = Transaction::where('business_id', $business_id)
+            ->where('contact_id', $contact->id)
+            ->whereIn('type', ['sell', 'purchase'])
+            ->with(['sell_lines', 'sell_lines.sub_unit', 'sell_lines.product', 'sell_lines.variations',
+                'sell_lines.product.unit', 'sell_lines.variations.product_variation', 'sell_lines.line_tax',
+                'purchase_lines', 'purchase_lines.product', 'purchase_lines.variations',
+                'purchase_lines.variations.product_variation', 'purchase_lines.line_tax',
+                'purchase_lines.product.unit', 'purchase_lines.product.unit.sub_units', ])
+            ->findOrFail($transaction_id);
+
+        // Same sub unit handling as the ledger had
+        foreach ($transaction->sell_lines as $key => $value) {
+            if (! empty($value->sub_unit_id)) {
+                $transaction->sell_lines[$key] = $this->transactionUtil->recalculateSellLineTotals($business_id, $value);
+            }
+        }
+        $productUtil = new \App\Utils\ProductUtil();
+        foreach ($transaction->purchase_lines as $key => $value) {
+            if (! empty($value->sub_unit_id)) {
+                $transaction->purchase_lines[$key] = $productUtil->changePurchaseLineUnit($value, $business_id);
+            }
+        }
+
+        if ($transaction->type == 'sell') {
+            return view('sale_pos.partials.sale_line_details')
+                ->with(['sell' => $transaction, 'enabled_modules' => [], 'is_warranty_enabled' => false, 'for_ledger' => true]);
+        }
+
+        return view('contact.partials.ledger_purchase_lines_details')->with(['purchase' => $transaction]);
     }
 
     public function postCustomersApi(Request $request)
