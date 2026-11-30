@@ -10,7 +10,7 @@
     <section class="content no-print">
 
         {{-- 1. Filters --}}
-        @component('components.filters', ['title' => __('report.filters')])
+        @component('components.filters', ['title' => __('report.filters'),'closed' => false])
             <div class="col-md-4">
                 <div class="form-group">
                     {!! Form::label('gi_create_customer_id', __('sale.customer_name') . ':') !!}
