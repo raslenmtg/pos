@@ -595,7 +595,7 @@ $(document).on('click', '.show_ledger_lines', function() {
             __currency_convert_recursively($('#ledger_lines_body'));
         },
         error: function() {
-            $('#ledger_lines_body').html('<p class="text-danger text-center">@lang("messages.something_went_wrong")</p>');
+            $('#ledger_lines_body').html(`<p class="text-danger text-center">@lang("messages.something_went_wrong")</p>`);
         }
     });
 });
