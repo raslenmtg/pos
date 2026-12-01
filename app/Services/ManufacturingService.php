@@ -28,7 +28,22 @@ class ManufacturingService
         try {
             DB::beginTransaction();
 
-            $workOrder->loadMissing(['recipe.finishedVariation', 'ingredients']);
+            // Re-fetch and lock the work order inside the transaction. The controller's
+            // status check happens before this transaction and is not concurrency-safe.
+            $workOrder = MfgWorkOrder::where('business_id', $workOrder->business_id)
+                ->lockForUpdate()
+                ->findOrFail($workOrder->id);
+
+            if ($workOrder->status !== 'draft') {
+                DB::rollBack();
+
+                return [
+                    'success' => 0,
+                    'msg' => __('manufacture.only_draft_can_be_completed'),
+                ];
+            }
+
+            $workOrder->load(['recipe.finishedVariation', 'ingredients']);
 
             // Validate stock before consumption.
             foreach ($workOrder->ingredients as $ingredient) {
