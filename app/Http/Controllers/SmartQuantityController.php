@@ -37,11 +37,11 @@ class SmartQuantityController extends Controller
             ->join('products', 'variations.product_id', '=', 'products.id')
             ->where('products.business_id', $businessId)
             ->whereIn('variations.id', $variationIds)
-            ->pluck('variations.id')
-            ->map(fn ($id) => (int) $id)
-            ->all();
+            ->select('products.id as product_id', 'variations.id as variation_id')
+            ->get()
+            ->keyBy('variation_id');
 
-        if (count($variations) !== count($variationIds)) {
+        if ($variations->count() !== count($variationIds)) {
             return response()->json([
                 'success' => false,
                 'msg' => __('messages.something_went_wrong'),
@@ -51,18 +51,11 @@ class SmartQuantityController extends Controller
         $quantities = collect($validated['items'])->keyBy('variation_id');
         $prefillItems = [];
 
-        foreach ($variations as $variationId) {
-            $variation = DB::table('variations')
-                ->join('products', 'variations.product_id', '=', 'products.id')
-                ->where('products.business_id', $businessId)
-                ->where('variations.id', $variationId)
-                ->select('products.id as product_id', 'variations.id as variation_id')
-                ->first();
-
+        foreach ($variations as $variation) {
             $prefillItems[] = [
                 'product_id' => $variation->product_id,
                 'variation_id' => $variation->variation_id,
-                'quantity' => $quantities[$variationId]['quantity'],
+                'quantity' => $quantities[$variation->variation_id]['quantity'],
             ];
         }
 
