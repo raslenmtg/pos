@@ -849,6 +849,22 @@ class PurchaseController extends Controller
                 $delete_purchase_lines = $transaction->purchase_lines;
                 DB::beginTransaction();
 
+                // Coordinate purchase deletion with sales and FIFO/LIFO allocation.
+                if ($transaction->status == 'received') {
+                    $variation_ids = $delete_purchase_lines->pluck('variation_id')
+                        ->unique()
+                        ->sort()
+                        ->values()
+                        ->all();
+
+                    if (! empty($variation_ids)) {
+                        Variation::whereIn('id', $variation_ids)
+                            ->orderBy('id')
+                            ->lockForUpdate()
+                            ->get(['id']);
+                    }
+                }
+
                 $log_properities = [
                     'id' => $transaction->id,
                     'ref_no' => $transaction->ref_no,
