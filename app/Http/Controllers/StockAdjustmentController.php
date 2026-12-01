@@ -205,6 +205,8 @@ class StockAdjustmentController extends Controller
 
             $products = $request->input('products');
 
+            $this->lockStockAdjustmentVariations(collect($products)->pluck('variation_id')->all());
+
             if (! empty($products)) {
                 $product_data = [];
 
@@ -362,6 +364,11 @@ class StockAdjustmentController extends Controller
                 ->findOrFail($id);
             $before = $stock_adjustment->replicate();
 
+            // Lock old and replacement variations together before reversing any stock.
+            $variation_ids = $stock_adjustment->stock_adjustment_lines->pluck('variation_id')->all();
+            $variation_ids = array_merge($variation_ids, collect($products)->pluck('variation_id')->all());
+            $this->lockStockAdjustmentVariations($variation_ids);
+
             //1. Cancel the previous effect: give the quantities back and remove the purchase mapping
             $line_ids = [];
             foreach ($stock_adjustment->stock_adjustment_lines as $old_line) {
@@ -461,8 +468,11 @@ class StockAdjustmentController extends Controller
                                     ->with(['stock_adjustment_lines'])
                                     ->first();
 
-                //Add deleted product quantity to available quantity
+                // Lock all affected variations before restoring stock and deleting mappings.
                 $stock_adjustment_lines = $stock_adjustment->stock_adjustment_lines;
+                $this->lockStockAdjustmentVariations($stock_adjustment_lines->pluck('variation_id')->all());
+
+                //Add deleted product quantity to available quantity
                 if (! empty($stock_adjustment_lines)) {
                     $line_ids = [];
                     foreach ($stock_adjustment_lines as $stock_adjustment_line) {
@@ -500,6 +510,22 @@ class StockAdjustmentController extends Controller
         }
 
         return $output;
+    }
+
+    /**
+     * Serialize stock adjustment changes with purchase/sale stock allocation.
+     */
+    private function lockStockAdjustmentVariations($variation_ids)
+    {
+        $variation_ids = array_values(array_unique(array_filter($variation_ids)));
+        sort($variation_ids, SORT_NUMERIC);
+
+        if (! empty($variation_ids)) {
+            Variation::whereIn('id', $variation_ids)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get(['id']);
+        }
     }
 
     /**
