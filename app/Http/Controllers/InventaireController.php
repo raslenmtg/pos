@@ -616,6 +616,9 @@ class InventaireController extends Controller
             return null;
         }
 
+        // Lock every affected variation before changing location stock or purchase mappings.
+        $this->lockInventoryVariations($difference_lines->pluck('variation_id')->all());
+
         $stock_adjustment_data = [
             'type' => 'stock_adjustment',
             'business_id' => $inventory->business_id,
