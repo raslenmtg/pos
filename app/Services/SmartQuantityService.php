@@ -104,9 +104,10 @@ class SmartQuantityService
             ->where('transactions.transaction_date', '>=', $ninety_days_ago)
             ->select(
                 DB::raw('DATE(transactions.transaction_date) as date'),
-                DB::raw('SUM(transaction_sell_lines.quantity) as total_quantity')
+                DB::raw('SUM(GREATEST(transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned, 0)) as total_quantity')
             )
             ->groupBy('date')
+            ->havingRaw('SUM(GREATEST(transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned, 0)) > 0')
             ->orderBy('date', 'asc')
             ->get();
 
