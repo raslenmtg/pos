@@ -8,6 +8,7 @@ use App\Exports\InventaireCountSheetExport;
 use App\Inventory;
 use App\InventoryLine;
 use App\Transaction;
+use App\Variation;
 use App\VariationLocationDetails;
 use App\Utils\ModuleUtil;
 use App\Utils\ProductUtil;
@@ -267,6 +268,22 @@ class InventaireController extends Controller
                         'msg' => __('inventaire.no_products_to_save'),
                     ]);
             }
+
+            // Lock old and replacement variations together before reversing the old adjustment.
+            $old_adjustment = ! empty($inventory->stock_adjustment_transaction_id)
+                ? Transaction::where('id', $inventory->stock_adjustment_transaction_id)
+                    ->where('type', 'stock_adjustment')
+                    ->with('stock_adjustment_lines')
+                    ->first()
+                : null;
+            $variation_ids = $prepared_lines->pluck('variation_id')->all();
+            if (! empty($old_adjustment)) {
+                $variation_ids = array_merge(
+                    $variation_ids,
+                    $old_adjustment->stock_adjustment_lines->pluck('variation_id')->all()
+                );
+            }
+            $this->lockInventoryVariations($variation_ids);
 
             $this->reverseAndDeleteLinkedAdjustment(
                 $inventory->stock_adjustment_transaction_id,
@@ -669,6 +686,8 @@ class InventaireController extends Controller
             return;
         }
 
+        $this->lockInventoryVariations($transaction->stock_adjustment_lines->pluck('variation_id')->all());
+
         $line_ids = [];
         foreach ($transaction->stock_adjustment_lines as $line) {
             $revert_qty = -1 * (float) $line->quantity;
@@ -686,6 +705,19 @@ class InventaireController extends Controller
         }
 
         $transaction->delete();
+    }
+
+    protected function lockInventoryVariations($variation_ids)
+    {
+        $variation_ids = array_values(array_unique(array_filter($variation_ids)));
+        sort($variation_ids, SORT_NUMERIC);
+
+        if (! empty($variation_ids)) {
+            Variation::whereIn('id', $variation_ids)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get(['id']);
+        }
     }
 
     protected function buildLineProductsForView($lines)
