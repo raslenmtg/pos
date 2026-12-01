@@ -2,8 +2,11 @@
 
 namespace App\Services;
 
+use App\Contact;
 use App\OcrProductMapping;
+use App\Product;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class InvoiceMappingService
 {
@@ -26,6 +29,8 @@ class InvoiceMappingService
         string $imagePath,
         array $catalog
     ): array {
+        $this->validateSupplier($businessId, $supplierId);
+
         // Call Gemini to extract all line items from the image
         $geminiData = $this->gemini->extractAndMap($imagePath, $catalog);
 
@@ -40,16 +45,19 @@ class InvoiceMappingService
         foreach ($items as $item) {
             $ocrText = $item['ocr_text'] ?? '';
 
-            // Check cached mapping first
+            // Never trust a cached mapping unless its product still belongs to this business.
             $mapping = OcrProductMapping::where('business_id', $businessId)
                 ->where('supplier_id', $supplierId)
                 ->where('ocr_text', $ocrText)
+                ->whereHas('product', function ($query) use ($businessId) {
+                    $query->where('business_id', $businessId);
+                })
                 ->first();
 
             if ($mapping) {
-                $item['product_id']   = $mapping->product_id;
-                $item['source']       = 'mapping_table';
-                $item['confidence']   = 1.0;
+                $item['product_id'] = $mapping->product_id;
+                $item['source'] = 'mapping_table';
+                $item['confidence'] = 1.0;
 
                 $mapping->increment('confirmed_count');
                 $mapping->touch('last_used_at');
@@ -77,8 +85,34 @@ class InvoiceMappingService
      */
     public function confirmMappings(int $businessId, ?int $supplierId, array $confirmedItems): void
     {
+        $this->validateSupplier($businessId, $supplierId);
+
+        $productIds = collect($confirmedItems)
+            ->pluck('product_id')
+            ->filter()
+            ->unique()
+            ->values();
+
+        $validProductIds = Product::where('business_id', $businessId)
+            ->whereIn('id', $productIds)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        if (count($validProductIds) !== $productIds->count()) {
+            throw ValidationException::withMessages([
+                'items' => 'One or more selected products do not belong to this business.',
+            ]);
+        }
+
+        $validProductIds = array_flip($validProductIds);
+
         foreach ($confirmedItems as $item) {
             if (empty($item['product_id']) || empty($item['ocr_text'])) {
+                continue;
+            }
+
+            if (! isset($validProductIds[(int) $item['product_id']])) {
                 continue;
             }
 
@@ -93,6 +127,24 @@ class InvoiceMappingService
                     'last_used_at' => now(),
                 ]
             );
+        }
+    }
+
+    private function validateSupplier(int $businessId, ?int $supplierId): void
+    {
+        if ($supplierId === null) {
+            return;
+        }
+
+        $validSupplier = Contact::where('id', $supplierId)
+            ->where('business_id', $businessId)
+            ->where('type', 'supplier')
+            ->exists();
+
+        if (! $validSupplier) {
+            throw ValidationException::withMessages([
+                'supplier_id' => 'The selected supplier does not belong to this business.',
+            ]);
         }
     }
 }
