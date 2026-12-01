@@ -2358,13 +2358,15 @@ class ProductUtil extends Util
                     ->select('variation_location_details.*')
                     ->first();
 
-        if (! empty($vld)) {
-            $vld->qty_available = $stock;
-            $vld->save();
+        if (empty($vld)) {
+            return false;
         }
 
-        //check if there are more such rows then delete it because one location can have only one variation_location_details
-        $vld_duplicate = VariationLocationDetails::join(
+        $vld->qty_available = $stock;
+        $vld->save();
+
+        // Keep one stock row per variation and location.
+        VariationLocationDetails::join(
             'business_locations as bl',
             'bl.id',
             '=',
@@ -2375,6 +2377,8 @@ class ProductUtil extends Util
                 ->where('bl.business_id', $business_id)
                 ->where('variation_location_details.id', '!=', $vld->id)
                 ->delete();
+
+        return true;
     }
 
     /**
