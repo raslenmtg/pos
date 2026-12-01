@@ -1581,6 +1581,7 @@ class ProductUtil extends Util
                 ->where('tsl.variation_id', $purchase_line->variation_id)
                 ->where('tsl.product_id', $purchase_line->product_id)
                 ->orderBy('transaction_sell_lines_purchase_lines.id')
+                ->lockForUpdate()
                 ->pluck('transaction_sell_lines_purchase_lines.id')
                 ->all();
 
