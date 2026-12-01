@@ -193,6 +193,21 @@ class OpeningStockController extends Controller
 
                 DB::beginTransaction();
 
+                // Opening stock edits can change purchase quantities and remap sales.
+                // Lock every variation for this product in a stable order first.
+                $variation_ids = $product->variations->pluck('id')
+                    ->unique()
+                    ->sort()
+                    ->values()
+                    ->all();
+
+                if (! empty($variation_ids)) {
+                    \\App\\Variation::whereIn('id', $variation_ids)
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->get(['id']);
+                }
+
                 //$location_id is the key of $opening_stocks
                 foreach ($opening_stocks as $location_id => $value) {
                     $new_purchase_lines = [];
