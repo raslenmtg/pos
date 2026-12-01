@@ -45,14 +45,45 @@ class ManufacturingService
 
             $workOrder->load(['recipe.finishedVariation', 'ingredients']);
 
-            // Validate stock before consumption.
+            // Lock all ingredient variations in a stable order before checking stock.
+            // This serializes different work orders that consume the same variation.
+            $required_by_variation = [];
             foreach ($workOrder->ingredients as $ingredient) {
+                $variation_id = (int) $ingredient->variation_id;
+                if (! isset($required_by_variation[$variation_id])) {
+                    $required_by_variation[$variation_id] = [
+                        'product_id' => (int) $ingredient->product_id,
+                        'quantity' => 0,
+                    ];
+                }
+                $required_by_variation[$variation_id]['quantity'] += (float) $ingredient->required_quantity;
+            }
+
+            $variation_ids = array_keys($required_by_variation);
+            $locked_variations = Variation::whereIn('id', $variation_ids)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            if ($locked_variations->count() !== count($variation_ids)) {
+                DB::rollBack();
+
+                return [
+                    'success' => 0,
+                    'msg' => __('manufacture.insufficient_ingredient_stock'),
+                ];
+            }
+
+            // Validate the combined requirement for each variation while its lock is held.
+            foreach ($required_by_variation as $variation_id => $required) {
                 $product_details = $this->productUtil->getDetailsFromVariation(
-                    $ingredient->variation_id,
+                    $variation_id,
                     $workOrder->business_id,
                     $workOrder->location_id
                 );
-                if (empty($product_details) || (float) $product_details->qty_available < (float) $ingredient->required_quantity) {
+
+                if (empty($product_details) || (float) $product_details->qty_available < $required['quantity']) {
                     DB::rollBack();
 
                     return [
