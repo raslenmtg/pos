@@ -2926,6 +2926,30 @@ class TransactionUtil extends Util
             return false;
         }
 
+        // Keep mapping safe even when called from a flow without an outer transaction.
+        if (DB::transactionLevel() === 0) {
+            return DB::transaction(function () use ($business, $transaction_lines, $mapping_type, $check_expiry, $purchase_line_id) {
+                return $this->mapPurchaseSell($business, $transaction_lines, $mapping_type, $check_expiry, $purchase_line_id);
+            });
+        }
+
+        // Serialize FIFO/LIFO allocation for the same variation. Acquire locks in a
+        // stable order so multi-line transactions do not lock variations arbitrarily.
+        $variation_ids = collect($transaction_lines)
+            ->pluck('variation_id')
+            ->filter()
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
+
+        if (! empty($variation_ids)) {
+            Variation::whereIn('id', $variation_ids)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get(['id']);
+        }
+
         if (! empty($business['pos_settings']) && ! is_array($business['pos_settings'])) {
             $business['pos_settings'] = json_decode($business['pos_settings'], true);
         }
@@ -3030,9 +3054,9 @@ class TransactionUtil extends Util
                                 'updated_at' => \Carbon::now(),
                             ];
 
-                        //Update purchase line
+                        //Update purchase line atomically while the variation lock is held.
                         PurchaseLine::where('id', $row->purchase_lines_id)
-                            ->update(['quantity_adjusted' => $row->quantity_adjusted + $qty_allocated]);
+                            ->increment('quantity_adjusted', $qty_allocated);
                     }
                 } elseif ($mapping_type == 'purchase') {
                     //Mapping of purchase
@@ -3043,9 +3067,9 @@ class TransactionUtil extends Util
                             'created_at' => \Carbon::now(),
                             'updated_at' => \Carbon::now(),
                         ];
-                        //Update purchase line
+                        //Update purchase line atomically while the variation lock is held.
                         PurchaseLine::where('id', $row->purchase_lines_id)
-                            ->update(['quantity_sold' => $row->quantity_sold + $qty_allocated]);
+                            ->increment('quantity_sold', $qty_allocated);
                     }
                 } elseif ($mapping_type == 'production_purchase') {
                     //Mapping of purchase
@@ -3057,9 +3081,9 @@ class TransactionUtil extends Util
                             'updated_at' => \Carbon::now(),
                         ];
 
-                        //Update purchase line
+                        //Update purchase line atomically while the variation lock is held.
                         PurchaseLine::where('id', $row->purchase_lines_id)
-                            ->update(['mfg_quantity_used' => $row->mfg_quantity_used + $qty_allocated]);
+                            ->increment('mfg_quantity_used', $qty_allocated);
                     }
                 }
 
