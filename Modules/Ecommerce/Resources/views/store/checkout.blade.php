@@ -38,7 +38,7 @@
                         <label>Adresse de livraison <span class="text-danger">*</span></label>
                         <textarea name="customer_address" class="form-control" rows="3" placeholder="Rue, ville, code postal..." required style="border-radius:6px;">{{ old('customer_address') }}</textarea>
                     </div>
-                    <button type="submit" class="btn btn-primary btn-lg btn-block" style="border-radius:8px;background:#1a73e8;border-color:#1a73e8;margin-top:8px;">
+                    <button type="submit" class="btn btn-primary btn-lg btn-block" style="border-radius:var(--ec-radius);background:var(--ec-primary);border-color:var(--ec-primary);margin-top:8px;">
                         <i class="fa fa-check-circle"></i> Confirmer la commande
                     </button>
                 </form>
@@ -62,11 +62,13 @@
                 </div>
                 @endforeach
                 <hr>
-                <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:700;color:#1a73e8;">
+                <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:700;color:var(--ec-primary);">
                     <span>Total</span>
                     <span>{{ number_format($total, 2) }} DT</span>
                 </div>
-                <p style="color:#6c757d;font-size:12px;margin-top:12px;"><i class="fa fa-info-circle"></i> Paiement à la livraison. Vous serez contacté pour confirmer votre commande.</p>
+                @if($store['checkout_note'] !== '')
+                    <p style="color:#6c757d;font-size:12px;margin-top:12px;"><i class="fa fa-info-circle"></i> {{ $store['checkout_note'] }}</p>
+                @endif
             </div>
         </div>
     </div>

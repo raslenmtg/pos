@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Ecommerce\Http\Controllers\OnlineStoreController;
 use Modules\Ecommerce\Http\Controllers\OnlineOrdersController;
+use Modules\Ecommerce\Http\Controllers\StorefrontCustomizerController;
 
 /*
 |--------------------------------------------------------------------------
@@ -58,4 +59,18 @@ Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'AdminSidebarMen
         Route::get('/{id}', [OnlineOrdersController::class, 'show'])->name('show');
         Route::delete('/{id}', [OnlineOrdersController::class, 'delete'])->name('delete');
         Route::post('/{id}/finalize', [OnlineOrdersController::class, 'finalize'])->name('finalize');
+    });
+
+/*
+|--------------------------------------------------------------------------
+| Admin — Storefront Customizer (requires auth + "ecommerce" permission)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['web', 'auth', 'SetSessionData', 'language', 'AdminSidebarMenu', 'CheckUserLogin'])
+    ->prefix('storefront-customizer')
+    ->name('ecom.customizer.')
+    ->group(function () {
+        Route::get('/', [StorefrontCustomizerController::class, 'index'])->name('index');
+        Route::post('/', [StorefrontCustomizerController::class, 'update'])->name('update');
+        Route::post('/reset', [StorefrontCustomizerController::class, 'reset'])->name('reset');
     });

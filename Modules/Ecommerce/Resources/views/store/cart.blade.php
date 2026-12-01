@@ -14,7 +14,7 @@
             <div class="text-center" style="padding:60px 0;">
                 <i class="fa fa-shopping-cart" style="font-size:60px;color:#c8d0da;"></i>
                 <h3 style="color:#a0aab4;margin-top:16px;">Votre panier est vide</h3>
-                <a href="{{ route('ecom.dev.index', $subdomain) }}" class="btn btn-primary" style="margin-top:12px;border-radius:8px;background:#1a73e8;border-color:#1a73e8;">
+                <a href="{{ route('ecom.dev.index', $subdomain) }}" class="btn btn-primary" style="margin-top:12px;border-radius:var(--ec-radius);background:var(--ec-primary);border-color:var(--ec-primary);">
                     <i class="fa fa-arrow-left"></i> Continuer les achats
                 </a>
             </div>
@@ -80,10 +80,10 @@
                             <span>Livraison</span><span>À confirmer</span>
                         </div>
                         <hr>
-                        <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:700;color:#1a73e8;margin-bottom:20px;">
+                        <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:700;color:var(--ec-primary);margin-bottom:20px;">
                             <span>Total</span><span id="cart-total">{{ number_format($total, 2) }} DT</span>
                         </div>
-<a href="{{ route('ecom.dev.checkout', $subdomain) }}" id="checkout-btn" class="btn btn-primary btn-block btn-lg" style="border-radius:8px;background:#1a73e8;border-color:#1a73e8;">
+<a href="{{ route('ecom.dev.checkout', $subdomain) }}" id="checkout-btn" class="btn btn-primary btn-block btn-lg" style="border-radius:var(--ec-radius);background:var(--ec-primary);border-color:var(--ec-primary);">
                              <i class="fa fa-credit-card"></i> Passer la commande
                          </a>
                      </div>
