@@ -37,6 +37,13 @@ class InvoiceScanController extends Controller
 
         $supplierId = $request->input('supplier_id') ?: null;
 
+        if ($supplierId && ! \\App\\Contact::where('business_id', $businessId)
+            ->where('type', 'supplier')
+            ->where('id', $supplierId)
+            ->exists()) {
+            return response()->json(['success' => false, 'message' => 'Invalid supplier.'], 422);
+        }
+
         // Store the file temporarily
         $path = $request->file('invoice_file')->store('temp_invoices', 'local');
         $absolutePath = Storage::disk('local')->path($path);
@@ -158,16 +165,37 @@ class InvoiceScanController extends Controller
         }
 
         $request->validate([
-            'items'       => 'required|array',
+            'items' => 'required|array',
+            'items.*' => 'required|array',
+            'items.*.product_id' => 'nullable|integer',
+            'items.*.ocr_text' => 'nullable|string|max:1000',
             'supplier_id' => 'nullable|integer',
         ]);
 
         $businessId = $request->session()->get('user.business_id');
         $supplierId = $request->input('supplier_id') ?: null;
-        $items      = $request->input('items');
+        $items = $request->input('items');
 
-        // Only process items where a product was actually selected
+        if ($supplierId && ! \\App\\Contact::where('business_id', $businessId)
+            ->where('type', 'supplier')
+            ->where('id', $supplierId)
+            ->exists()) {
+            return response()->json(['success' => false, 'message' => 'Invalid supplier.'], 422);
+        }
+
+        // Only process items where a product was actually selected.
         $itemsWithProduct = array_values(array_filter($items, fn ($i) => ! empty($i['product_id'])));
+
+        $productIds = array_values(array_unique(array_column($itemsWithProduct, 'product_id')));
+        if (! empty($productIds)) {
+            $validProductCount = Product::where('business_id', $businessId)
+                ->whereIn('id', $productIds)
+                ->count();
+
+            if ($validProductCount !== count($productIds)) {
+                return response()->json(['success' => false, 'message' => 'One or more selected products are invalid.'], 422);
+            }
+        }
 
         $this->mappingService->confirmMappings($businessId, $supplierId, $itemsWithProduct);
 
