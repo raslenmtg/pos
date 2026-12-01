@@ -81,7 +81,15 @@ class InvoiceScanController extends Controller
         // Enrich each item with variation_id (first variation of the product)
         foreach ($items as &$item) {
             if (! empty($item['product_id'])) {
-                $variation = Variation::where('product_id', $item['product_id'])
+                $product = Product::where('business_id', $businessId)->find($item['product_id']);
+
+                if (! $product) {
+                    $item['product_id'] = null;
+                    $item['variation_id'] = null;
+                    continue;
+                }
+
+                $variation = Variation::where('product_id', $product->id)
                     ->orderBy('id')
                     ->first();
                 $item['variation_id'] = $variation ? $variation->id : null;
