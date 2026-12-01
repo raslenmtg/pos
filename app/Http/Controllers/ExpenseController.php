@@ -903,15 +903,41 @@ class ExpenseController extends Controller
 
     public function exportTEJ(Request $request)
     {
-        $ids = $request->input('ids', []);
+        if (! auth()->user()->can('all_expense.access') && ! auth()->user()->can('view_own_expense')) {
+            abort(403, 'Unauthorized action.');
+        }
 
-        // Get expenses with related data
-        $expenses = Transaction::whereIn('id', $ids)
-            ->with(['contact', 'tax', 'business', 'location'])
-            ->where('type', 'expense')
-            ->get();
+        $validated = $request->validate([
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'required|integer|distinct',
+        ]);
 
-        if ($expenses->isEmpty()) {
+        $business_id = $request->session()->get('user.business_id');
+        $ids = $validated['ids'];
+
+        // Keep the export within the current business and the user's visible expenses.
+        $query = Transaction::where('business_id', $business_id)
+            ->whereIn('id', $ids)
+            ->where('type', 'expense');
+
+        $permitted_locations = auth()->user()->permitted_locations();
+        if ($permitted_locations != 'all') {
+            $query->whereIn('location_id', $permitted_locations);
+        }
+
+        $is_admin = $this->moduleUtil->is_admin(auth()->user(), $business_id);
+        if (! $is_admin && ! auth()->user()->can('all_expense.access')) {
+            $user_id = auth()->user()->id;
+            $query->where(function ($q) use ($user_id) {
+                $q->where('created_by', $user_id)
+                    ->orWhere('expense_for', $user_id);
+            });
+        }
+
+        // Reject the whole export if any submitted ID is outside the user's scope.
+        $expenses = $query->with(['contact', 'tax', 'business', 'location'])->get();
+
+        if ($expenses->count() !== count($ids)) {
             return response()->json(['error' => 'No expenses found'], 404);
         }
 
