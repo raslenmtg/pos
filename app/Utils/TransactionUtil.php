@@ -3024,7 +3024,9 @@ class TransactionUtil extends Util
                 'PL.quantity_returned as quantity_returned',
                 'PL.mfg_quantity_used as mfg_quantity_used',
                 'transactions.invoice_no'
-                    )->get();
+                    )
+                    ->lockForUpdate()
+                    ->get();
 
             $purchase_sell_map = [];
 
