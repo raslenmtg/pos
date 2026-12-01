@@ -191,7 +191,7 @@ class GroupedInvoiceController extends Controller
             $validator = validator($request->all(), [
                 'contact_id' => 'required|integer|exists:contacts,id',
                 'sale_ids' => 'required|array|min:1',
-                'sale_ids.*' => 'integer|exists:transactions,id',
+                'sale_ids.*' => 'required|integer|distinct|exists:transactions,id',
                 'transaction_date' => 'required|date',
                 'invoice_no' => 'nullable|string|max:100',
                 'location_id' => 'nullable|integer|exists:business_locations,id',
@@ -211,14 +211,21 @@ class GroupedInvoiceController extends Controller
 
             $sale_ids = $request->input('sale_ids');
 
+            DB::beginTransaction();
+
+            // Lock the selected sales before checking whether they are already grouped.
             $sales = Transaction::where('business_id', $business_id)
                 ->where('type', 'sell')
                 ->where('status', 'final')
                 ->whereIn('id', $sale_ids)
+                ->orderBy('id')
+                ->lockForUpdate()
                 ->with('payment_lines')
                 ->get();
 
             if ($sales->count() !== count($sale_ids)) {
+                DB::rollBack();
+
                 return ['success' => 0, 'msg' => 'Une ou plusieurs ventes sélectionnées sont invalides.'];
             }
 
@@ -226,17 +233,21 @@ class GroupedInvoiceController extends Controller
 
             foreach ($sales as $sale) {
                 if ($sale->contact_id != $contact->id) {
+                    DB::rollBack();
+
                     return ['success' => 0, 'msg' => 'Toutes les ventes doivent appartenir au même client.'];
                 }
                 if ($sale->location_id != $location_id) {
+                    DB::rollBack();
+
                     return ['success' => 0, 'msg' => 'Toutes les ventes doivent être du même emplacement. Filtrez par emplacement.'];
                 }
                 if ($sale->grouped_invoice_id) {
+                    DB::rollBack();
+
                     return ['success' => 0, 'msg' => 'La vente #' . $sale->invoice_no . ' fait déjà partie d\'une facture groupée.'];
                 }
             }
-
-            DB::beginTransaction();
 
             $invoice_no = $request->input('invoice_no');
             if (empty($invoice_no)) {
