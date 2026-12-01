@@ -39,7 +39,7 @@ class SmartQuantityService
             $current_stock = $stock->current_stock;
 
             // Get daily velocity for this variation
-            $daily_velocity = $this->getDailyVelocity($variation_id);
+            $daily_velocity = $this->getDailyVelocity($variation_id, $business_id, $location_id);
 
             // Skip if no sales velocity (no stock movement)
             if ($daily_velocity <= 0) {
@@ -55,7 +55,7 @@ class SmartQuantityService
                 $reorder_qty = max(0, ($daily_velocity * 30) - $current_stock);
 
                 // Get best supplier
-                $supplier = $this->getBestSupplier($variation_id);
+                $supplier = $this->getBestSupplier($variation_id, $business_id);
 
                 // Get product variation details
                 $variation = DB::table('variations')
@@ -90,7 +90,7 @@ class SmartQuantityService
      * @param int $variation_id Product variation ID
      * @return float Daily velocity (average units sold per day)
      */
-    public function getDailyVelocity($variation_id)
+    public function getDailyVelocity($variation_id, $business_id = null, $location_id = null)
     {
         $ninety_days_ago = Carbon::now()->subDays(90);
 
@@ -98,6 +98,9 @@ class SmartQuantityService
             ->join('transactions', 'transaction_sell_lines.transaction_id', '=', 'transactions.id')
             ->where('variation_id', $variation_id)
             ->where('transactions.type', 'sell')
+            ->where('transactions.status', 'final')
+            ->when($business_id, fn ($q) => $q->where('transactions.business_id', $business_id))
+            ->when($location_id, fn ($q) => $q->where('transactions.location_id', $location_id))
             ->where('transactions.transaction_date', '>=', $ninety_days_ago)
             ->select(
                 DB::raw('DATE(transactions.transaction_date) as date'),
@@ -184,7 +187,7 @@ class SmartQuantityService
      * @param int $variation_id Product variation ID
      * @return array|null Supplier details with unit price, or null if no supplier found
      */
-    public function getBestSupplier($variation_id)
+    public function getBestSupplier($variation_id, $business_id = null)
     {
         $six_months_ago = Carbon::now()->subMonths(6);
 
@@ -194,6 +197,9 @@ class SmartQuantityService
             ->where('purchase_lines.variation_id', $variation_id)
             ->where('transactions.transaction_date', '>=', $six_months_ago)
             ->where('transactions.type', 'purchase')
+            ->where('transactions.status', 'received')
+            ->when($business_id, fn ($q) => $q->where('transactions.business_id', $business_id))
+            ->whereIn('contacts.type', ['supplier', 'both'])
             ->select(
                 'contacts.id as supplier_id',
                 'contacts.name as supplier_name',
