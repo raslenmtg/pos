@@ -3373,7 +3373,7 @@ class TransactionUtil extends Util
 
         //Get detail of purchase lines deleted
         if (! empty($delete_purchase_lines)) {
-            $purchase_lines = $delete_purchase_lines->toArray() + $purchase_lines;
+            $purchase_lines = array_merge($delete_purchase_lines->toArray(), $purchase_lines);
         }
 
         //All sell lines & Stock adjustment lines.
