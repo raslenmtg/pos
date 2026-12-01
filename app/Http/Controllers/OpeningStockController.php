@@ -6,6 +6,7 @@ use App\BusinessLocation;
 use App\Product;
 use App\PurchaseLine;
 use App\Transaction;
+use App\Variation;
 use App\Utils\ProductUtil;
 use App\Utils\TransactionUtil;
 use Illuminate\Http\Request;
@@ -202,7 +203,7 @@ class OpeningStockController extends Controller
                     ->all();
 
                 if (! empty($variation_ids)) {
-                    \\App\\Variation::whereIn('id', $variation_ids)
+                    Variation::whereIn('id', $variation_ids)
                         ->orderBy('id')
                         ->lockForUpdate()
                         ->get(['id']);
