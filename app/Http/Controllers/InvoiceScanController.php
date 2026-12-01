@@ -37,7 +37,7 @@ class InvoiceScanController extends Controller
 
         $supplierId = $request->input('supplier_id') ?: null;
 
-        if ($supplierId && ! \\App\\Contact::where('business_id', $businessId)
+        if ($supplierId && ! \App\Contact::where('business_id', $businessId)
             ->where('type', 'supplier')
             ->where('id', $supplierId)
             ->exists()) {
@@ -176,7 +176,7 @@ class InvoiceScanController extends Controller
         $supplierId = $request->input('supplier_id') ?: null;
         $items = $request->input('items');
 
-        if ($supplierId && ! \\App\\Contact::where('business_id', $businessId)
+        if ($supplierId && ! \App\Contact::where('business_id', $businessId)
             ->where('type', 'supplier')
             ->where('id', $supplierId)
             ->exists()) {
