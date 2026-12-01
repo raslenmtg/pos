@@ -3,12 +3,21 @@
 @section('title', 'Boutique — '.$business->name)
 
 @section('content')
-<div class="page-hero">
-    <div class="container">
-        <h1><i class="fa fa-store"></i> {{ $business->name }}</h1>
-        <p>Découvrez nos produits et commandez en ligne</p>
+@if($store['show_hero'])
+    <div class="page-hero"
+         @if($store['hero_image'] !== '')
+         style="background-image: {{ $store['hero_overlay'] }}, url('{{ asset('uploads/storefront/'.$store['hero_image']) }}');"
+         @endif>
+        <div class="container">
+            <h1><i class="fa fa-store"></i> {{ $store['hero_title'] !== '' ? $store['hero_title'] : $business->name }}</h1>
+            @if($store['hero_subtitle'] !== '')
+                <p>{{ $store['hero_subtitle'] }}</p>
+            @endif
+        </div>
     </div>
-</div>
+@else
+    <div style="height:24px;"></div>
+@endif
 
 <div class="container">
     @if(request('q'))
@@ -30,7 +39,7 @@
                     $variation = $product->variations->first();
                     $price = $variation ? $variation->sell_price_inc_tax : 0;
                 @endphp
-                <div class="col-sm-4 col-md-3 col-xs-6">
+                <div class="{{ $store['col_class'] }}">
                     <div class="product-card">
                         <a href="{{ route('ecom.dev.show', [$subdomain, $product->id]) }}" style="display:block;text-decoration:none;">
                             <div class="product-img">
@@ -50,7 +59,7 @@
                                 </a>
                             </p>
                             <div class="product-price">{{ number_format($price, 2) }} DT</div>
-                            @if($variation)
+                            @if($variation && $store['show_add_to_cart'])
                                 <form action="{{ route('ecom.dev.addToCart', $subdomain) }}" method="POST">
                                     @csrf
                                     <input type="hidden" name="variation_id" value="{{ $variation->id }}">

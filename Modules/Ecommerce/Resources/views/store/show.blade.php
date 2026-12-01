@@ -21,7 +21,7 @@
             </div>
             <div class="col-md-7">
                 <div style="background:#fff;border-radius:10px;padding:28px;box-shadow:0 2px 8px rgba(0,0,0,.07);">
-                    <h1 style="font-size:24px;font-weight:700;color:#2d3a4b;margin-top:0;">{{ $product->name }}</h1>
+                    <h1 style="font-size:24px;font-weight:700;color:var(--ec-dark);margin-top:0;">{{ $product->name }}</h1>
 
                     @if($product->product_description)
                         <p style="color:#5f6b7a;line-height:1.7;">{{ $product->product_description }}</p>
@@ -42,7 +42,7 @@
                             </div>
                             <div style="margin:16px 0;">
                                 <div style="font-size:13px;color:#888;margin-bottom:2px;">Prix unitaire</div>
-                                <div style="font-size:28px;font-weight:700;color:#1a73e8;" id="selected-price">
+                                <div style="font-size:28px;font-weight:700;color:var(--ec-primary);" id="selected-price">
                                     {{ number_format($product->variations->first()->sell_price_inc_tax, 2) }} DT
                                 </div>
                             </div>
@@ -51,9 +51,9 @@
                                 <input type="number" name="quantity" id="product-qty" value="1" min="1" class="form-control">
                             </div>
                             <div style="font-size:15px;color:#5f6b7a;margin-bottom:16px;">
-                                Total : <strong id="line-total" style="color:#2d3a4b;">{{ number_format($product->variations->first()->sell_price_inc_tax, 2) }} DT</strong>
+                                Total : <strong id="line-total" style="color:var(--ec-dark);">{{ number_format($product->variations->first()->sell_price_inc_tax, 2) }} DT</strong>
                             </div>
-                            <button type="submit" class="btn btn-primary btn-lg" style="border-radius:8px;background:#1a73e8;border-color:#1a73e8;">
+                            <button type="submit" class="btn btn-primary btn-lg" style="border-radius:var(--ec-radius);background:var(--ec-primary);border-color:var(--ec-primary);">
                                 <i class="fa fa-cart-plus"></i> Ajouter au panier
                             </button>
                         </form>
@@ -61,7 +61,7 @@
                         @php $v = $product->variations->first(); @endphp
                         <div style="margin:16px 0;">
                             <div style="font-size:13px;color:#888;margin-bottom:2px;">Prix unitaire</div>
-                            <div style="font-size:32px;font-weight:700;color:#1a73e8;" id="selected-price" data-unit="{{ $v->sell_price_inc_tax }}">
+                            <div style="font-size:32px;font-weight:700;color:var(--ec-primary);" id="selected-price" data-unit="{{ $v->sell_price_inc_tax }}">
                                 {{ number_format($v->sell_price_inc_tax, 2) }} DT
                             </div>
                         </div>
@@ -73,9 +73,9 @@
                                 <input type="number" name="quantity" id="product-qty" value="1" min="1" class="form-control">
                             </div>
                             <div style="font-size:15px;color:#5f6b7a;margin-bottom:16px;">
-                                Total : <strong id="line-total" style="color:#2d3a4b;">{{ number_format($v->sell_price_inc_tax, 2) }} DT</strong>
+                                Total : <strong id="line-total" style="color:var(--ec-dark);">{{ number_format($v->sell_price_inc_tax, 2) }} DT</strong>
                             </div>
-                            <button type="submit" class="btn btn-primary btn-lg" style="border-radius:8px;background:#1a73e8;border-color:#1a73e8;">
+                            <button type="submit" class="btn btn-primary btn-lg" style="border-radius:var(--ec-radius);background:var(--ec-primary);border-color:var(--ec-primary);">
                                 <i class="fa fa-cart-plus"></i> Ajouter au panier
                             </button>
                         </form>
