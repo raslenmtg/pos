@@ -134,7 +134,7 @@ class GroupedInvoiceController extends Controller
                     }
                     $chips = '';
                     foreach (explode('|||', $row->sales_invoices) as $invoice_no) {
-                        $chips .= '<span class="label label-info" style="display:inline-block; margin:1px 2px;">' . $invoice_no . '</span>';
+                        $chips .= '<span class="label label-info" style="display:inline-block; margin:1px 2px;">' . e($invoice_no) . '</span>';
                     }
                     return $chips;
                 })
