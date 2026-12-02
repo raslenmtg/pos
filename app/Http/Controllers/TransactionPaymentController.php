@@ -305,7 +305,7 @@ class TransactionPaymentController extends Controller
                 ? auth()->user()->can('edit_purchase_payment')
                 : (in_array($transaction->type, ['sell', 'sell_return'])
                     ? auth()->user()->can('edit_sell_payment')
-                    : ($transaction->type == 'expense'
+                    : (in_array($transaction->type, ['expense', 'expense_refund'])
                         ? (auth()->user()->can('all_expense.access')
                             || (auth()->user()->can('view_own_expense') && $transaction->created_by == auth()->id()))
                         : ($transaction->type == 'hms_booking' && auth()->user()->can('hms.edit_booking_payment'))));
