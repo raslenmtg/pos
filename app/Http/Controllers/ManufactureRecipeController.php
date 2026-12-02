@@ -203,7 +203,12 @@ class ManufactureRecipeController extends Controller
         $ingredient_qtys = $request->input('ingredient_qty');
         $ingredient_wastage = $request->input('ingredient_wastage', []);
 
-        DB::transaction(function () use ($request, $recipe, $finished_variation, $ingredient_ids, $variations, $ingredient_qtys, $ingredient_wastage) {
+        DB::transaction(function () use ($request, $business_id, $id, $finished_variation, $ingredient_ids, $variations, $ingredient_qtys, $ingredient_wastage) {
+            // Work-order creation takes the same recipe lock before copying its ingredients.
+            $recipe = MfgRecipe::where('business_id', $business_id)
+                ->lockForUpdate()
+                ->findOrFail($id);
+
             $recipe->update([
                 'name' => $request->input('name'),
                 'finished_product_id' => $finished_variation->product_id,
