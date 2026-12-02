@@ -3308,7 +3308,7 @@ class TransactionUtil extends Util
 
             $business_ids = $adjustment_lines->pluck('business_id')->unique()->values();
             if ($business_ids->count() !== 1) {
-                throw new \\RuntimeException('Stock adjustment lines must belong to one business.');
+                throw new \RuntimeException('Stock adjustment lines must belong to one business.');
             }
 
             $variation_ids = $adjustment_lines->pluck('variation_id')
@@ -3326,7 +3326,7 @@ class TransactionUtil extends Util
                 ->pluck('id');
 
             if ($locked_variations->count() !== $variation_ids->count()) {
-                throw new \\RuntimeException('A stock adjustment contains a variation outside its business.');
+                throw new \RuntimeException('A stock adjustment contains a variation outside its business.');
             }
 
             $map_line = TransactionSellLinesPurchaseLines::whereIn('stock_adjustment_line_id', $line_ids)
