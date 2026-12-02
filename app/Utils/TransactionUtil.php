@@ -4534,6 +4534,34 @@ class TransactionUtil extends Util
      */
     public function deleteSale($business_id, $transaction_id)
     {
+        $permitted_locations = auth()->user()->permitted_locations();
+
+        $transaction_query = Transaction::where('id', $transaction_id)
+            ->where('business_id', $business_id)
+            ->whereIn('type', ['sell', 'sales_order']);
+
+        if ($permitted_locations != 'all') {
+            $transaction_query->whereIn('location_id', $permitted_locations);
+        }
+
+        $transaction = $transaction_query
+            ->with(['sell_lines', 'payment_lines'])
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        // Enforce the permission that matches the actual transaction type.
+        if ($transaction->type == 'sales_order') {
+            if (! auth()->user()->can('so.delete')) {
+                abort(403, 'Unauthorized action.');
+            }
+        } elseif ($transaction->is_direct_sale) {
+            if (! auth()->user()->can('direct_sell.delete')) {
+                abort(403, 'Unauthorized action.');
+            }
+        } elseif (! auth()->user()->can('sell.delete')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         //Check if return exist then not allowed
         if ($this->isReturnExist($transaction_id)) {
             $output = [
@@ -4543,12 +4571,6 @@ class TransactionUtil extends Util
 
             return $output;
         }
-
-        $transaction = Transaction::where('id', $transaction_id)
-                    ->where('business_id', $business_id)
-                    ->whereIn('type', ['sell', 'sales_order'])
-                    ->with(['sell_lines', 'payment_lines'])
-                    ->first();
 
         if (! empty($transaction)) {
             $log_properities = [
