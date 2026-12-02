@@ -378,6 +378,15 @@ class TransactionPaymentController extends Controller
                         abort(403, 'Unauthorized action.');
                     }
 
+                    if (! empty($payment->parent_id)) {
+                        TransactionPayment::where('id', $payment->parent_id)
+                            ->whereNull('transaction_id')
+                            ->where('payment_for', $transaction->contact_id)
+                            ->whereIn('payment_for', Contact::where('business_id', $business_id)->select('id'))
+                            ->lockForUpdate()
+                            ->firstOrFail();
+                    }
+
                     TransactionPayment::deletePayment($payment);
                 } else { //advance payment
                     $contact = Contact::where('business_id', $business_id)
