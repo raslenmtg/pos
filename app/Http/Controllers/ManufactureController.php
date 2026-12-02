@@ -138,6 +138,10 @@ class ManufactureController extends Controller
         $work_order_query = MfgWorkOrder::where('business_id', $business_id)
             ->with(['recipe.finishedVariation', 'ingredients.variation.product', 'location', 'consumptionTransaction', 'productionTransaction']);
 
+        if (! auth()->user()->can('purchase.view') && auth()->user()->can('view_own_purchase')) {
+            $work_order_query->where('created_by', $request->session()->get('user.id'));
+        }
+
         $permitted_locations = auth()->user()->permitted_locations();
         if ($permitted_locations != 'all') {
             $work_order_query->whereIn('location_id', $permitted_locations);
@@ -266,11 +270,21 @@ class ManufactureController extends Controller
             ->first();
 
         // mapping traceability metric (how much ingredient consumption was mapped to purchase lines).
-        $mapped_rows = TransactionSellLinesPurchaseLines::join('transaction_sell_lines as tsl', 'transaction_sell_lines_purchase_lines.sell_line_id', '=', 'tsl.id')
+        $mapped_rows_query = TransactionSellLinesPurchaseLines::join('transaction_sell_lines as tsl', 'transaction_sell_lines_purchase_lines.sell_line_id', '=', 'tsl.id')
             ->join('transactions as t', 'tsl.transaction_id', '=', 't.id')
+            ->join('mfg_work_orders as wo', 't.id', '=', 'wo.consumption_transaction_id')
             ->where('t.business_id', $business_id)
-            ->where('t.type', 'production_sell')
-            ->count();
+            ->where('t.type', 'production_sell');
+
+        if ($permitted_locations != 'all') {
+            $mapped_rows_query->whereIn('wo.location_id', $permitted_locations);
+        }
+
+        if (! auth()->user()->can('purchase.view') && auth()->user()->can('view_own_purchase')) {
+            $mapped_rows_query->where('wo.created_by', $request->session()->get('user.id'));
+        }
+
+        $mapped_rows = $mapped_rows_query->count();
 
         return view('manufacture.work_orders.report', compact('work_orders', 'summary', 'mapped_rows'));
     }
