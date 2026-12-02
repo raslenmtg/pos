@@ -99,7 +99,7 @@ class ManufactureController extends Controller
                 'business_id' => $business_id,
                 'location_id' => $location->id,
                 'recipe_id' => $recipe->id,
-                'ref_no' => $this->generateWorkOrderRef($business_id),
+                'ref_no' => null,
                 'status' => 'draft',
                 'started_at' => now(),
                 'planned_output_qty' => $planned_output_qty,
@@ -108,6 +108,12 @@ class ManufactureController extends Controller
                 'wastage_cost' => $request->input('wastage_cost', 0),
                 'notes' => $request->input('notes'),
                 'created_by' => $request->session()->get('user.id'),
+            ]);
+
+            // Use the generated primary key as the sequence component so
+            // simultaneous work-order creations cannot receive the same ref.
+            $work_order->update([
+                'ref_no' => 'OF-' . now()->format('Ymd') . '-' . str_pad((string) $work_order->id, 4, '0', STR_PAD_LEFT),
             ]);
 
             $ingredients = [];
@@ -247,13 +253,6 @@ class ManufactureController extends Controller
         return view('manufacture.work_orders.report', compact('work_orders', 'summary', 'mapped_rows'));
     }
 
-    private function generateWorkOrderRef($business_id)
-    {
-        $count = MfgWorkOrder::where('business_id', $business_id)
-            ->whereDate('created_at', now()->toDateString())
-            ->count() + 1;
 
-        return 'OF-' . now()->format('Ymd') . '-' . str_pad((string) $count, 4, '0', STR_PAD_LEFT);
-    }
 }
 
