@@ -572,7 +572,7 @@ class StockAdjustmentController extends Controller
             DB::beginTransaction();
 
             // Coordinate the stock mutation with other writers using the variation lock.
-            \\App\\Variation::where('id', $purchase_line->variation_id)
+            \App\Variation::where('id', $purchase_line->variation_id)
                 ->whereHas('product', function ($query) use ($business_id) {
                     $query->where('business_id', $business_id);
                 })
@@ -596,7 +596,7 @@ class StockAdjustmentController extends Controller
                 'type' => 'stock_adjustment',
                 'business_id' => $business_id,
                 'created_by' => $user_id,
-                'transaction_date' => \\Carbon::now()->format('Y-m-d'),
+                'transaction_date' => \Carbon::now()->format('Y-m-d'),
                 'total_amount_recovered' => 0,
                 'location_id' => $purchase_line->transaction->location_id,
                 'adjustment_type' => 'normal',
@@ -636,12 +636,12 @@ class StockAdjustmentController extends Controller
                 'success' => 1,
                 'msg' => __('lang_v1.stock_removed_successfully'),
             ];
-        } catch (\\Exception $e) {
+        } catch (\Exception $e) {
             DB::rollBack();
-            \\Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
+            \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
             $msg = trans('messages.something_went_wrong');
 
-            if (get_class($e) == \\App\\Exceptions\\PurchaseSellMismatch::class) {
+            if (get_class($e) == \\App\Exceptions\\PurchaseSellMismatch::class) {
                 $msg = $e->getMessage();
             }
 
@@ -650,4 +650,5 @@ class StockAdjustmentController extends Controller
                 'msg' => $msg,
             ];
         }
-    }}
+    }
+}
