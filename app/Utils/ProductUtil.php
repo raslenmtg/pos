@@ -2249,6 +2249,10 @@ class ProductUtil extends Util
      */
     public function getVariationStockMisMatch($business_id, $variation_id, $location_id)
     {
+        // This ID is interpolated into legacy raw SQL subqueries below.
+        // Cast it before building those expressions to prevent SQL injection.
+        $location_id = (int) $location_id;
+
         $query = Variation::leftjoin('products as p', 'p.id', '=', 'variations.product_id')
                     ->leftjoin('units', 'p.unit_id', '=', 'units.id')
                     ->leftjoin('variation_location_details as vld', 'variations.id', '=', 'vld.variation_id')
