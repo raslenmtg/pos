@@ -905,7 +905,7 @@ class ExpenseController extends Controller
     private function downloadExpenseDocumentFromUrl($url)
     {
         if (!function_exists('curl_init')) {
-            throw new \\RuntimeException('Remote document import requires the PHP cURL extension.');
+            throw new \RuntimeException('Remote document import requires the PHP cURL extension.');
         }
 
         $parts = parse_url($url);
@@ -917,7 +917,7 @@ class ExpenseController extends Controller
             isset($parts['pass']) ||
             (isset($parts['port']) && (int) $parts['port'] !== 443)
         ) {
-            throw new \\RuntimeException('Only public HTTPS document URLs on port 443 are allowed.');
+            throw new \RuntimeException('Only public HTTPS document URLs on port 443 are allowed.');
         }
 
         $host = strtolower(rtrim($parts['host'], '.'));
@@ -937,13 +937,13 @@ class ExpenseController extends Controller
         }
 
         if (empty($resolved_ips)) {
-            throw new \\RuntimeException('The document URL host could not be resolved.');
+            throw new \RuntimeException('The document URL host could not be resolved.');
         }
 
         // Reject the whole host if any returned address is private or reserved.
         foreach ($resolved_ips as $ip) {
             if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
-                throw new \\RuntimeException('Private or reserved network addresses are not allowed for document imports.');
+                throw new \RuntimeException('Private or reserved network addresses are not allowed for document imports.');
             }
         }
 
@@ -952,7 +952,7 @@ class ExpenseController extends Controller
         $curl = curl_init($url);
 
         if ($curl === false) {
-            throw new \\RuntimeException('Unable to initialize the document download.');
+            throw new \RuntimeException('Unable to initialize the document download.');
         }
 
         $options = [
@@ -991,7 +991,7 @@ class ExpenseController extends Controller
         curl_close($curl);
 
         if ($downloaded === false || $http_status < 200 || $http_status >= 300 || empty($response_body)) {
-            throw new \\RuntimeException('Unable to download the expense document: ' . ($curl_error ?: 'HTTP ' . $http_status));
+            throw new \RuntimeException('Unable to download the expense document: ' . ($curl_error ?: 'HTTP ' . $http_status));
         }
 
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
@@ -1009,17 +1009,17 @@ class ExpenseController extends Controller
         ];
 
         if (empty($allowed_types[$mime_type])) {
-            throw new \\RuntimeException('The remote document must be a JPEG, PNG, GIF, WebP image or PDF.');
+            throw new \RuntimeException('The remote document must be a JPEG, PNG, GIF, WebP image or PDF.');
         }
 
         $directory = public_path('uploads/documents');
         if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) {
-            throw new \\RuntimeException('The expense document directory is not writable.');
+            throw new \RuntimeException('The expense document directory is not writable.');
         }
 
         $new_name = (string) Str::uuid() . '.' . $allowed_types[$mime_type];
         if (file_put_contents($directory . DIRECTORY_SEPARATOR . $new_name, $response_body, LOCK_EX) === false) {
-            throw new \\RuntimeException('Unable to save the imported expense document.');
+            throw new \RuntimeException('Unable to save the imported expense document.');
         }
 
         return $new_name;
