@@ -6,6 +6,7 @@ use App\AccountTransaction;
 use App\BusinessLocation;
 use App\PurchaseLine;
 use App\Transaction;
+use App\Variation;
 use App\Utils\ProductUtil;
 use App\Utils\TransactionUtil;
 use Illuminate\Http\Request;
@@ -212,7 +213,7 @@ class PurchaseReturnController extends Controller
         }
 
         foreach ($purchase->purchase_lines as $key => $value) {
-            $qty_available = $value->quantity - $value->quantity_sold - $value->quantity_adjusted;
+            $qty_available = $value->quantity - $value->quantity_sold - $value->quantity_adjusted - $value->mfg_quantity_used;
 
             $purchase->purchase_lines[$key]->formatted_qty_available = $this->transactionUtil->num_f($qty_available);
         }
@@ -243,7 +244,7 @@ class PurchaseReturnController extends Controller
 
             $return_quantities = $request->input('returns', []);
             if (! is_array($return_quantities)) {
-                throw new \\InvalidArgumentException('Invalid purchase return quantities.');
+                throw new \InvalidArgumentException('Invalid purchase return quantities.');
             }
 
             $return_total = 0;
@@ -271,7 +272,7 @@ class PurchaseReturnController extends Controller
                 ->pluck('id');
 
             if ($locked_variations->count() !== $variation_ids->count()) {
-                throw new \\RuntimeException('The purchase contains a product variation outside this business.');
+                throw new \RuntimeException('The purchase contains a product variation outside this business.');
             }
 
             $purchase_lines = PurchaseLine::where('transaction_id', $purchase->id)
@@ -288,12 +289,12 @@ class PurchaseReturnController extends Controller
                     : 0;
 
                 if (! is_scalar($raw_return_quantity)) {
-                    throw new \\InvalidArgumentException('Invalid purchase return quantity.');
+                    throw new \InvalidArgumentException('Invalid purchase return quantity.');
                 }
 
                 $return_quantity = $this->productUtil->num_uf($raw_return_quantity);
                 if (! is_numeric($return_quantity) || ! is_finite((float) $return_quantity) || $return_quantity < 0) {
-                    throw new \\InvalidArgumentException('Purchase return quantities must be valid non-negative numbers.');
+                    throw new \InvalidArgumentException('Purchase return quantities must be valid non-negative numbers.');
                 }
 
                 $multiplier = 1;
@@ -311,7 +312,7 @@ class PurchaseReturnController extends Controller
                         - $purchase_line->mfg_quantity_used;
 
                     if ($return_quantity > max(0, $qty_available) + 0.00001) {
-                        throw new \\RuntimeException('The requested return quantity exceeds the available quantity for one or more products.');
+                        throw new \RuntimeException('The requested return quantity exceeds the available quantity for one or more products.');
                     }
                 }
 
