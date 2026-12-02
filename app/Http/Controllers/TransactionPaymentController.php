@@ -430,6 +430,9 @@ class TransactionPaymentController extends Controller
                 $output = ['success' => true,
                     'msg' => __('purchase.payment_deleted_success'),
                 ];
+            } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+                DB::rollBack();
+                throw $e;
             } catch (\Exception $e) {
                 DB::rollBack();
 
