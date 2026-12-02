@@ -250,16 +250,28 @@ class ManufactureRecipeController extends Controller
         }
 
         $business_id = $request->session()->get('user.business_id');
-        $recipe = MfgRecipe::where('business_id', $business_id)->findOrFail($id);
 
-        if ($recipe->work_orders()->count() > 0) {
+        $deleted = DB::transaction(function () use ($business_id, $id) {
+            // Work-order creation locks this same row before copying recipe ingredients.
+            $recipe = MfgRecipe::where('business_id', $business_id)
+                ->lockForUpdate()
+                ->findOrFail($id);
+
+            if ($recipe->work_orders()->exists()) {
+                return false;
+            }
+
+            $recipe->delete();
+
+            return true;
+        });
+
+        if (! $deleted) {
             return back()->with('status', [
                 'success' => 0,
                 'msg' => __('manufacture.recipe_used_in_work_orders'),
             ]);
         }
-
-        $recipe->delete();
 
         return redirect()->route('manufacture.recipes.index')->with('status', [
             'success' => 1,
