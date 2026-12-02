@@ -2932,6 +2932,42 @@ class TransactionUtil extends Util
         $allow_overselling = ! empty($business['pos_settings']['allow_overselling']) ?
                             true : false;
 
+        // Serialize every stock mapping operation for the affected variations.
+        // Acquire locks before reading purchase-line availability.
+        $variation_ids = collect($transaction_lines)
+            ->pluck('variation_id')
+            ->filter()
+            ->map(function ($id) {
+                return (int) $id;
+            })
+            ->unique()
+            ->sort()
+            ->values();
+
+        if ($variation_ids->isNotEmpty()) {
+            $locked_variations = Variation::whereIn('id', $variation_ids)
+                ->whereHas('product', function ($query) use ($business) {
+                    $query->where('business_id', $business['id']);
+                })
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get(['id', 'product_id']);
+
+            if ($locked_variations->count() !== $variation_ids->count()) {
+                throw new PurchaseSellMismatch('One or more product variations do not belong to this business.');
+            }
+
+            $variation_products = $locked_variations->pluck('product_id', 'id');
+            foreach ($transaction_lines as $transaction_line) {
+                if (
+                    isset($variation_products[$transaction_line->variation_id]) &&
+                    (int) $variation_products[$transaction_line->variation_id] !== (int) $transaction_line->product_id
+                ) {
+                    throw new PurchaseSellMismatch('A transaction line has an invalid product variation.');
+                }
+            }
+        }
+
         //Set flag to check for expired items during SELLING only.
         $stop_selling_expired = false;
         if ($check_expiry) {
@@ -2947,7 +2983,7 @@ class TransactionUtil extends Util
             $purchase_sell_map = [];
             $purchase_adjustment_map = [];
             //Check if stock is not enabled then no need to assign purchase & sell
-            $product = Product::find($line->product_id);
+            $product = Product::where('business_id', $business['id'])->find($line->product_id);
             if (empty($product) || $product->enable_stock != 1) {
                 continue;
             }
@@ -3000,7 +3036,9 @@ class TransactionUtil extends Util
                 'PL.quantity_returned as quantity_returned',
                 'PL.mfg_quantity_used as mfg_quantity_used',
                 'transactions.invoice_no'
-                    )->get();
+                    )
+                    ->lockForUpdate()
+                    ->get();
 
             $purchase_sell_map = [];
 
@@ -3032,7 +3070,7 @@ class TransactionUtil extends Util
 
                         //Update purchase line
                         PurchaseLine::where('id', $row->purchase_lines_id)
-                            ->update(['quantity_adjusted' => $row->quantity_adjusted + $qty_allocated]);
+                            ->increment('quantity_adjusted', $qty_allocated);
                     }
                 } elseif ($mapping_type == 'purchase') {
                     //Mapping of purchase
@@ -3045,7 +3083,7 @@ class TransactionUtil extends Util
                         ];
                         //Update purchase line
                         PurchaseLine::where('id', $row->purchase_lines_id)
-                            ->update(['quantity_sold' => $row->quantity_sold + $qty_allocated]);
+                            ->increment('quantity_sold', $qty_allocated);
                     }
                 } elseif ($mapping_type == 'production_purchase') {
                     //Mapping of purchase
@@ -3059,7 +3097,7 @@ class TransactionUtil extends Util
 
                         //Update purchase line
                         PurchaseLine::where('id', $row->purchase_lines_id)
-                            ->update(['mfg_quantity_used' => $row->mfg_quantity_used + $qty_allocated]);
+                            ->increment('mfg_quantity_used', $qty_allocated);
                     }
                 }
 
