@@ -171,16 +171,29 @@ class ManufactureController extends Controller
         }
 
         $business_id = $request->session()->get('user.business_id');
-        $work_order = MfgWorkOrder::where('business_id', $business_id)->findOrFail($id);
 
-        if ($work_order->status !== 'draft') {
+        $deleted = DB::transaction(function () use ($business_id, $id) {
+            // Completion locks the same work-order row before changing status.
+            // Deletion must use that lock and re-check status inside its transaction.
+            $work_order = MfgWorkOrder::where('business_id', $business_id)
+                ->lockForUpdate()
+                ->findOrFail($id);
+
+            if ($work_order->status !== 'draft') {
+                return false;
+            }
+
+            $work_order->delete();
+
+            return true;
+        });
+
+        if (! $deleted) {
             return back()->with('status', [
                 'success' => 0,
                 'msg' => __('manufacture.only_draft_can_be_deleted'),
             ]);
         }
-
-        $work_order->delete();
 
         return redirect()->route('manufacture.index')->with('status', [
             'success' => 1,
