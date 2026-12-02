@@ -530,14 +530,18 @@ class StockTransferController extends Controller
                 $products = []; //variation_id as array
 
                 foreach ($sell_lines as $sell_line) {
-                    $purchase_sell_line = TransactionSellLinesPurchaseLines::where('sell_line_id', $sell_line->id)->first();
+                    $purchase_sell_lines = TransactionSellLinesPurchaseLines::where('sell_line_id', $sell_line->id)->get();
 
-                    if (! empty($purchase_sell_line)) {
-                        //Decrease quntity sold from purchase line
-                        PurchaseLine::where('id', $purchase_sell_line->purchase_line_id)
-                                ->decrement('quantity_sold', $sell_line->quantity);
+                    if (! $purchase_sell_lines->isEmpty()) {
+                        // Restore each purchase line by the quantity recorded in its mapping.
+                        foreach ($purchase_sell_lines as $purchase_sell_line) {
+                            if ($purchase_sell_line->purchase_line_id > 0) {
+                                PurchaseLine::where('id', $purchase_sell_line->purchase_line_id)
+                                    ->decrement('quantity_sold', $purchase_sell_line->quantity);
+                            }
 
-                        $deleted_sell_purchase_ids[] = $purchase_sell_line->id;
+                            $deleted_sell_purchase_ids[] = $purchase_sell_line->id;
+                        }
 
                         //variation details
                         if (isset($products[$sell_line->variation_id])) {
