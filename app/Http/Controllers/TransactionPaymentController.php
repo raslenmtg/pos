@@ -349,6 +349,9 @@ class TransactionPaymentController extends Controller
             $output = ['success' => true,
                 'msg' => __('purchase.payment_updated_success'),
             ];
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            DB::rollBack();
+            throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
