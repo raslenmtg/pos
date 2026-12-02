@@ -474,10 +474,12 @@ class StockAdjustmentController extends Controller
 
                 DB::beginTransaction();
 
+                $business_id = request()->session()->get('user.business_id');
                 $stock_adjustment_query = Transaction::where('business_id', $business_id)
                     ->where('id', $id)
                     ->where('type', 'stock_adjustment');
 
+                $permitted_locations = auth()->user()->permitted_locations();
                 if ($permitted_locations != 'all') {
                     $stock_adjustment_query->whereIn('location_id', $permitted_locations);
                 }
