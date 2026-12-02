@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\BusinessLocation;
+use App\Contact;
 use App\PurchaseLine;
 use App\TaxRate;
 use App\Transaction;
+use App\Variation;
 use App\Utils\ModuleUtil;
 use App\Utils\ProductUtil;
 use App\Utils\TransactionUtil;
@@ -83,6 +85,17 @@ class CombinedPurchaseReturnController extends Controller
                 'tax_id', 'tax_amount', 'contact_id', ]);
             $business_id = $request->session()->get('user.business_id');
 
+            // Keep all referenced master data inside the active business.
+            BusinessLocation::where('business_id', $business_id)
+                ->findOrFail($input_data['location_id']);
+            Contact::where('business_id', $business_id)
+                ->findOrFail($input_data['contact_id']);
+
+            if (! empty($input_data['tax_id'])) {
+                TaxRate::where('business_id', $business_id)
+                    ->findOrFail($input_data['tax_id']);
+            }
+
             //Check if subscribed or not
             if (! $this->moduleUtil->isSubscribed($business_id)) {
                 return $this->moduleUtil->expiredResponse();
@@ -112,7 +125,21 @@ class CombinedPurchaseReturnController extends Controller
                 $product_data = [];
 
                 foreach ($products as $product) {
+                    Variation::where('id', $product['variation_id'])
+                        ->where('product_id', $product['product_id'])
+                        ->whereHas('product', function ($query) use ($business_id) {
+                            $query->where('business_id', $business_id);
+                        })
+                        ->firstOrFail();
+
                     $unit_price = $this->productUtil->num_uf($product['unit_price']);
+                    $quantity = $this->productUtil->num_uf($product['quantity']);
+                    if ($quantity <= 0 || $unit_price < 0) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'products' => __('validation.invalid'),
+                        ]);
+                    }
+
                     $return_line = [
                         'product_id' => $product['product_id'],
                         'variation_id' => $product['variation_id'],
@@ -120,7 +147,7 @@ class CombinedPurchaseReturnController extends Controller
                         'purchase_price' => $unit_price,
                         'pp_without_discount' => $unit_price,
                         'purchase_price_inc_tax' => $unit_price,
-                        'quantity_returned' => $this->productUtil->num_uf($product['quantity']),
+                        'quantity_returned' => $quantity,
                         'lot_number' => ! empty($product['lot_number']) ? $product['lot_number'] : null,
                         'exp_date' => ! empty($product['exp_date']) ? $this->productUtil->uf_date($product['exp_date']) : null,
                     ];
@@ -132,7 +159,7 @@ class CombinedPurchaseReturnController extends Controller
                         $product['product_id'],
                         $product['variation_id'],
                         $input_data['location_id'],
-                        $this->productUtil->num_uf($product['quantity'])
+                        $quantity
                     );
                 }
 
@@ -280,16 +307,26 @@ class CombinedPurchaseReturnController extends Controller
             $purchase_return_id = $request->input('purchase_return_id');
             $purchase_return = Transaction::where('business_id', $business_id)
                                 ->where('type', 'purchase_return')
-                                ->find($purchase_return_id);
+                                ->findOrFail($purchase_return_id);
 
             if (! empty($products)) {
                 $product_data = [];
                 $updated_purchase_lines = [];
 
                 foreach ($products as $product) {
+                    $variation = Variation::where('id', $product['variation_id'])
+                        ->where('product_id', $product['product_id'])
+                        ->whereHas('product', function ($query) use ($business_id) {
+                            $query->where('business_id', $business_id);
+                        })
+                        ->firstOrFail();
+
                     $unit_price = $this->productUtil->num_uf($product['unit_price']);
                     if (! empty($product['purchase_line_id'])) {
-                        $return_line = PurchaseLine::find($product['purchase_line_id']);
+                        // Never detach a purchase line belonging to another transaction or business.
+                        $return_line = PurchaseLine::where('transaction_id', $purchase_return->id)
+                            ->where('id', $product['purchase_line_id'])
+                            ->firstOrFail();
                         $updated_purchase_lines[] = $return_line->id;
 
                         $this->productUtil->decreaseProductQuantity(
