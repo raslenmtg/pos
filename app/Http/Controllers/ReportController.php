@@ -3417,7 +3417,10 @@ class ReportController extends Controller
             $location = BusinessLocation::where('business_id', $business_id)
                                         ->where('id', $location_id)
                                         ->first();
-            $stock_details = $this->productUtil->getVariationStockMisMatch($business_id, $variation_id, $location_id);
+
+            if (! empty($location)) {
+                $stock_details = $this->productUtil->getVariationStockMisMatch($business_id, $variation_id, $location->id);
+            }
         }
 
         $business_locations = BusinessLocation::forDropdown($business_id);
