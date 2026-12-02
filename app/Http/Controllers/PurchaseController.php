@@ -845,6 +845,8 @@ class PurchaseController extends Controller
 
                 //Check if return exist then not allowed
                 if ($this->transactionUtil->isReturnExist($id)) {
+                    DB::rollBack();
+
                     $output = [
                         'success' => false,
                         'msg' => __('lang_v1.return_exist'),
@@ -857,6 +859,8 @@ class PurchaseController extends Controller
 
                 //Check if lot numbers from the purchase is selected in sale
                 if (request()->session()->get('business.enable_lot_number') == 1 && $this->transactionUtil->isLotUsed($transaction)) {
+                    DB::rollBack();
+
                     $output = [
                         'success' => false,
                         'msg' => __('lang_v1.lot_numbers_are_used_in_sale'),
