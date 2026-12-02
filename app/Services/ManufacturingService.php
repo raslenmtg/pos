@@ -109,6 +109,16 @@ class ManufacturingService
                 ];
             }
 
+            $locked_finished_variation = $locked_variations->get($finished_variation->id);
+            if ((int) $locked_finished_variation->product_id !== (int) $workOrder->recipe->finished_product_id) {
+                DB::rollBack();
+
+                return [
+                    'success' => 0,
+                    'msg' => __('messages.something_went_wrong'),
+                ];
+            }
+
             foreach ($required_by_variation as $variation_id => $required) {
                 $locked_variation = $locked_variations->get($variation_id);
                 if ((int) $locked_variation->product_id !== $required['product_id']) {
