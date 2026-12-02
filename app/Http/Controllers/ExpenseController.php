@@ -920,7 +920,10 @@ class ExpenseController extends Controller
             throw new \RuntimeException('Only public HTTPS document URLs on port 443 are allowed.');
         }
 
-        $host = strtolower(rtrim($parts['host'], '.'));
+        $host = strtolower($parts['host']);
+        if (substr($host, -1) === '.') {
+            throw new \\RuntimeException('Document URL hosts with trailing dots are not allowed.');
+        }
         $resolved_ips = [];
 
         if (filter_var($host, FILTER_VALIDATE_IP)) {
@@ -957,6 +960,7 @@ class ExpenseController extends Controller
 
         $options = [
             CURLOPT_RETURNTRANSFER => false,
+            CURLOPT_PROXY => '',
             CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_MAXREDIRS => 0,
             CURLOPT_CONNECTTIMEOUT => 5,
@@ -992,6 +996,10 @@ class ExpenseController extends Controller
 
         if ($downloaded === false || $http_status < 200 || $http_status >= 300 || empty($response_body)) {
             throw new \RuntimeException('Unable to download the expense document: ' . ($curl_error ?: 'HTTP ' . $http_status));
+        }
+
+        if (!function_exists('finfo_open')) {
+            throw new \\RuntimeException('Remote document import requires the PHP fileinfo extension.');
         }
 
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
