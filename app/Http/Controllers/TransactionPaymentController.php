@@ -321,6 +321,9 @@ class TransactionPaymentController extends Controller
             //Update parent payment if exists
             if (! empty($payment->parent_id)) {
                 $parent_payment = TransactionPayment::where('id', $payment->parent_id)
+                    ->whereNull('transaction_id')
+                    ->where('payment_for', $transaction->contact_id)
+                    ->whereIn('payment_for', Contact::where('business_id', $business_id)->select('id'))
                     ->lockForUpdate()
                     ->firstOrFail();
                 $parent_payment->amount = $parent_payment->amount - ($payment->amount - $inputs['amount']);
