@@ -80,21 +80,21 @@ class ManufactureController extends Controller
             abort(403, 'Unauthorized location.');
         }
 
-        $recipe = MfgRecipe::where('business_id', $business_id)
-            ->with(['ingredients', 'finishedVariation'])
-            ->findOrFail($request->input('recipe_id'));
+        $created = DB::transaction(function () use ($request, $business_id, $location) {
+            // Serialize work-order creation with recipe updates/deletion.
+            $recipe = MfgRecipe::where('business_id', $business_id)
+                ->where('is_active', 1)
+                ->with(['ingredients', 'finishedVariation'])
+                ->lockForUpdate()
+                ->findOrFail($request->input('recipe_id'));
 
-        if ($recipe->ingredients->isEmpty()) {
-            return back()->withInput()->with('status', [
-                'success' => 0,
-                'msg' => __('manufacture.recipe_has_no_ingredients'),
-            ]);
-        }
+            if ($recipe->ingredients->isEmpty()) {
+                return false;
+            }
 
-        DB::transaction(function () use ($request, $business_id, $location, $recipe) {
             $planned_output_qty = (float) $request->input('planned_output_qty');
             $ratio = $planned_output_qty / max((float) $recipe->yield_quantity, 0.0001);
-    
+
             $work_order = MfgWorkOrder::create([
                 'business_id' => $business_id,
                 'location_id' => $location->id,
@@ -109,7 +109,7 @@ class ManufactureController extends Controller
                 'notes' => $request->input('notes'),
                 'created_by' => $request->session()->get('user.id'),
             ]);
-    
+
             $ingredients = [];
             foreach ($recipe->ingredients as $ingredient) {
                 $base_qty = (float) $ingredient->quantity_per_batch * $ratio;
@@ -126,7 +126,16 @@ class ManufactureController extends Controller
                 ];
             }
             $work_order->ingredients()->createMany($ingredients);
+
+            return true;
         });
+
+        if (! $created) {
+            return back()->withInput()->with('status', [
+                'success' => 0,
+                'msg' => __('manufacture.recipe_has_no_ingredients'),
+            ]);
+        }
 
         return redirect()->route('manufacture.index')->with('status', [
             'success' => 1,
