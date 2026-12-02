@@ -922,7 +922,7 @@ class ExpenseController extends Controller
 
         $host = strtolower($parts['host']);
         if (substr($host, -1) === '.') {
-            throw new \\RuntimeException('Document URL hosts with trailing dots are not allowed.');
+            throw new \RuntimeException('Document URL hosts with trailing dots are not allowed.');
         }
         $resolved_ips = [];
 
@@ -999,7 +999,7 @@ class ExpenseController extends Controller
         }
 
         if (!function_exists('finfo_open')) {
-            throw new \\RuntimeException('Remote document import requires the PHP fileinfo extension.');
+            throw new \RuntimeException('Remote document import requires the PHP fileinfo extension.');
         }
 
         $finfo = finfo_open(FILEINFO_MIME_TYPE);
