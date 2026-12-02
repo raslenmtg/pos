@@ -6,6 +6,12 @@
     <div class="container" style="padding-top:24px;">
         <ol class="breadcrumb">
             <li><a href="{{ route('ecom.dev.index', $subdomain) }}">Boutique</a></li>
+            @if($product->category)
+                <li><a href="{{ route('ecom.dev.index', ['subdomain' => $subdomain, 'category' => $product->category->id]) }}">{{ $product->category->name }}</a></li>
+            @endif
+            @if($product->sub_category)
+                <li><a href="{{ route('ecom.dev.index', ['subdomain' => $subdomain, 'sub' => $product->sub_category->id]) }}">{{ $product->sub_category->name }}</a></li>
+            @endif
             <li class="active">{{ $product->name }}</li>
         </ol>
 
@@ -21,6 +27,9 @@
             </div>
             <div class="col-md-7">
                 <div style="background:#fff;border-radius:10px;padding:28px;box-shadow:0 2px 8px rgba(0,0,0,.07);">
+                    @if($product->brand)
+                        <a class="product-brand" href="{{ route('ecom.dev.index', ['subdomain' => $subdomain, 'brand' => $product->brand->id]) }}" style="font-size:12px;margin-bottom:6px;">{{ $product->brand->name }}</a>
+                    @endif
                     <h1 style="font-size:24px;font-weight:700;color:var(--ec-dark);margin-top:0;">{{ $product->name }}</h1>
 
                     @if($product->product_description)

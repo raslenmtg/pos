@@ -60,6 +60,14 @@ class StorefrontTheme
 
     public const PER_ROW = [2, 3, 4];
 
+    /** seconds between two carousel slides (0 = manual only) => label */
+    public const CAROUSEL_INTERVALS = [
+        0 => 'Manuel (sans défilement)',
+        3 => '3 secondes',
+        5 => '5 secondes',
+        8 => '8 secondes',
+    ];
+
     public const COLOR_KEYS = ['primary_color', 'secondary_color', 'dark_color', 'background_color'];
 
     public const BOOL_KEYS = [
@@ -69,6 +77,8 @@ class StorefrontTheme
         'show_hero',
         'announcement_enabled',
         'show_contact',
+        'show_categories',
+        'show_brands',
     ];
 
     public const URL_KEYS = ['facebook_url', 'instagram_url'];
@@ -118,6 +128,9 @@ class StorefrontTheme
             'show_search'      => true,
             'show_add_to_cart' => true,
             'show_logo_nav'    => false,
+            'show_categories'  => true,  // category menu under the header
+            'show_brands'      => true,  // brand filter above the product grid
+            'carousel_interval' => 5,    // seconds, 0 = manual
 
             // Footer
             'about_text'      => '',
@@ -173,6 +186,12 @@ class StorefrontTheme
             $out['products_per_row'] = $per_row;
         }
 
+        $interval = $input['carousel_interval'] ?? null;
+        if (is_scalar($interval) && is_numeric($interval) && isset(self::CAROUSEL_INTERVALS[(int) $interval])
+            && (string) (int) $interval === trim((string) $interval)) {
+            $out['carousel_interval'] = (int) $interval;
+        }
+
         foreach (self::TEXT_LIMITS as $key => $max) {
             if (array_key_exists($key, $input) && is_scalar($input[$key])) {
                 $out[$key] = self::cleanText((string) $input[$key], $max, in_array($key, self::MULTILINE_KEYS, true));
@@ -223,6 +242,9 @@ class StorefrontTheme
 
         $s['radius'] = self::BUTTON_STYLES[$s['button_style']]['radius'];
         $s['col_class'] = self::COL_CLASSES[$s['products_per_row']];
+
+        // Bootstrap carousel data-interval: milliseconds, or the string "false" to stop auto-play
+        $s['carousel_data_interval'] = $s['carousel_interval'] > 0 ? (string) ($s['carousel_interval'] * 1000) : 'false';
 
         $s['hero_overlay'] = 'linear-gradient(135deg, '
             .self::rgba($s['primary_color'], 0.85).' 0%, '
