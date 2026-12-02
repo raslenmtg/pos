@@ -499,17 +499,33 @@ class StockTransferController extends Controller
                         'msg' => __('messages.transaction_edit_not_allowed', ['days' => $edit_days]), ];
                 }*/
 
-                //Get sell transfer transaction
-                $sell_transfer = Transaction::where('id', $id)
-                                    ->where('type', 'sell_transfer')
-                                    ->with(['sell_lines'])
-                                    ->first();
+                $business_id = request()->session()->get('user.business_id');
+                $permitted_locations = auth()->user()->permitted_locations();
 
-                //Get purchase transfer transaction
-                $purchase_transfer = Transaction::where('transfer_parent_id', $sell_transfer->id)
-                                    ->where('type', 'purchase_transfer')
-                                    ->with(['purchase_lines'])
-                                    ->first();
+                // Both sides of a transfer must belong to the active business.
+                $sell_transfer_query = Transaction::where('business_id', $business_id)
+                    ->where('id', $id)
+                    ->where('type', 'sell_transfer');
+
+                if ($permitted_locations != 'all') {
+                    $sell_transfer_query->whereIn('location_id', $permitted_locations);
+                }
+
+                $sell_transfer = $sell_transfer_query
+                    ->with(['sell_lines'])
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $purchase_transfer = Transaction::where('business_id', $business_id)
+                    ->where('transfer_parent_id', $sell_transfer->id)
+                    ->where('type', 'purchase_transfer')
+                    ->with(['purchase_lines'])
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if ($permitted_locations != 'all' && ! in_array($purchase_transfer->location_id, $permitted_locations)) {
+                    abort(404);
+                }
 
                 //Check if any transfer stock is deleted and delete purchase lines
                 $purchase_lines = $purchase_transfer->purchase_lines;
