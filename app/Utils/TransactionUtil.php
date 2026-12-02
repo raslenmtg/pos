@@ -3411,7 +3411,6 @@ class TransactionUtil extends Util
                     'SAL.id AS adjust_line_id',
                     'transaction_sell_lines_purchase_lines.quantity',
                     'transaction_sell_lines_purchase_lines.purchase_line_id', 'transaction_sell_lines_purchase_lines.id as tslpl_id', ])
-                ->orderBy('transaction_sell_lines_purchase_lines.id')
                 ->lockForUpdate()
                 ->chunkById(1000, function ($rows) use (&$extra_sold,
     &$sell_lines,
