@@ -401,16 +401,28 @@ class PurchaseReturnController extends Controller
             if (request()->ajax()) {
                 $business_id = request()->session()->get('user.business_id');
 
-                $purchase_return = Transaction::where('id', $id)
-                                ->where('business_id', $business_id)
-                                ->where('type', 'purchase_return')
-                                ->with(['purchase_lines'])
-                                ->first();
+                $permitted_locations = auth()->user()->permitted_locations();
 
                 DB::beginTransaction();
 
+                $purchase_return_query = Transaction::where('id', $id)
+                    ->where('business_id', $business_id)
+                    ->where('type', 'purchase_return');
+
+                if ($permitted_locations != 'all') {
+                    $purchase_return_query->whereIn('location_id', $permitted_locations);
+                }
+
+                $purchase_return = $purchase_return_query
+                    ->with(['purchase_lines'])
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
                 if (empty($purchase_return->return_parent_id)) {
-                    $delete_purchase_lines = $purchase_return->purchase_lines;
+                    $delete_purchase_lines = PurchaseLine::where('transaction_id', $purchase_return->id)
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->get();
                     $delete_purchase_line_ids = [];
                     foreach ($delete_purchase_lines as $purchase_line) {
                         $delete_purchase_line_ids[] = $purchase_line->id;
@@ -420,13 +432,23 @@ class PurchaseReturnController extends Controller
                                 ->whereIn('id', $delete_purchase_line_ids)
                                 ->delete();
                 } else {
-                    $parent_purchase = Transaction::where('id', $purchase_return->return_parent_id)
-                                ->where('business_id', $business_id)
-                                ->where('type', 'purchase')
-                                ->with(['purchase_lines'])
-                                ->first();
+                    $parent_purchase_query = Transaction::where('id', $purchase_return->return_parent_id)
+                        ->where('business_id', $business_id)
+                        ->where('type', 'purchase');
 
-                    $updated_purchase_lines = $parent_purchase->purchase_lines;
+                    if ($permitted_locations != 'all') {
+                        $parent_purchase_query->whereIn('location_id', $permitted_locations);
+                    }
+
+                    $parent_purchase = $parent_purchase_query
+                        ->with(['purchase_lines'])
+                        ->lockForUpdate()
+                        ->firstOrFail();
+
+                    $updated_purchase_lines = PurchaseLine::where('transaction_id', $parent_purchase->id)
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->get();
                     foreach ($updated_purchase_lines as $purchase_line) {
                         $this->productUtil->updateProductQuantity($parent_purchase->location_id, $purchase_line->product_id, $purchase_line->variation_id, $purchase_line->quantity_returned, 0, null, false);
                         $purchase_line->quantity_returned = 0;
