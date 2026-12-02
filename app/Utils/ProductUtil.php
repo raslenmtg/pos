@@ -1456,6 +1456,7 @@ class ProductUtil extends Util
             $purchase_line->quantity_returned = $purchase_line->quantity_returned / $multiplier;
             $purchase_line->quantity_sold = $purchase_line->quantity_sold / $multiplier;
             $purchase_line->quantity_adjusted = $purchase_line->quantity_adjusted / $multiplier;
+            $purchase_line->mfg_quantity_used = $purchase_line->mfg_quantity_used / $multiplier;
         }
 
         //SubUnits
