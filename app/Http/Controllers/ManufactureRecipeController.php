@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\MfgRecipe;
 use App\Variation;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Request;
 
 class ManufactureRecipeController extends Controller
