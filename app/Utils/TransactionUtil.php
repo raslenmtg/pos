@@ -3294,20 +3294,59 @@ class TransactionUtil extends Util
             return true;
         }
 
-        $map_line = TransactionSellLinesPurchaseLines::whereIn('stock_adjustment_line_id', $line_ids)
-                            ->orderBy('id', 'desc')
-                            ->get();
+        return DB::transaction(function () use ($line_ids) {
+            // Find the owning business and variations before touching mapping rows.
+            $adjustment_lines = DB::table('stock_adjustment_lines as sal')
+                ->join('transactions as t', 'sal.transaction_id', '=', 't.id')
+                ->whereIn('sal.id', $line_ids)
+                ->select('sal.variation_id', 't.business_id')
+                ->get();
 
-        foreach ($map_line as $row) {
-            PurchaseLine::where('id', $row->purchase_line_id)
-                ->decrement('quantity_adjusted', $row->quantity);
-        }
+            if ($adjustment_lines->isEmpty()) {
+                return true;
+            }
 
-        //Delete the tslp line.
-        TransactionSellLinesPurchaseLines::whereIn('stock_adjustment_line_id', $line_ids)
-            ->delete();
+            $business_ids = $adjustment_lines->pluck('business_id')->unique()->values();
+            if ($business_ids->count() !== 1) {
+                throw new \\RuntimeException('Stock adjustment lines must belong to one business.');
+            }
 
-        return true;
+            $variation_ids = $adjustment_lines->pluck('variation_id')
+                ->unique()
+                ->sort()
+                ->values();
+
+            // Match the lock order used by stock updates and purchase/sell mapping.
+            $locked_variations = Variation::whereIn('id', $variation_ids)
+                ->whereHas('product', function ($query) use ($business_ids) {
+                    $query->whereIn('business_id', $business_ids);
+                })
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->pluck('id');
+
+            if ($locked_variations->count() !== $variation_ids->count()) {
+                throw new \\RuntimeException('A stock adjustment contains a variation outside its business.');
+            }
+
+            $map_line = TransactionSellLinesPurchaseLines::whereIn('stock_adjustment_line_id', $line_ids)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($map_line as $row) {
+                if ((int) $row->purchase_line_id > 0) {
+                    PurchaseLine::where('id', $row->purchase_line_id)
+                        ->decrement('quantity_adjusted', $row->quantity);
+                }
+            }
+
+            // Delete the mapping rows only after their purchase counters are reversed.
+            TransactionSellLinesPurchaseLines::whereIn('stock_adjustment_line_id', $line_ids)
+                ->delete();
+
+            return true;
+        });
     }
 
     /**
