@@ -681,16 +681,25 @@ class PurchaseController extends Controller
         }
 
         try {
-            $transaction = Transaction::findOrFail($id);
+            $business_id = request()->session()->get('user.business_id');
+            $permitted_locations = auth()->user()->permitted_locations();
+
+            $purchase_query = Transaction::where('business_id', $business_id)
+                ->where('type', 'purchase')
+                ->where('id', $id);
+
+            if ($permitted_locations != 'all') {
+                $purchase_query->whereIn('location_id', $permitted_locations);
+            }
+
+            $transaction = $purchase_query->firstOrFail();
 
             //Validate document size
             $request->validate([
                 'document' => 'file|max:'.(config('constants.document_size_limit') / 1000),
             ]);
 
-            $transaction = Transaction::findOrFail($id);
             $before_status = $transaction->status;
-            $business_id = request()->session()->get('user.business_id');
             $enable_product_editing = $request->session()->get('business.enable_editing_product_from_purchase');
 
             $transaction_before = $transaction->replicate();
@@ -820,6 +829,19 @@ class PurchaseController extends Controller
         try {
             if (request()->ajax()) {
                 $business_id = request()->session()->get('user.business_id');
+                $permitted_locations = auth()->user()->permitted_locations();
+
+                DB::beginTransaction();
+
+                $purchase_query = Transaction::where('id', $id)
+                    ->where('business_id', $business_id)
+                    ->where('type', 'purchase');
+
+                if ($permitted_locations != 'all') {
+                    $purchase_query->whereIn('location_id', $permitted_locations);
+                }
+
+                $transaction = $purchase_query->lockForUpdate()->firstOrFail();
 
                 //Check if return exist then not allowed
                 if ($this->transactionUtil->isReturnExist($id)) {
@@ -831,10 +853,7 @@ class PurchaseController extends Controller
                     return $output;
                 }
 
-                $transaction = Transaction::where('id', $id)
-                                ->where('business_id', $business_id)
-                                ->with(['purchase_lines'])
-                                ->first();
+                $transaction->load(['purchase_lines']);
 
                 //Check if lot numbers from the purchase is selected in sale
                 if (request()->session()->get('business.enable_lot_number') == 1 && $this->transactionUtil->isLotUsed($transaction)) {
@@ -846,8 +865,10 @@ class PurchaseController extends Controller
                     return $output;
                 }
 
-                $delete_purchase_lines = $transaction->purchase_lines;
-                DB::beginTransaction();
+                $delete_purchase_lines = PurchaseLine::where('transaction_id', $transaction->id)
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get();
 
                 $log_properities = [
                     'id' => $transaction->id,
