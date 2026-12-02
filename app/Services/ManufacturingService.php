@@ -197,15 +197,33 @@ class ManufacturingService
             $this->transactionUtil->mapPurchaseSell($business, $consumption->sell_lines, 'production_purchase');
 
             $sell_line_ids = $consumption->sell_lines->pluck('id')->all();
-            $ingredient_cost = (float) TransactionSellLinesPurchaseLines::join('purchase_lines as pl', 'transaction_sell_lines_purchase_lines.purchase_line_id', '=', 'pl.id')
+            $mapped_costs = TransactionSellLinesPurchaseLines::leftJoin(
+                'purchase_lines as pl',
+                'transaction_sell_lines_purchase_lines.purchase_line_id',
+                '=',
+                'pl.id'
+            )
                 ->whereIn('transaction_sell_lines_purchase_lines.sell_line_id', $sell_line_ids)
-                ->sum(DB::raw('transaction_sell_lines_purchase_lines.quantity * pl.purchase_price_inc_tax'));
+                ->groupBy('transaction_sell_lines_purchase_lines.sell_line_id')
+                ->select(
+                    'transaction_sell_lines_purchase_lines.sell_line_id',
+                    DB::raw('SUM(CASE WHEN transaction_sell_lines_purchase_lines.purchase_line_id > 0 THEN transaction_sell_lines_purchase_lines.quantity ELSE 0 END) as mapped_quantity'),
+                    DB::raw('SUM(CASE WHEN transaction_sell_lines_purchase_lines.purchase_line_id > 0 THEN transaction_sell_lines_purchase_lines.quantity * pl.purchase_price_inc_tax ELSE 0 END) as mapped_cost')
+                )
+                ->get()
+                ->keyBy('sell_line_id');
 
-            // Fallback for overselling case with no purchase line mapping.
-            if ($ingredient_cost <= 0) {
-                foreach ($consumption->sell_lines as $line) {
-                    $ingredient_cost += (float) $line->quantity * (float) $line->unit_price_inc_tax;
-                }
+            // Cost the mapped quantity at its actual purchase cost and any
+            // unallocated/oversold remainder at the line's captured unit cost.
+            $ingredient_cost = 0;
+            foreach ($consumption->sell_lines as $line) {
+                $mapped = $mapped_costs->get($line->id);
+                $mapped_quantity = empty($mapped) ? 0 : (float) $mapped->mapped_quantity;
+                $mapped_cost = empty($mapped) ? 0 : (float) $mapped->mapped_cost;
+                $unmapped_quantity = max(0, (float) $line->quantity - $mapped_quantity);
+
+                $ingredient_cost += $mapped_cost
+                    + ($unmapped_quantity * (float) $line->unit_price_inc_tax);
             }
 
             $overhead = (float) $workOrder->overhead_cost;
