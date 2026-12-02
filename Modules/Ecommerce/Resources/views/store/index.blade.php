@@ -115,7 +115,6 @@
 @if(! $is_home)
     <div class="container listing-head">
         <ol class="breadcrumb" style="margin:0;padding:0;">
-            <li><a href="{{ route('ecom.dev.index', $subdomain) }}">Boutique</a></li>
             @if(! empty($active_category))
                 @if(! empty($active_sub))
                     <li><a href="{{ $listing(['category' => $active_category['id']], ['category', 'sub']) }}">{{ $active_category['name'] }}</a></li>
