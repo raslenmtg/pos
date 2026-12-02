@@ -218,12 +218,27 @@ class TransactionPaymentController extends Controller
         if (request()->ajax()) {
             $business_id = request()->session()->get('user.business_id');
 
-            $payment_line = TransactionPayment::with(['denominations'])->where('method', '!=', 'advance')->findOrFail($id);
+            $payment_line = TransactionPayment::with(['denominations'])
+                ->where('method', '!=', 'advance')
+                ->whereHas('transaction', function ($query) use ($business_id) {
+                    $query->where('business_id', $business_id);
+                })
+                ->findOrFail($id);
 
             $transaction = Transaction::where('id', $payment_line->transaction_id)
-                                        ->where('business_id', $business_id)
-                                        ->with(['contact', 'location'])
-                                        ->first();
+                ->where('business_id', $business_id)
+                ->with(['contact', 'location'])
+                ->firstOrFail();
+
+            $can_edit = in_array($transaction->type, ['purchase', 'purchase_return'])
+                ? auth()->user()->can('edit_purchase_payment')
+                : (in_array($transaction->type, ['sell', 'sell_return'])
+                    ? auth()->user()->can('edit_sell_payment')
+                    : ($transaction->type == 'hms_booking' && auth()->user()->can('hms.edit_booking_payment')));
+
+            if (! $can_edit) {
+                abort(403, 'Unauthorized action.');
+            }
 
             $payment_types = $this->transactionUtil->payment_types($transaction->location);
 
@@ -249,6 +264,10 @@ class TransactionPaymentController extends Controller
         }
 
         try {
+            $business_id = $request->session()->get('user.business_id');
+
+            DB::beginTransaction();
+
             $inputs = $request->only(['amount', 'method', 'note',
                 'card_transaction_number',
                 'cheque_number', 'bank_account_number', ]);
@@ -270,7 +289,30 @@ class TransactionPaymentController extends Controller
                 $inputs['account_id'] = $request->input('account_id');
             }
 
-            $payment = TransactionPayment::where('method', '!=', 'advance')->findOrFail($id);
+            $payment = TransactionPayment::where('method', '!=', 'advance')
+                ->whereHas('transaction', function ($query) use ($business_id) {
+                    $query->where('business_id', $business_id);
+                })
+                ->lockForUpdate()
+                ->findOrFail($id);
+
+            $transaction = Transaction::where('business_id', $business_id)
+                ->where('id', $payment->transaction_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $can_edit = in_array($transaction->type, ['purchase', 'purchase_return'])
+                ? auth()->user()->can('edit_purchase_payment')
+                : (in_array($transaction->type, ['sell', 'sell_return'])
+                    ? auth()->user()->can('edit_sell_payment')
+                    : (in_array($transaction->type, ['expense', 'expense_refund'])
+                        ? (auth()->user()->can('all_expense.access')
+                            || (auth()->user()->can('view_own_expense') && $transaction->created_by == auth()->id()))
+                        : ($transaction->type == 'hms_booking' && auth()->user()->can('hms.edit_booking_payment'))));
+
+            if (! $can_edit) {
+                abort(403, 'Unauthorized action.');
+            }
 
             if (! empty($request->input('denominations'))) {
                 $this->transactionUtil->updateCashDenominations($payment, $request->input('denominations'));
@@ -278,24 +320,21 @@ class TransactionPaymentController extends Controller
 
             //Update parent payment if exists
             if (! empty($payment->parent_id)) {
-                $parent_payment = TransactionPayment::find($payment->parent_id);
+                $parent_payment = TransactionPayment::where('id', $payment->parent_id)
+                    ->whereNull('transaction_id')
+                    ->where('payment_for', $transaction->contact_id)
+                    ->whereIn('payment_for', Contact::where('business_id', $business_id)->select('id'))
+                    ->lockForUpdate()
+                    ->firstOrFail();
                 $parent_payment->amount = $parent_payment->amount - ($payment->amount - $inputs['amount']);
-
                 $parent_payment->save();
             }
-
-            $business_id = $request->session()->get('user.business_id');
-
-            $transaction = Transaction::where('business_id', $business_id)
-                                ->find($payment->transaction_id);
 
             $transaction_before = $transaction->replicate();
             $document_name = $this->transactionUtil->uploadFile($request, 'document', 'documents');
             if (! empty($document_name)) {
                 $inputs['document'] = $document_name;
             }
-
-            DB::beginTransaction();
 
             $payment->update($inputs);
 
@@ -313,6 +352,9 @@ class TransactionPaymentController extends Controller
             $output = ['success' => true,
                 'msg' => __('purchase.payment_updated_success'),
             ];
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            DB::rollBack();
+            throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
@@ -339,16 +381,81 @@ class TransactionPaymentController extends Controller
 
         if (request()->ajax()) {
             try {
-                $payment = TransactionPayment::findOrFail($id);
+                $business_id = request()->session()->get('user.business_id');
 
                 DB::beginTransaction();
 
+                // Resolve the payment only through a transaction or contact owned by this business.
+                $payment = TransactionPayment::where('id', $id)
+                    ->where(function ($query) use ($business_id) {
+                        $query->whereHas('transaction', function ($transaction_query) use ($business_id) {
+                            $transaction_query->where('business_id', $business_id);
+                        })->orWhere(function ($advance_query) use ($business_id) {
+                            $advance_query->whereNull('transaction_id')
+                                ->whereIn('payment_for', Contact::where('business_id', $business_id)->select('id'));
+                        });
+                    })
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
                 if (! empty($payment->transaction_id)) {
+                    $transaction = Transaction::where('id', $payment->transaction_id)
+                        ->where('business_id', $business_id)
+                        ->lockForUpdate()
+                        ->firstOrFail();
+
+                    $can_delete = false;
+                    if (in_array($transaction->type, ['purchase', 'purchase_return'])) {
+                        $can_delete = auth()->user()->can('delete_purchase_payment');
+                    } elseif (in_array($transaction->type, ['sell', 'sell_return'])) {
+                        $can_delete = auth()->user()->can('delete_sell_payment');
+                    } elseif (in_array($transaction->type, ['expense', 'expense_refund'])) {
+                        $can_delete = auth()->user()->can('all_expense.access')
+                            || (auth()->user()->can('view_own_expense') && $transaction->created_by == auth()->id());
+                    } elseif ($transaction->type == 'hms_booking') {
+                        $can_delete = auth()->user()->can('hms.delete_booking_payment');
+                    }
+
+                    if (! $can_delete) {
+                        abort(403, 'Unauthorized action.');
+                    }
+
+                    if (! empty($payment->parent_id)) {
+                        TransactionPayment::where('id', $payment->parent_id)
+                            ->whereNull('transaction_id')
+                            ->where('payment_for', $transaction->contact_id)
+                            ->whereIn('payment_for', Contact::where('business_id', $business_id)->select('id'))
+                            ->lockForUpdate()
+                            ->firstOrFail();
+                    }
+
                     TransactionPayment::deletePayment($payment);
                 } else { //advance payment
-                    $adjusted_payments = TransactionPayment::where('parent_id',
-                                                $payment->id)
-                                                ->get();
+                    $contact = Contact::where('business_id', $business_id)
+                        ->where('id', $payment->payment_for)
+                        ->firstOrFail();
+
+                    $can_delete_advance = (
+                        in_array($contact->type, ['supplier', 'both']) && auth()->user()->can('delete_purchase_payment')
+                    ) || (
+                        in_array($contact->type, ['customer', 'both']) && auth()->user()->can('delete_sell_payment')
+                    );
+
+                    if (! $can_delete_advance) {
+                        abort(403, 'Unauthorized action.');
+                    }
+
+                    $adjusted_payments = TransactionPayment::where('parent_id', $payment->id)
+                        ->lockForUpdate()
+                        ->get();
+
+                    foreach ($adjusted_payments as $adjusted_payment) {
+                        if (! empty($adjusted_payment->transaction_id)) {
+                            Transaction::where('id', $adjusted_payment->transaction_id)
+                                ->where('business_id', $business_id)
+                                ->firstOrFail();
+                        }
+                    }
 
                     $total_adjusted_amount = $adjusted_payments->sum('amount');
 
@@ -374,6 +481,9 @@ class TransactionPaymentController extends Controller
                 $output = ['success' => true,
                     'msg' => __('purchase.payment_deleted_success'),
                 ];
+            } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+                DB::rollBack();
+                throw $e;
             } catch (\Exception $e) {
                 DB::rollBack();
 

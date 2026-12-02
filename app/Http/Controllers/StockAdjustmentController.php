@@ -311,8 +311,15 @@ class StockAdjustmentController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
 
-        $stock_adjustment = Transaction::where('business_id', $business_id)
-            ->where('type', 'stock_adjustment')
+        $stock_adjustment_query = Transaction::where('business_id', $business_id)
+            ->where('type', 'stock_adjustment');
+
+        $permitted_locations = auth()->user()->permitted_locations();
+        if ($permitted_locations != 'all') {
+            $stock_adjustment_query->whereIn('location_id', $permitted_locations);
+        }
+
+        $stock_adjustment = $stock_adjustment_query
             ->with(['stock_adjustment_lines', 'location'])
             ->findOrFail($id);
 
@@ -356,9 +363,17 @@ class StockAdjustmentController extends Controller
 
             DB::beginTransaction();
 
-            $stock_adjustment = Transaction::where('business_id', $business_id)
-                ->where('type', 'stock_adjustment')
+            $stock_adjustment_query = Transaction::where('business_id', $business_id)
+                ->where('type', 'stock_adjustment');
+
+            $permitted_locations = auth()->user()->permitted_locations();
+            if ($permitted_locations != 'all') {
+                $stock_adjustment_query->whereIn('location_id', $permitted_locations);
+            }
+
+            $stock_adjustment = $stock_adjustment_query
                 ->with(['stock_adjustment_lines'])
+                ->lockForUpdate()
                 ->findOrFail($id);
             $before = $stock_adjustment->replicate();
 
@@ -454,6 +469,9 @@ class StockAdjustmentController extends Controller
         }
         try {
             if (request()->ajax()) {
+                $business_id = request()->session()->get('user.business_id');
+                $permitted_locations = auth()->user()->permitted_locations();
+
                 DB::beginTransaction();
 
                 $business_id = request()->session()->get('user.business_id');
@@ -564,83 +582,101 @@ class StockAdjustmentController extends Controller
         }
 
         try {
-            $purchase_line = PurchaseLine::where('id', $purchase_line_id)
-                                    ->with(['transaction'])
-                                    ->first();
+            $business_id = request()->session()->get('user.business_id');
+            $permitted_locations = auth()->user()->permitted_locations();
 
-            if (! empty($purchase_line)) {
-                DB::beginTransaction();
+            $purchase_line_query = PurchaseLine::where('id', $purchase_line_id)
+                ->whereHas('transaction', function ($query) use ($business_id, $permitted_locations) {
+                    $query->where('business_id', $business_id)
+                        ->where('type', 'purchase');
 
-                $qty_unsold = $purchase_line->quantity - $purchase_line->quantity_sold - $purchase_line->quantity_adjusted - $purchase_line->quantity_returned;
-                $final_total = $purchase_line->purchase_price_inc_tax * $qty_unsold;
+                    if ($permitted_locations != 'all') {
+                        $query->whereIn('location_id', $permitted_locations);
+                    }
+                });
 
-                $user_id = request()->session()->get('user.id');
-                $business_id = request()->session()->get('user.business_id');
+            $purchase_line = (clone $purchase_line_query)->with('transaction')->firstOrFail();
 
-                //Update reference count
-                $ref_count = $this->productUtil->setAndGetReferenceCount('stock_adjustment');
+            DB::beginTransaction();
 
-                $stock_adjstmt_data = [
-                    'type' => 'stock_adjustment',
-                    'business_id' => $business_id,
-                    'created_by' => $user_id,
-                    'transaction_date' => \Carbon::now()->format('Y-m-d'),
-                    'total_amount_recovered' => 0,
-                    'location_id' => $purchase_line->transaction->location_id,
-                    'adjustment_type' => 'normal',
-                    'final_total' => $final_total,
-                    'ref_no' => $this->productUtil->generateReferenceNumber('stock_adjustment', $ref_count),
-                ];
+            // Coordinate the stock mutation with other writers using the variation lock.
+            \App\Variation::where('id', $purchase_line->variation_id)
+                ->whereHas('product', function ($query) use ($business_id) {
+                    $query->where('business_id', $business_id);
+                })
+                ->lockForUpdate()
+                ->firstOrFail();
 
-                //Create stock adjustment transaction
-                $stock_adjustment = Transaction::create($stock_adjstmt_data);
+            $purchase_line = (clone $purchase_line_query)
+                ->with('transaction')
+                ->lockForUpdate()
+                ->firstOrFail();
 
-                $stock_adjustment_line = [
-                    'product_id' => $purchase_line->product_id,
-                    'variation_id' => $purchase_line->variation_id,
-                    'quantity' => $qty_unsold,
-                    'unit_price' => $purchase_line->purchase_price_inc_tax,
-                    'removed_purchase_line' => $purchase_line->id,
-                ];
+            $qty_unsold = $purchase_line->quantity - $purchase_line->quantity_sold - $purchase_line->quantity_adjusted - $purchase_line->quantity_returned;
+            $final_total = $purchase_line->purchase_price_inc_tax * $qty_unsold;
 
-                //Create stock adjustment line with the purchase line
-                $stock_adjustment->stock_adjustment_lines()->create($stock_adjustment_line);
+            $user_id = request()->session()->get('user.id');
 
-                //Decrease available quantity
-                $this->productUtil->decreaseProductQuantity(
-                    $purchase_line->product_id,
-                    $purchase_line->variation_id,
-                    $purchase_line->transaction->location_id,
-                    $qty_unsold
-                );
+            //Update reference count
+            $ref_count = $this->productUtil->setAndGetReferenceCount('stock_adjustment');
 
-                //Map Stock adjustment & Purchase.
-                $business = ['id' => $business_id,
-                    'accounting_method' => request()->session()->get('business.accounting_method'),
-                    'location_id' => $purchase_line->transaction->location_id,
-                ];
-                $this->transactionUtil->mapPurchaseSell($business, $stock_adjustment->stock_adjustment_lines, 'stock_adjustment', false, $purchase_line->id);
+            $stock_adjstmt_data = [
+                'type' => 'stock_adjustment',
+                'business_id' => $business_id,
+                'created_by' => $user_id,
+                'transaction_date' => \Carbon::now()->format('Y-m-d'),
+                'total_amount_recovered' => 0,
+                'location_id' => $purchase_line->transaction->location_id,
+                'adjustment_type' => 'normal',
+                'final_total' => $final_total,
+                'ref_no' => $this->productUtil->generateReferenceNumber('stock_adjustment', $ref_count),
+            ];
 
-                DB::commit();
+            $stock_adjustment = Transaction::create($stock_adjstmt_data);
 
-                $output = ['success' => 1,
-                    'msg' => __('lang_v1.stock_removed_successfully'),
-                ];
-            }
+            $stock_adjustment_line = [
+                'product_id' => $purchase_line->product_id,
+                'variation_id' => $purchase_line->variation_id,
+                'quantity' => $qty_unsold,
+                'unit_price' => $purchase_line->purchase_price_inc_tax,
+                'removed_purchase_line' => $purchase_line->id,
+            ];
+
+            $stock_adjustment->stock_adjustment_lines()->create($stock_adjustment_line);
+
+            $this->productUtil->decreaseProductQuantity(
+                $purchase_line->product_id,
+                $purchase_line->variation_id,
+                $purchase_line->transaction->location_id,
+                $qty_unsold
+            );
+
+            $business = [
+                'id' => $business_id,
+                'accounting_method' => request()->session()->get('business.accounting_method'),
+                'location_id' => $purchase_line->transaction->location_id,
+            ];
+            $this->transactionUtil->mapPurchaseSell($business, $stock_adjustment->stock_adjustment_lines, 'stock_adjustment', false, $purchase_line->id);
+
+            DB::commit();
+
+            return [
+                'success' => 1,
+                'msg' => __('lang_v1.stock_removed_successfully'),
+            ];
         } catch (\Exception $e) {
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
             $msg = trans('messages.something_went_wrong');
 
-            if (get_class($e) == \App\Exceptions\PurchaseSellMismatch::class) {
+            if (get_class($e) == \\App\Exceptions\\PurchaseSellMismatch::class) {
                 $msg = $e->getMessage();
             }
 
-            $output = ['success' => 0,
+            return [
+                'success' => 0,
                 'msg' => $msg,
             ];
         }
-
-        return $output;
     }
 }

@@ -3944,25 +3944,32 @@ class TransactionUtil extends Util
                     }
                 } //If differnce is -ve increase quantity sold
                 elseif ($qty_difference < 0) {
-                    $purchase_line = PurchaseLine::find($tslpl->purchase_line_id);
+                    $purchase_line = $tslpl->purchase_line_id > 0
+                        ? PurchaseLine::find($tslpl->purchase_line_id)
+                        : null;
 
-                    if (! empty($purchase_line)) {
-                        $tspl_qty_to_return = $tslpl->qty_returned + $qty_left_to_update;
-                        if ($tspl_qty_to_return >= 0) {
+                    // Overselling mappings (purchase_line_id = 0) still track
+                    // returned quantity even though there is no purchase counter.
+                    $tspl_qty_to_return = $tslpl->qty_returned + $qty_left_to_update;
+
+                    if ($tspl_qty_to_return >= 0) {
+                        if (! empty($purchase_line)) {
                             $purchase_line->quantity_sold -= $qty_left_to_update;
                             $purchase_line->save();
+                        }
 
-                            $tslpl->qty_returned += $qty_left_to_update;
-                            $tslpl->save();
-                            break;
-                        } else {
+                        $tslpl->qty_returned += $qty_left_to_update;
+                        $tslpl->save();
+                        break;
+                    } else {
+                        if (! empty($purchase_line)) {
                             $purchase_line->quantity_sold += $tslpl->quantity;
                             $purchase_line->save();
-
-                            $tslpl->qty_returned = 0;
-                            $tslpl->save();
-                            $qty_left_to_update += $tslpl->quantity;
                         }
+
+                        $tslpl->qty_returned = 0;
+                        $tslpl->save();
+                        $qty_left_to_update += $tslpl->quantity;
                     }
                 }
             }
@@ -4534,6 +4541,34 @@ class TransactionUtil extends Util
      */
     public function deleteSale($business_id, $transaction_id)
     {
+        $permitted_locations = auth()->user()->permitted_locations();
+
+        $transaction_query = Transaction::where('id', $transaction_id)
+            ->where('business_id', $business_id)
+            ->whereIn('type', ['sell', 'sales_order']);
+
+        if ($permitted_locations != 'all') {
+            $transaction_query->whereIn('location_id', $permitted_locations);
+        }
+
+        $transaction = $transaction_query
+            ->with(['sell_lines', 'payment_lines'])
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        // Enforce the permission that matches the actual transaction type.
+        if ($transaction->type == 'sales_order') {
+            if (! auth()->user()->can('so.delete')) {
+                abort(403, 'Unauthorized action.');
+            }
+        } elseif ($transaction->is_direct_sale) {
+            if (! auth()->user()->can('direct_sell.delete')) {
+                abort(403, 'Unauthorized action.');
+            }
+        } elseif (! auth()->user()->can('sell.delete')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         //Check if return exist then not allowed
         if ($this->isReturnExist($transaction_id)) {
             $output = [
@@ -4543,12 +4578,6 @@ class TransactionUtil extends Util
 
             return $output;
         }
-
-        $transaction = Transaction::where('id', $transaction_id)
-                    ->where('business_id', $business_id)
-                    ->whereIn('type', ['sell', 'sales_order'])
-                    ->with(['sell_lines', 'payment_lines'])
-                    ->first();
 
         if (! empty($transaction)) {
             $log_properities = [

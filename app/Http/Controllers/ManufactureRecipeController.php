@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\MfgRecipe;
 use App\Variation;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Http\Request;
 
 class ManufactureRecipeController extends Controller
@@ -47,7 +49,9 @@ class ManufactureRecipeController extends Controller
             'yield_quantity' => 'required|numeric|min:0.0001',
             'ingredient_variation_id' => 'required|array|min:1',
             'ingredient_variation_id.*' => 'required|integer',
+            'ingredient_qty' => 'required|array|min:1',
             'ingredient_qty.*' => 'required|numeric|min:0.0001',
+            'ingredient_wastage' => 'nullable|array',
             'ingredient_wastage.*' => 'nullable|numeric|min:0',
         ]);
 
@@ -58,54 +62,64 @@ class ManufactureRecipeController extends Controller
             })
             ->firstOrFail();
 
-        $recipe = MfgRecipe::create([
-            'business_id' => $business_id,
-            'name' => $request->input('name'),
-            'finished_product_id' => $finished_variation->product_id,
-            'finished_variation_id' => $finished_variation->id,
-            'yield_quantity' => $request->input('yield_quantity'),
-            'is_active' => 1,
-            'instructions' => $request->input('instructions'),
-            'created_by' => $request->session()->get('user.id'),
-        ]);
-
         $ingredient_ids = $request->input('ingredient_variation_id');
         $ingredient_qtys = $request->input('ingredient_qty');
         $ingredient_wastage = $request->input('ingredient_wastage', []);
 
-        $rows = [];
-        foreach ($ingredient_ids as $index => $variation_id) {
-            $variation = Variation::where('id', $variation_id)
-                ->whereHas('product', function ($query) use ($business_id) {
-                    $query->where('business_id', $business_id);
-                })
-                ->first();
-
-            if (empty($variation)) {
-                continue;
-            }
-
-            $rows[] = [
-                'product_id' => $variation->product_id,
-                'variation_id' => $variation->id,
-                'quantity_per_batch' => $ingredient_qtys[$index] ?? 0,
-                'wastage_percent' => $ingredient_wastage[$index] ?? 0,
-                'sort_order' => $index,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ];
-        }
-
-        if (empty($rows)) {
-            $recipe->delete();
-
-            return back()->withInput()->with('status', [
-                'success' => 0,
-                'msg' => __('manufacture.recipe_has_no_ingredients'),
+        if (
+            array_keys($ingredient_ids) !== array_keys($ingredient_qtys) ||
+            (! empty($ingredient_wastage) && array_keys($ingredient_ids) !== array_keys($ingredient_wastage))
+        ) {
+            throw ValidationException::withMessages([
+                'ingredient_variation_id' => 'Ingredient quantities do not match the selected ingredients.',
             ]);
         }
 
-        $recipe->ingredients()->createMany($rows);
+        $ingredient_ids = array_values($ingredient_ids);
+        $ingredient_qtys = array_values($ingredient_qtys);
+        $ingredient_wastage = array_values($ingredient_wastage);
+        $unique_ingredient_ids = array_values(array_unique($ingredient_ids));
+        $variations = Variation::whereIn('id', $unique_ingredient_ids)
+            ->whereHas('product', function ($query) use ($business_id) {
+                $query->where('business_id', $business_id);
+            })
+            ->get()
+            ->keyBy('id');
+
+        if ($variations->count() !== count($unique_ingredient_ids)) {
+            throw ValidationException::withMessages([
+                'ingredient_variation_id' => 'One or more ingredients do not belong to this business.',
+            ]);
+        }
+
+        DB::transaction(function () use ($request, $business_id, $finished_variation, $ingredient_ids, $variations, $ingredient_qtys, $ingredient_wastage) {
+            $recipe = MfgRecipe::create([
+                'business_id' => $business_id,
+                'name' => $request->input('name'),
+                'finished_product_id' => $finished_variation->product_id,
+                'finished_variation_id' => $finished_variation->id,
+                'yield_quantity' => $request->input('yield_quantity'),
+                'is_active' => 1,
+                'instructions' => $request->input('instructions'),
+                'created_by' => $request->session()->get('user.id'),
+            ]);
+
+            $rows = [];
+            foreach ($ingredient_ids as $index => $variation_id) {
+                $variation = $variations->get($variation_id);
+                $rows[] = [
+                    'product_id' => $variation->product_id,
+                    'variation_id' => $variation->id,
+                    'quantity_per_batch' => $ingredient_qtys[$index],
+                    'wastage_percent' => $ingredient_wastage[$index] ?? 0,
+                    'sort_order' => $index,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ];
+            }
+
+            $recipe->ingredients()->createMany($rows);
+        });
 
         return redirect()->route('manufacture.recipes.index')->with('status', [
             'success' => 1,
@@ -141,55 +155,87 @@ class ManufactureRecipeController extends Controller
             'yield_quantity' => 'required|numeric|min:0.0001',
             'ingredient_variation_id' => 'required|array|min:1',
             'ingredient_variation_id.*' => 'required|integer',
+            'ingredient_qty' => 'required|array|min:1',
             'ingredient_qty.*' => 'required|numeric|min:0.0001',
+            'ingredient_wastage' => 'nullable|array',
             'ingredient_wastage.*' => 'nullable|numeric|min:0',
         ]);
 
         $business_id = $request->session()->get('user.business_id');
         $recipe = MfgRecipe::where('business_id', $business_id)->findOrFail($id);
+
         $finished_variation = Variation::where('id', $request->input('finished_variation_id'))
             ->whereHas('product', function ($query) use ($business_id) {
                 $query->where('business_id', $business_id);
             })
             ->firstOrFail();
 
-        $recipe->update([
-            'name' => $request->input('name'),
-            'finished_product_id' => $finished_variation->product_id,
-            'finished_variation_id' => $finished_variation->id,
-            'yield_quantity' => $request->input('yield_quantity'),
-            'is_active' => $request->has('is_active') ? 1 : 0,
-            'instructions' => $request->input('instructions'),
-        ]);
-
-        $recipe->ingredients()->delete();
         $ingredient_ids = $request->input('ingredient_variation_id');
         $ingredient_qtys = $request->input('ingredient_qty');
         $ingredient_wastage = $request->input('ingredient_wastage', []);
 
-        $rows = [];
-        foreach ($ingredient_ids as $index => $variation_id) {
-            $variation = Variation::where('id', $variation_id)
-                ->whereHas('product', function ($query) use ($business_id) {
-                    $query->where('business_id', $business_id);
-                })
-                ->first();
+        if (
+            array_keys($ingredient_ids) !== array_keys($ingredient_qtys) ||
+            (! empty($ingredient_wastage) && array_keys($ingredient_ids) !== array_keys($ingredient_wastage))
+        ) {
+            throw ValidationException::withMessages([
+                'ingredient_variation_id' => 'Ingredient quantities do not match the selected ingredients.',
+            ]);
+        }
 
-            if (empty($variation)) {
-                continue;
+        $ingredient_ids = array_values($ingredient_ids);
+        $ingredient_qtys = array_values($ingredient_qtys);
+        $ingredient_wastage = array_values($ingredient_wastage);
+        $unique_ingredient_ids = array_values(array_unique($ingredient_ids));
+        $variations = Variation::whereIn('id', $unique_ingredient_ids)
+            ->whereHas('product', function ($query) use ($business_id) {
+                $query->where('business_id', $business_id);
+            })
+            ->get()
+            ->keyBy('id');
+
+        if ($variations->count() !== count($unique_ingredient_ids)) {
+            throw ValidationException::withMessages([
+                'ingredient_variation_id' => 'One or more ingredients do not belong to this business.',
+            ]);
+        }
+
+        $ingredient_qtys = $request->input('ingredient_qty');
+        $ingredient_wastage = $request->input('ingredient_wastage', []);
+
+        DB::transaction(function () use ($request, $business_id, $id, $finished_variation, $ingredient_ids, $variations, $ingredient_qtys, $ingredient_wastage) {
+            // Work-order creation takes the same recipe lock before copying its ingredients.
+            $recipe = MfgRecipe::where('business_id', $business_id)
+                ->lockForUpdate()
+                ->findOrFail($id);
+
+            $recipe->update([
+                'name' => $request->input('name'),
+                'finished_product_id' => $finished_variation->product_id,
+                'finished_variation_id' => $finished_variation->id,
+                'yield_quantity' => $request->input('yield_quantity'),
+                'is_active' => $request->has('is_active') ? 1 : 0,
+                'instructions' => $request->input('instructions'),
+            ]);
+
+            $recipe->ingredients()->delete();
+
+            $rows = [];
+            foreach ($ingredient_ids as $index => $variation_id) {
+                $variation = $variations->get($variation_id);
+                $rows[] = [
+                    'product_id' => $variation->product_id,
+                    'variation_id' => $variation->id,
+                    'quantity_per_batch' => $ingredient_qtys[$index],
+                    'wastage_percent' => $ingredient_wastage[$index] ?? 0,
+                    'sort_order' => $index,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ];
             }
 
-            $rows[] = [
-                'product_id' => $variation->product_id,
-                'variation_id' => $variation->id,
-                'quantity_per_batch' => $ingredient_qtys[$index] ?? 0,
-                'wastage_percent' => $ingredient_wastage[$index] ?? 0,
-                'sort_order' => $index,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ];
-        }
-        $recipe->ingredients()->createMany($rows);
+            $recipe->ingredients()->createMany($rows);
+        });
 
         return redirect()->route('manufacture.recipes.index')->with('status', [
             'success' => 1,
@@ -204,16 +250,28 @@ class ManufactureRecipeController extends Controller
         }
 
         $business_id = $request->session()->get('user.business_id');
-        $recipe = MfgRecipe::where('business_id', $business_id)->findOrFail($id);
 
-        if ($recipe->work_orders()->count() > 0) {
+        $deleted = DB::transaction(function () use ($business_id, $id) {
+            // Work-order creation locks this same row before copying recipe ingredients.
+            $recipe = MfgRecipe::where('business_id', $business_id)
+                ->lockForUpdate()
+                ->findOrFail($id);
+
+            if ($recipe->work_orders()->exists()) {
+                return false;
+            }
+
+            $recipe->delete();
+
+            return true;
+        });
+
+        if (! $deleted) {
             return back()->with('status', [
                 'success' => 0,
                 'msg' => __('manufacture.recipe_used_in_work_orders'),
             ]);
         }
-
-        $recipe->delete();
 
         return redirect()->route('manufacture.recipes.index')->with('status', [
             'success' => 1,
