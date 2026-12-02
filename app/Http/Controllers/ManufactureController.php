@@ -30,6 +30,11 @@ class ManufactureController extends Controller
             ->with(['recipe.finishedVariation', 'location'])
             ->latest('id');
 
+        $permitted_locations = auth()->user()->permitted_locations();
+        if ($permitted_locations != 'all') {
+            $query->whereIn('location_id', $permitted_locations);
+        }
+
         if (! auth()->user()->can('purchase.view') && auth()->user()->can('view_own_purchase')) {
             $query->where('created_by', $request->session()->get('user.id'));
         }
@@ -130,9 +135,15 @@ class ManufactureController extends Controller
         }
 
         $business_id = $request->session()->get('user.business_id');
-        $work_order = MfgWorkOrder::where('business_id', $business_id)
-            ->with(['recipe.finishedVariation', 'ingredients.variation.product', 'location', 'consumptionTransaction', 'productionTransaction'])
-            ->findOrFail($id);
+        $work_order_query = MfgWorkOrder::where('business_id', $business_id)
+            ->with(['recipe.finishedVariation', 'ingredients.variation.product', 'location', 'consumptionTransaction', 'productionTransaction']);
+
+        $permitted_locations = auth()->user()->permitted_locations();
+        if ($permitted_locations != 'all') {
+            $work_order_query->whereIn('location_id', $permitted_locations);
+        }
+
+        $work_order = $work_order_query->findOrFail($id);
 
         return view('manufacture.work_orders.show', compact('work_order'));
     }
@@ -144,9 +155,15 @@ class ManufactureController extends Controller
         }
 
         $business_id = $request->session()->get('user.business_id');
-        $work_order = MfgWorkOrder::where('business_id', $business_id)
-            ->with(['recipe.finishedVariation', 'ingredients'])
-            ->findOrFail($id);
+        $work_order_query = MfgWorkOrder::where('business_id', $business_id)
+            ->with(['recipe.finishedVariation', 'ingredients']);
+
+        $permitted_locations = auth()->user()->permitted_locations();
+        if ($permitted_locations != 'all') {
+            $work_order_query->whereIn('location_id', $permitted_locations);
+        }
+
+        $work_order = $work_order_query->findOrFail($id);
 
         if ($work_order->status !== 'draft') {
             return back()->with('status', [
@@ -175,7 +192,14 @@ class ManufactureController extends Controller
         $deleted = DB::transaction(function () use ($business_id, $id) {
             // Completion locks the same work-order row before changing status.
             // Deletion must use that lock and re-check status inside its transaction.
-            $work_order = MfgWorkOrder::where('business_id', $business_id)
+            $work_order_query = MfgWorkOrder::where('business_id', $business_id);
+
+            $permitted_locations = auth()->user()->permitted_locations();
+            if ($permitted_locations != 'all') {
+                $work_order_query->whereIn('location_id', $permitted_locations);
+            }
+
+            $work_order = $work_order_query
                 ->lockForUpdate()
                 ->findOrFail($id);
 
@@ -213,13 +237,24 @@ class ManufactureController extends Controller
             ->where('status', 'completed')
             ->latest('completed_at');
 
+        $permitted_locations = auth()->user()->permitted_locations();
+        if ($permitted_locations != 'all') {
+            $query->whereIn('location_id', $permitted_locations);
+        }
+
         if (! auth()->user()->can('purchase.view') && auth()->user()->can('view_own_purchase')) {
             $query->where('created_by', $request->session()->get('user.id'));
         }
 
         $work_orders = $query->paginate(20);
-        $summary = MfgWorkOrder::where('business_id', $business_id)
-            ->where('status', 'completed')
+        $summary_query = MfgWorkOrder::where('business_id', $business_id)
+            ->where('status', 'completed');
+
+        if ($permitted_locations != 'all') {
+            $summary_query->whereIn('location_id', $permitted_locations);
+        }
+
+        $summary = $summary_query
             ->select(
                 DB::raw('COUNT(*) as total_orders'),
                 DB::raw('COALESCE(SUM(produced_output_qty),0) as total_output_qty'),
