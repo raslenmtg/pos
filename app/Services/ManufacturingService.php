@@ -156,7 +156,7 @@ class ManufacturingService
 
             $sell_lines = [];
             foreach ($workOrder->ingredients as $ingredient) {
-                $variation = Variation::find($ingredient->variation_id);
+                $variation = $locked_variations->get($ingredient->variation_id);
                 $unit_price = ! empty($variation->dpp_inc_tax) ? (float) $variation->dpp_inc_tax : 0;
                 $sell_lines[] = new TransactionSellLine([
                     'product_id' => $ingredient->product_id,
@@ -222,7 +222,11 @@ class ManufacturingService
                 'created_by' => $user_id,
             ]);
 
-            $finished_variation = $workOrder->recipe->finishedVariation;
+            $finished_variation = $locked_variations->get($workOrder->recipe->finished_variation_id);
+            if (empty($finished_variation) || (int) $finished_variation->product_id !== (int) $workOrder->recipe->finished_product_id) {
+                throw new \\RuntimeException('Invalid finished product variation for manufacturing recipe.');
+            }
+
             $production->purchase_lines()->create([
                 'product_id' => $finished_variation->product_id,
                 'variation_id' => $finished_variation->id,
