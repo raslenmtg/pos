@@ -274,7 +274,8 @@ class ManufactureController extends Controller
             ->join('transactions as t', 'tsl.transaction_id', '=', 't.id')
             ->join('mfg_work_orders as wo', 't.id', '=', 'wo.consumption_transaction_id')
             ->where('t.business_id', $business_id)
-            ->where('t.type', 'production_sell');
+            ->where('t.type', 'production_sell')
+            ->where('transaction_sell_lines_purchase_lines.purchase_line_id', '>', 0);
 
         if ($permitted_locations != 'all') {
             $mapped_rows_query->whereIn('wo.location_id', $permitted_locations);
