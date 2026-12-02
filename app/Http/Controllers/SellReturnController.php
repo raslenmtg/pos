@@ -342,9 +342,9 @@ class SellReturnController extends Controller
                                 );
 
         if (! auth()->user()->can('access_sell_return') && auth()->user()->can('access_own_sell_return')) {
-            $sells->where('created_by', request()->session()->get('user.id'));
+            $query->where('created_by', request()->session()->get('user.id'));
         }
-        $sell = $query->first();
+        $sell = $query->firstOrFail();
 
         foreach ($sell->sell_lines as $key => $value) {
             if (! empty($value->sub_unit_id)) {
@@ -409,9 +409,9 @@ class SellReturnController extends Controller
                     ->with(['sell_lines', 'payment_lines']);
 
                 if (! auth()->user()->can('access_sell_return') && auth()->user()->can('access_own_sell_return')) {
-                    $sells->where('created_by', request()->session()->get('user.id'));
+                    $query->where('created_by', request()->session()->get('user.id'));
                 }
-                $sell_return = $query->first();
+                $sell_return = $query->firstOrFail();
 
                 $sell_lines = TransactionSellLine::where('transaction_id',
                                             $sell_return->return_parent_id)
