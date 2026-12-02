@@ -232,10 +232,7 @@ class ManufacturingService
                 'created_by' => $user_id,
             ]);
 
-            $finished_variation = $locked_variations->get($workOrder->recipe->finished_variation_id);
-            if (empty($finished_variation) || (int) $finished_variation->product_id !== (int) $workOrder->recipe->finished_product_id) {
-                throw new \RuntimeException('Invalid finished product variation for manufacturing recipe.');
-            }
+            $finished_variation = $locked_finished_variation;
 
             $production->purchase_lines()->create([
                 'product_id' => $finished_variation->product_id,
