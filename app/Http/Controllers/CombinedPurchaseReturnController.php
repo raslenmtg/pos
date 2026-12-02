@@ -6,6 +6,7 @@ use App\BusinessLocation;
 use App\PurchaseLine;
 use App\TaxRate;
 use App\Transaction;
+use App\Variation;
 use App\Utils\ModuleUtil;
 use App\Utils\ProductUtil;
 use App\Utils\TransactionUtil;
@@ -280,16 +281,26 @@ class CombinedPurchaseReturnController extends Controller
             $purchase_return_id = $request->input('purchase_return_id');
             $purchase_return = Transaction::where('business_id', $business_id)
                                 ->where('type', 'purchase_return')
-                                ->find($purchase_return_id);
+                                ->findOrFail($purchase_return_id);
 
             if (! empty($products)) {
                 $product_data = [];
                 $updated_purchase_lines = [];
 
                 foreach ($products as $product) {
+                    $variation = Variation::where('id', $product['variation_id'])
+                        ->where('product_id', $product['product_id'])
+                        ->whereHas('product', function ($query) use ($business_id) {
+                            $query->where('business_id', $business_id);
+                        })
+                        ->firstOrFail();
+
                     $unit_price = $this->productUtil->num_uf($product['unit_price']);
                     if (! empty($product['purchase_line_id'])) {
-                        $return_line = PurchaseLine::find($product['purchase_line_id']);
+                        // Never detach a purchase line belonging to another transaction or business.
+                        $return_line = PurchaseLine::where('transaction_id', $purchase_return->id)
+                            ->where('id', $product['purchase_line_id'])
+                            ->firstOrFail();
                         $updated_purchase_lines[] = $return_line->id;
 
                         $this->productUtil->decreaseProductQuantity(
