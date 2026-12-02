@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\MfgWorkOrder;
+use App\BusinessLocation;
 use App\Transaction;
 use App\TransactionSellLine;
 use App\TransactionSellLinesPurchaseLines;
@@ -28,16 +29,104 @@ class ManufacturingService
         try {
             DB::beginTransaction();
 
-            $workOrder->loadMissing(['recipe.finishedVariation', 'ingredients']);
+            // Re-fetch and lock the work order inside the transaction. The
+            // controller's pre-transaction status check cannot prevent two
+            // concurrent requests from completing the same draft order.
+            $workOrder = MfgWorkOrder::where('business_id', $workOrder->business_id)
+                ->lockForUpdate()
+                ->findOrFail($workOrder->id);
 
-            // Validate stock before consumption.
+            if ($workOrder->status !== 'draft') {
+                DB::rollBack();
+
+                return [
+                    'success' => 0,
+                    'msg' => __('manufacture.only_draft_can_be_completed'),
+                ];
+            }
+
+            $workOrder->load(['recipe.finishedVariation', 'ingredients']);
+
+            $location_is_valid = BusinessLocation::where('business_id', $workOrder->business_id)
+                ->where('id', $workOrder->location_id)
+                ->exists();
+
+            if (! $location_is_valid || empty($workOrder->recipe) || empty($workOrder->recipe->finishedVariation)) {
+                DB::rollBack();
+
+                return [
+                    'success' => 0,
+                    'msg' => __('messages.something_went_wrong'),
+                ];
+            }
+
+            // Aggregate duplicate recipe rows and lock every ingredient and
+            // finished-product variation in a single stable order. Including the
+            // output variation avoids acquiring it later out of order when stock
+            // is increased below.
+            $required_by_variation = [];
             foreach ($workOrder->ingredients as $ingredient) {
+                $variation_id = (int) $ingredient->variation_id;
+                if (! isset($required_by_variation[$variation_id])) {
+                    $required_by_variation[$variation_id] = [
+                        'product_id' => (int) $ingredient->product_id,
+                        'quantity' => 0,
+                    ];
+                } elseif ($required_by_variation[$variation_id]['product_id'] !== (int) $ingredient->product_id) {
+                    DB::rollBack();
+
+                    return [
+                        'success' => 0,
+                        'msg' => __('messages.something_went_wrong'),
+                    ];
+                }
+
+                $required_by_variation[$variation_id]['quantity'] += (float) $ingredient->required_quantity;
+            }
+
+            $finished_variation = $workOrder->recipe->finishedVariation;
+            $all_variation_ids = array_unique(array_merge(
+                array_keys($required_by_variation),
+                [(int) $finished_variation->id]
+            ));
+            sort($all_variation_ids, SORT_NUMERIC);
+
+            $locked_variations = Variation::whereIn('id', $all_variation_ids)
+                ->whereHas('product', function ($query) use ($workOrder) {
+                    $query->where('business_id', $workOrder->business_id);
+                })
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            if ($locked_variations->count() !== count($all_variation_ids)) {
+                DB::rollBack();
+
+                return [
+                    'success' => 0,
+                    'msg' => __('manufacture.insufficient_ingredient_stock'),
+                ];
+            }
+
+            foreach ($required_by_variation as $variation_id => $required) {
+                $locked_variation = $locked_variations->get($variation_id);
+                if ((int) $locked_variation->product_id !== $required['product_id']) {
+                    DB::rollBack();
+
+                    return [
+                        'success' => 0,
+                        'msg' => __('messages.something_went_wrong'),
+                    ];
+                }
+
                 $product_details = $this->productUtil->getDetailsFromVariation(
-                    $ingredient->variation_id,
+                    $variation_id,
                     $workOrder->business_id,
                     $workOrder->location_id
                 );
-                if (empty($product_details) || (float) $product_details->qty_available < (float) $ingredient->required_quantity) {
+
+                if (empty($product_details) || (float) $product_details->qty_available < $required['quantity']) {
                     DB::rollBack();
 
                     return [
