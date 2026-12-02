@@ -62,7 +62,22 @@ class ManufactureRecipeController extends Controller
             })
             ->firstOrFail();
 
-        $ingredient_ids = array_values($request->input('ingredient_variation_id'));
+        $ingredient_ids = $request->input('ingredient_variation_id');
+        $ingredient_qtys = $request->input('ingredient_qty');
+        $ingredient_wastage = $request->input('ingredient_wastage', []);
+
+        if (
+            array_keys($ingredient_ids) !== array_keys($ingredient_qtys) ||
+            (! empty($ingredient_wastage) && array_keys($ingredient_ids) !== array_keys($ingredient_wastage))
+        ) {
+            throw ValidationException::withMessages([
+                'ingredient_variation_id' => 'Ingredient quantities do not match the selected ingredients.',
+            ]);
+        }
+
+        $ingredient_ids = array_values($ingredient_ids);
+        $ingredient_qtys = array_values($ingredient_qtys);
+        $ingredient_wastage = array_values($ingredient_wastage);
         $unique_ingredient_ids = array_values(array_unique($ingredient_ids));
         $variations = Variation::whereIn('id', $unique_ingredient_ids)
             ->whereHas('product', function ($query) use ($business_id) {
@@ -76,9 +91,6 @@ class ManufactureRecipeController extends Controller
                 'ingredient_variation_id' => 'One or more ingredients do not belong to this business.',
             ]);
         }
-
-        $ingredient_qtys = $request->input('ingredient_qty');
-        $ingredient_wastage = $request->input('ingredient_wastage', []);
 
         DB::transaction(function () use ($request, $business_id, $finished_variation, $ingredient_ids, $variations, $ingredient_qtys, $ingredient_wastage) {
             $recipe = MfgRecipe::create([
@@ -158,7 +170,22 @@ class ManufactureRecipeController extends Controller
             })
             ->firstOrFail();
 
-        $ingredient_ids = array_values($request->input('ingredient_variation_id'));
+        $ingredient_ids = $request->input('ingredient_variation_id');
+        $ingredient_qtys = $request->input('ingredient_qty');
+        $ingredient_wastage = $request->input('ingredient_wastage', []);
+
+        if (
+            array_keys($ingredient_ids) !== array_keys($ingredient_qtys) ||
+            (! empty($ingredient_wastage) && array_keys($ingredient_ids) !== array_keys($ingredient_wastage))
+        ) {
+            throw ValidationException::withMessages([
+                'ingredient_variation_id' => 'Ingredient quantities do not match the selected ingredients.',
+            ]);
+        }
+
+        $ingredient_ids = array_values($ingredient_ids);
+        $ingredient_qtys = array_values($ingredient_qtys);
+        $ingredient_wastage = array_values($ingredient_wastage);
         $unique_ingredient_ids = array_values(array_unique($ingredient_ids));
         $variations = Variation::whereIn('id', $unique_ingredient_ids)
             ->whereHas('product', function ($query) use ($business_id) {
