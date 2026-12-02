@@ -367,7 +367,7 @@ class TransactionPaymentController extends Controller
                         $can_delete = auth()->user()->can('delete_purchase_payment');
                     } elseif (in_array($transaction->type, ['sell', 'sell_return'])) {
                         $can_delete = auth()->user()->can('delete_sell_payment');
-                    } elseif ($transaction->type == 'expense') {
+                    } elseif (in_array($transaction->type, ['expense', 'expense_refund'])) {
                         $can_delete = auth()->user()->can('all_expense.access')
                             || (auth()->user()->can('view_own_expense') && $transaction->created_by == auth()->id());
                     } elseif ($transaction->type == 'hms_booking') {
