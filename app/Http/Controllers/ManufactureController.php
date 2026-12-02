@@ -97,7 +97,7 @@ class ManufactureController extends Controller
     
             $work_order = MfgWorkOrder::create([
                 'business_id' => $business_id,
-                'location_id' => $request->input('location_id'),
+                'location_id' => $location->id,
                 'recipe_id' => $recipe->id,
                 'ref_no' => $this->generateWorkOrderRef($business_id),
                 'status' => 'draft',
