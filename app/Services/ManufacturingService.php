@@ -153,7 +153,7 @@ class ManufacturingService
                 'status' => 'final',
                 'payment_status' => 'paid',
                 'contact_id' => null,
-                'ref_no' => $this->generateProductionRef('MFG-CNS'),
+                'ref_no' => null,
                 'transaction_date' => now(),
                 'total_before_tax' => 0,
                 'tax_amount' => 0,
@@ -162,6 +162,9 @@ class ManufacturingService
                 'final_total' => 0,
                 'additional_notes' => 'Work order consumption: ' . $workOrder->ref_no,
                 'created_by' => $user_id,
+            ]);
+            $consumption->update([
+                'ref_no' => $this->generateProductionRef('MFG-CNS', $consumption->id),
             ]);
 
             $sell_lines = [];
@@ -239,7 +242,7 @@ class ManufacturingService
                 'status' => 'received',
                 'payment_status' => 'paid',
                 'contact_id' => null,
-                'ref_no' => $this->generateProductionRef('MFG-PRD'),
+                'ref_no' => null,
                 'transaction_date' => now(),
                 'total_before_tax' => $total_cost,
                 'tax_amount' => 0,
@@ -248,6 +251,9 @@ class ManufacturingService
                 'final_total' => $total_cost,
                 'additional_notes' => 'Work order production: ' . $workOrder->ref_no,
                 'created_by' => $user_id,
+            ]);
+            $production->update([
+                'ref_no' => $this->generateProductionRef('MFG-PRD', $production->id),
             ]);
 
             $finished_variation = $locked_finished_variation;
@@ -305,13 +311,10 @@ class ManufacturingService
         }
     }
 
-    private function generateProductionRef($prefix)
+    private function generateProductionRef($prefix, $transaction_id)
     {
-        $count = Transaction::where('type', 'like', 'production_%')
-            ->whereDate('created_at', now()->toDateString())
-            ->count() + 1;
-
-        return $prefix . '-' . now()->format('Ymd') . '-' . str_pad((string) $count, 4, '0', STR_PAD_LEFT);
+        // The transaction ID is unique, unlike a count()+1 sequence under concurrency.
+        return $prefix . '-' . now()->format('Ymd') . '-' . str_pad((string) $transaction_id, 4, '0', STR_PAD_LEFT);
     }
 }
 
