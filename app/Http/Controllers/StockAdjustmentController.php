@@ -456,10 +456,20 @@ class StockAdjustmentController extends Controller
             if (request()->ajax()) {
                 DB::beginTransaction();
 
-                $stock_adjustment = Transaction::where('id', $id)
-                                    ->where('type', 'stock_adjustment')
-                                    ->with(['stock_adjustment_lines'])
-                                    ->first();
+                $business_id = request()->session()->get('user.business_id');
+                $stock_adjustment_query = Transaction::where('business_id', $business_id)
+                    ->where('id', $id)
+                    ->where('type', 'stock_adjustment');
+
+                $permitted_locations = auth()->user()->permitted_locations();
+                if ($permitted_locations != 'all') {
+                    $stock_adjustment_query->whereIn('location_id', $permitted_locations);
+                }
+
+                $stock_adjustment = $stock_adjustment_query
+                    ->with(['stock_adjustment_lines'])
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
                 //Add deleted product quantity to available quantity
                 $stock_adjustment_lines = $stock_adjustment->stock_adjustment_lines;
