@@ -71,6 +71,15 @@ class ManufactureController extends Controller
         ]);
 
         $business_id = $request->session()->get('user.business_id');
+
+        $location = BusinessLocation::where('business_id', $business_id)
+            ->findOrFail($request->input('location_id'));
+
+        $permitted_locations = auth()->user()->permitted_locations();
+        if ($permitted_locations != 'all' && ! in_array($location->id, $permitted_locations)) {
+            abort(403, 'Unauthorized location.');
+        }
+
         $recipe = MfgRecipe::where('business_id', $business_id)
             ->with(['ingredients', 'finishedVariation'])
             ->findOrFail($request->input('recipe_id'));
@@ -82,40 +91,42 @@ class ManufactureController extends Controller
             ]);
         }
 
-        $planned_output_qty = (float) $request->input('planned_output_qty');
-        $ratio = $planned_output_qty / max((float) $recipe->yield_quantity, 0.0001);
-
-        $work_order = MfgWorkOrder::create([
-            'business_id' => $business_id,
-            'location_id' => $request->input('location_id'),
-            'recipe_id' => $recipe->id,
-            'ref_no' => $this->generateWorkOrderRef($business_id),
-            'status' => 'draft',
-            'started_at' => now(),
-            'planned_output_qty' => $planned_output_qty,
-            'produced_output_qty' => 0,
-            'overhead_cost' => $request->input('overhead_cost', 0),
-            'wastage_cost' => $request->input('wastage_cost', 0),
-            'notes' => $request->input('notes'),
-            'created_by' => $request->session()->get('user.id'),
-        ]);
-
-        $ingredients = [];
-        foreach ($recipe->ingredients as $ingredient) {
-            $base_qty = (float) $ingredient->quantity_per_batch * $ratio;
-            $required_qty = $base_qty + ($base_qty * ((float) $ingredient->wastage_percent / 100));
-            $ingredients[] = [
-                'product_id' => $ingredient->product_id,
-                'variation_id' => $ingredient->variation_id,
-                'quantity_per_batch' => $ingredient->quantity_per_batch,
-                'required_quantity' => $required_qty,
-                'wastage_percent' => $ingredient->wastage_percent,
-                'consumed_quantity' => 0,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ];
-        }
-        $work_order->ingredients()->createMany($ingredients);
+        DB::transaction(function () use ($request, $business_id, $location, $recipe) {
+            $planned_output_qty = (float) $request->input('planned_output_qty');
+            $ratio = $planned_output_qty / max((float) $recipe->yield_quantity, 0.0001);
+    
+            $work_order = MfgWorkOrder::create([
+                'business_id' => $business_id,
+                'location_id' => $request->input('location_id'),
+                'recipe_id' => $recipe->id,
+                'ref_no' => $this->generateWorkOrderRef($business_id),
+                'status' => 'draft',
+                'started_at' => now(),
+                'planned_output_qty' => $planned_output_qty,
+                'produced_output_qty' => 0,
+                'overhead_cost' => $request->input('overhead_cost', 0),
+                'wastage_cost' => $request->input('wastage_cost', 0),
+                'notes' => $request->input('notes'),
+                'created_by' => $request->session()->get('user.id'),
+            ]);
+    
+            $ingredients = [];
+            foreach ($recipe->ingredients as $ingredient) {
+                $base_qty = (float) $ingredient->quantity_per_batch * $ratio;
+                $required_qty = $base_qty + ($base_qty * ((float) $ingredient->wastage_percent / 100));
+                $ingredients[] = [
+                    'product_id' => $ingredient->product_id,
+                    'variation_id' => $ingredient->variation_id,
+                    'quantity_per_batch' => $ingredient->quantity_per_batch,
+                    'required_quantity' => $required_qty,
+                    'wastage_percent' => $ingredient->wastage_percent,
+                    'consumed_quantity' => 0,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ];
+            }
+            $work_order->ingredients()->createMany($ingredients);
+        });
 
         return redirect()->route('manufacture.index')->with('status', [
             'success' => 1,
