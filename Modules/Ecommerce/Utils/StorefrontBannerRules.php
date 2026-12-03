@@ -24,7 +24,7 @@ class StorefrontBannerRules
 
     /** Minimum image width in px, per type. */
     public const MIN_WIDTH = [
-        'slide' => 800,
+        'slide' => 1200,
         'promo' => 300,
     ];
 

@@ -41,37 +41,36 @@
 @section('content')
 {{-- ============ Home: big carousel, offer tiles, then the page banner ============ --}}
 @if($is_home && ! empty($slides))
-    <div class="container">
-        <div id="store-carousel" class="carousel slide store-carousel" data-ride="carousel" data-interval="{{ $store['carousel_data_interval'] }}">
-            @if(count($slides) > 1)
-                <ol class="carousel-indicators">
-                    @foreach($slides as $i => $slide)
-                        <li data-target="#store-carousel" data-slide-to="{{ $i }}" class="{{ $i === 0 ? 'active' : '' }}"></li>
-                    @endforeach
-                </ol>
-            @endif
-            <div class="carousel-inner" role="listbox">
+    {{-- Edge to edge: deliberately not inside a .container --}}
+    <div id="store-carousel" class="carousel slide store-carousel" data-ride="carousel" data-interval="{{ $store['carousel_data_interval'] }}">
+        @if(count($slides) > 1)
+            <ol class="carousel-indicators">
                 @foreach($slides as $i => $slide)
-                    <div class="item {{ $i === 0 ? 'active' : '' }}">
-                        @if($slide['href'])
-                            <a href="{{ $slide['href'] }}">
-                                <img src="{{ asset('uploads/storefront/banners/'.$slide['image']) }}" alt="{{ $slide['title'] !== '' ? $slide['title'] : $business->name }}" @if($i > 0) loading="lazy" @endif>
-                            </a>
-                        @else
-                            <img src="{{ asset('uploads/storefront/banners/'.$slide['image']) }}" alt="{{ $slide['title'] !== '' ? $slide['title'] : $business->name }}" @if($i > 0) loading="lazy" @endif>
-                        @endif
-                    </div>
+                    <li data-target="#store-carousel" data-slide-to="{{ $i }}" class="{{ $i === 0 ? 'active' : '' }}"></li>
                 @endforeach
-            </div>
-            @if(count($slides) > 1)
-                <a class="left carousel-control" href="#store-carousel" role="button" data-slide="prev">
-                    <i class="fa fa-angle-left"></i><span class="sr-only">Précédent</span>
-                </a>
-                <a class="right carousel-control" href="#store-carousel" role="button" data-slide="next">
-                    <i class="fa fa-angle-right"></i><span class="sr-only">Suivant</span>
-                </a>
-            @endif
+            </ol>
+        @endif
+        <div class="carousel-inner" role="listbox">
+            @foreach($slides as $i => $slide)
+                <div class="item {{ $i === 0 ? 'active' : '' }}">
+                    @if($slide['href'])
+                        <a href="{{ $slide['href'] }}">
+                            <img src="{{ asset('uploads/storefront/banners/'.$slide['image']) }}" alt="{{ $slide['title'] !== '' ? $slide['title'] : $business->name }}" @if($i > 0) loading="lazy" @endif>
+                        </a>
+                    @else
+                        <img src="{{ asset('uploads/storefront/banners/'.$slide['image']) }}" alt="{{ $slide['title'] !== '' ? $slide['title'] : $business->name }}" @if($i > 0) loading="lazy" @endif>
+                    @endif
+                </div>
+            @endforeach
         </div>
+        @if(count($slides) > 1)
+            <a class="left carousel-control" href="#store-carousel" role="button" data-slide="prev">
+                <i class="fa fa-angle-left"></i><span class="sr-only">Précédent</span>
+            </a>
+            <a class="right carousel-control" href="#store-carousel" role="button" data-slide="next">
+                <i class="fa fa-angle-right"></i><span class="sr-only">Suivant</span>
+            </a>
+        @endif
     </div>
 @endif
 
@@ -163,46 +162,42 @@
             @endif
         </div>
     @else
-        <div class="row">
+        <div class="product-grid {{ $store['grid_class'] }}">
             @foreach($products as $product)
                 @php
                     $variation = $product->variations->first();
                     $price = $variation ? $variation->sell_price_inc_tax : 0;
                 @endphp
-                <div class="{{ $store['col_class'] }}">
-                    <div class="product-card">
-                        <a href="{{ route('ecom.dev.show', [$subdomain, $product->id]) }}" style="display:block;text-decoration:none;">
-                            <div class="product-img">
-                                @if($product->image)
-                                    <img src="{{ asset('uploads/img/'.$product->image) }}" alt="{{ $product->name }}">
-                                @else
-                                    <div style="width:100%;height:200px;display:flex;align-items:center;justify-content:center;background:#f5f6fa;">
-                                        <i class="fa fa-image no-img"></i>
-                                    </div>
-                                @endif
-                            </div>
-                        </a>
-                        <div class="card-body">
-                            @if($product->brand)
-                                <a class="product-brand" href="{{ route('ecom.dev.index', ['subdomain' => $subdomain, 'brand' => $product->brand->id]) }}">{{ $product->brand->name }}</a>
-                            @endif
-                            <p class="product-name">
-                                <a href="{{ route('ecom.dev.show', [$subdomain, $product->id]) }}" style="color:inherit;text-decoration:none;">
-                                    {{ $product->name }}
-                                </a>
-                            </p>
-                            <div class="product-price">{{ number_format($price, 2) }} DT</div>
-                            @if($variation && $store['show_add_to_cart'])
-                                <form action="{{ route('ecom.dev.addToCart', $subdomain) }}" method="POST">
-                                    @csrf
-                                    <input type="hidden" name="variation_id" value="{{ $variation->id }}">
-                                    <input type="hidden" name="quantity" value="1">
-                                    <button type="submit" class="btn btn-primary btn-sm btn-add">
-                                        <i class="fa fa-cart-plus"></i> Ajouter
-                                    </button>
-                                </form>
+                <div class="product-card">
+                    <a href="{{ route('ecom.dev.show', [$subdomain, $product->id]) }}" style="display:block;text-decoration:none;">
+                        <div class="product-img">
+                            @if($product->image)
+                                <img src="{{ asset('uploads/img/'.$product->image) }}" alt="{{ $product->name }}">
+                            @else
+                                <i class="fa fa-image no-img"></i>
                             @endif
                         </div>
+                    </a>
+                    <div class="card-body">
+                        @if($product->brand)
+                            <a class="product-brand" href="{{ route('ecom.dev.index', ['subdomain' => $subdomain, 'brand' => $product->brand->id]) }}">{{ $product->brand->name }}</a>
+                        @endif
+                        <p class="product-name">
+                            <a href="{{ route('ecom.dev.show', [$subdomain, $product->id]) }}" style="color:inherit;text-decoration:none;">
+                                {{ $product->name }}
+                            </a>
+                        </p>
+                        <div class="product-price">{{ number_format($price, 2) }} DT</div>
+                        @if($variation && $store['show_add_to_cart'])
+                            <form action="{{ route('ecom.dev.addToCart', $subdomain) }}" method="POST">
+                                @csrf
+                                <input type="hidden" name="variation_id" value="{{ $variation->id }}">
+                                <input type="hidden" name="quantity" value="1">
+                                <button type="submit" class="btn btn-primary btn-sm btn-add">
+                                    <i class="fa fa-cart-plus"></i> Ajouter
+                                </button>
+                            </form>
+                        @endif
                     </div>
                 </div>
             @endforeach

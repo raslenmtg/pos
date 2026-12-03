@@ -8,7 +8,7 @@
             'rows'  => $slides,
             'icon'  => 'fa-picture-o',
             'label' => 'Carrousel',
-            'hint'  => 'Grandes images affichées en haut de la page d\'accueil, qui défilent. Format conseillé : 1600 × 470 px (paysage). Largeur minimale : '.$min_widths['slide'].' px.',
+            'hint'  => 'Grandes images en haut de la page d\'accueil, qui défilent sur toute la largeur de la page. Format conseillé : 1920 × 640 px (paysage). Largeur minimale : '.$min_widths['slide'].' px.',
             'thumb' => 220,
         ],
         'promo' => [

@@ -97,12 +97,6 @@ class StorefrontTheme
     /** text settings that may contain line breaks */
     private const MULTILINE_KEYS = ['about_text'];
 
-    private const COL_CLASSES = [
-        2 => 'col-xs-6 col-sm-6 col-md-6',
-        3 => 'col-xs-6 col-sm-4 col-md-4',
-        4 => 'col-xs-6 col-sm-4 col-md-3',
-    ];
-
     public static function defaults(): array
     {
         return [
@@ -241,7 +235,8 @@ class StorefrontTheme
             : null;
 
         $s['radius'] = self::BUTTON_STYLES[$s['button_style']]['radius'];
-        $s['col_class'] = self::COL_CLASSES[$s['products_per_row']];
+        // CSS class of the product grid (cols-2 / cols-3 / cols-4); products_per_row is already validated
+        $s['grid_class'] = 'cols-'.$s['products_per_row'];
 
         // Bootstrap carousel data-interval: milliseconds, or the string "false" to stop auto-play
         $s['carousel_data_interval'] = $s['carousel_interval'] > 0 ? (string) ($s['carousel_interval'] * 1000) : 'false';
