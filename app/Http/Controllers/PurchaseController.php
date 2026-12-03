@@ -563,12 +563,6 @@ class PurchaseController extends Controller
                     'msg' => __('messages.transaction_edit_not_allowed', ['days' => $edit_days]), ]);
         }*/
 
-        //Check if return exist then not allowed
-        if ($this->transactionUtil->isReturnExist($id)) {
-            return back()->with('status', ['success' => 0,
-                'msg' => __('lang_v1.return_exist'), ]);
-        }
-
         $business = Business::find($business_id);
 
         $currency_details = $this->transactionUtil->purchaseCurrencyDetails($business_id);
@@ -576,9 +570,16 @@ class PurchaseController extends Controller
         $taxes = TaxRate::where('business_id', $business_id)
                             ->ExcludeForTaxGroup()
                             ->get();
-        $purchase = Transaction::where('business_id', $business_id)
-                    ->where('id', $id)
-                    ->with(
+        $purchase_query = Transaction::where('business_id', $business_id)
+                    ->where('type', 'purchase')
+                    ->where('id', $id);
+
+        $permitted_locations = auth()->user()->permitted_locations();
+        if ($permitted_locations != 'all') {
+            $purchase_query->whereIn('location_id', $permitted_locations);
+        }
+
+        $purchase = $purchase_query->with(
                         'contact',
                         'purchase_lines',
                         'purchase_lines.product',
@@ -591,7 +592,13 @@ class PurchaseController extends Controller
                         'purchase_lines.sub_unit',
                         'purchase_lines.purchase_order_line'
                     )
-                    ->first();
+                    ->firstOrFail();
+
+        //Check if return exist then not allowed
+        if ($this->transactionUtil->isReturnExist($id)) {
+            return back()->with('status', ['success' => 0,
+                'msg' => __('lang_v1.return_exist'), ]);
+        }
 
         foreach ($purchase->purchase_lines as $key => $value) {
             if (! empty($value->sub_unit_id)) {
