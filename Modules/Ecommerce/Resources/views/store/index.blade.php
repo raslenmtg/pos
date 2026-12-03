@@ -143,9 +143,13 @@
     @if(! empty($brands))
         <div class="chip-bar">
             <span class="chip-bar-label"><i class="fa fa-tag"></i> Marques</span>
+            {{-- Do not use Blade's one-line php directive in this file: next to the php blocks it pairs with the wrong closing tag and swallows the product loop --}}
             @foreach($brands as $brand)
-                @php($brand_active = $filters['brand'] === $brand['id'])
-                <a class="store-chip {{ $brand_active ? 'active' : '' }}" href="{{ $brand_active ? $listing([], ['brand']) : $listing(['brand' => $brand['id']]) }}">{{ $brand['name'] }} <small>({{ $brand['count'] }})</small></a>
+                @if($filters['brand'] === $brand['id'])
+                    <a class="store-chip active" href="{{ $listing([], ['brand']) }}">{{ $brand['name'] }} <small>({{ $brand['count'] }})</small></a>
+                @else
+                    <a class="store-chip" href="{{ $listing(['brand' => $brand['id']]) }}">{{ $brand['name'] }} <small>({{ $brand['count'] }})</small></a>
+                @endif
             @endforeach
             @if($filters['brand'])
                 <a class="store-chip clear" href="{{ $listing([], ['brand']) }}"><i class="fa fa-times"></i> Toutes les marques</a>
