@@ -19,9 +19,6 @@
         {{-- Colours, font and radius come from the Storefront Customizer (validated server-side) --}}
         {!! $store['css_vars'] !!}
         body { background: var(--ec-bg); font-family: var(--ec-font); }
-        /* The storefront follows the width of the page (Bootstrap's .container is fixed at 1170px) */
-        .container { width: auto; max-width: 1800px; padding-left: 24px; padding-right: 24px; }
-        @media (max-width: 767px) { .container { padding-left: 15px; padding-right: 15px; } }
         .btn-primary { color: var(--ec-on-primary); }
         .store-announcement { background: var(--ec-dark); color: var(--ec-footer-heading); text-align: center; padding: 8px 12px; font-size: 13px; }
         .store-nav { background: #fff; border-bottom: 2px solid #e8eaf0; padding: 14px 0; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
@@ -89,25 +86,25 @@
         .search-bar input { border-radius: 20px 0 0 20px; border-right: none; }
         .search-bar .btn { border-radius: 0 20px 20px 0; background: var(--ec-primary); color: var(--ec-on-primary); border: 1px solid var(--ec-primary); }
         /* Product grid: CSS grid (not floats) so cards of different heights never leave gaps or stagger.
-           4 per row = 25% of the page, 3 per row = a third. Fewer columns on tablets and phones. */
-        .product-grid { display: grid; gap: 24px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 8px; }
+           Same card size as the original Bootstrap columns (30px between cards); fewer columns on tablets and phones. */
+        .product-grid { display: grid; gap: 30px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 6px; }
         .product-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .product-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         @media (max-width: 1199px) { .product-grid.cols-4 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-        @media (max-width: 767px) { .product-grid, .product-grid.cols-3, .product-grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+        @media (max-width: 767px) { .product-grid, .product-grid.cols-3, .product-grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; } }
         .product-card { display: flex; flex-direction: column; background: #fff; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.07); transition: transform .2s, box-shadow .2s; overflow: hidden; }
         .product-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,.12); }
         body.card-border .product-card { box-shadow: none; border: 1px solid #e3e6ee; }
         body.card-border .product-card:hover { box-shadow: 0 4px 14px rgba(0,0,0,.08); }
         body.card-flat .product-card { box-shadow: none; }
         body.card-flat .product-card:hover { box-shadow: none; transform: none; }
-        .product-card .product-img { width: 100%; aspect-ratio: 1 / 1; background: #f0f2f5; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-        .product-card .product-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
-        .product-card .product-img .no-img { font-size: 64px; color: #c8d0da; }
-        .product-card .card-body { flex: 1; display: flex; flex-direction: column; padding: 16px 18px 18px; }
-        .product-card .product-name { font-weight: 600; font-size: 16px; line-height: 1.35; color: var(--ec-dark); margin: 0 0 8px; min-height: 2.7em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-        .product-card .product-price { color: var(--ec-primary); font-size: 20px; font-weight: 700; }
-        .product-card .card-body form { margin-top: auto; padding-top: 12px; }
+        .product-card .product-img { width: 100%; height: 200px; background: #f0f2f5; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        .product-card .product-img img { width: 100%; height: 200px; object-fit: cover; display: block; }
+        .product-card .product-img .no-img { font-size: 48px; color: #c8d0da; }
+        .product-card .card-body { flex: 1; display: flex; flex-direction: column; padding: 16px; }
+        .product-card .product-name { font-weight: 600; font-size: 15px; color: var(--ec-dark); margin: 0 0 6px; }
+        .product-card .product-price { color: var(--ec-primary); font-size: 18px; font-weight: 700; }
+        .product-card .card-body form { margin-top: auto; padding-top: 10px; }
         .product-card .btn-add { width: 100%; border-radius: var(--ec-radius); background: var(--ec-primary); border-color: var(--ec-primary); color: var(--ec-on-primary); }
         .product-card .btn-add:hover { background: var(--ec-primary-dark); border-color: var(--ec-primary-dark); color: var(--ec-on-primary); }
         .store-footer { background: var(--ec-dark); color: var(--ec-footer-text); padding: 32px 0 24px; margin-top: 48px; font-size: 14px; }
@@ -130,7 +127,7 @@
         .page-hero h1 { font-size: 28px; font-weight: 700; margin: 0; }
         .page-hero p { opacity: .85; margin: 6px 0 0; }
         .alert { border-radius: 8px; }
-        @media(max-width:768px) { .product-card .card-body { padding: 12px; } .product-card .product-name { font-size: 14px; } .product-card .product-price { font-size: 17px; } }
+        @media(max-width:768px) { .product-card .product-img, .product-card .product-img img { height: 160px; } }
     </style>
     @stack('styles')
 </head>
