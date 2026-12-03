@@ -1177,7 +1177,7 @@ class Util
      * @param  bool  $adjust_stock = true
      * @return void
      */
-    public function updateEditedSellLineCombo($lines, $location_id, $adjust_stock = true)
+    public function updateEditedSellLineCombo($lines, $location_id, $adjust_stock = true, $transaction_id = null)
     {
         if (empty($lines)) {
             return true;
@@ -1186,7 +1186,11 @@ class Util
         $change_percent = null;
 
         foreach ($lines as $key => $line) {
-            $prev_line = TransactionSellLine::find($line['transaction_sell_lines_id']);
+            $prev_line_query = TransactionSellLine::query();
+            if (! empty($transaction_id)) {
+                $prev_line_query->where('transaction_id', $transaction_id);
+            }
+            $prev_line = $prev_line_query->findOrFail($line['transaction_sell_lines_id']);
 
             $difference = $prev_line->quantity - $line['quantity'];
             if ($difference != 0) {
@@ -1206,8 +1210,15 @@ class Util
 
             //Recalculate the price.
             if (is_null($change_percent)) {
-                $parent = TransactionSellLine::findOrFail($prev_line->parent_sell_line_id);
+                $parent_query = TransactionSellLine::where('id', $prev_line->parent_sell_line_id);
+                if (! empty($transaction_id)) {
+                    $parent_query->where('transaction_id', $transaction_id);
+                }
+                $parent = $parent_query->firstOrFail();
                 $child_sum = TransactionSellLine::where('parent_sell_line_id', $prev_line->parent_sell_line_id)
+                    ->when(! empty($transaction_id), function ($query) use ($transaction_id) {
+                        $query->where('transaction_id', $transaction_id);
+                    })
                     ->select(DB::raw('SUM(unit_price_inc_tax * quantity) as total_price'))
                     ->first()
                     ->total_price;
