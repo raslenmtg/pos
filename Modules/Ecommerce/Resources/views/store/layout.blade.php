@@ -25,23 +25,87 @@
         .store-nav .brand { font-size: 22px; font-weight: 700; color: var(--ec-dark); text-decoration: none; }
         .store-nav .brand:hover { text-decoration: none; color: var(--ec-primary); }
         .store-nav .brand img { margin-right: 8px; vertical-align: middle; max-height: 36px; }
-        .store-nav .cart-btn { position: relative; display: inline-block; }
-        .cart-badge { position: absolute; top: -8px; right: -10px; background: #e74c3c; color: #fff; border-radius: 50%; width: 20px; height: 20px; font-size: 11px; display: flex; align-items: center; justify-content: center; }
+        .cart-widget { display: inline-flex; align-items: center; gap: 12px; color: var(--ec-dark); text-decoration: none; }
+        .cart-widget:hover { color: var(--ec-primary); text-decoration: none; }
+        .cart-widget .cart-icon { position: relative; font-size: 26px; line-height: 1; }
+        .cart-badge { position: absolute; top: -9px; right: -12px; min-width: 20px; height: 20px; padding: 0 5px; background: var(--ec-primary); color: var(--ec-on-primary); border-radius: 10px; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+        .cart-widget .cart-total { font-weight: 700; font-size: 14px; white-space: nowrap; }
+
+        /* Category menu */
+        .store-catnav { background: #fff; border-bottom: 1px solid #e8eaf0; }
+        .catnav-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; }
+        .catnav-item { position: relative; }
+        .catnav-link { display: block; padding: 12px 16px; color: var(--ec-dark); font-weight: 600; font-size: 14px; text-decoration: none; border-bottom: 3px solid transparent; }
+        .catnav-link:hover, .catnav-item.open > .catnav-link, .catnav-item.active > .catnav-link { color: var(--ec-primary); text-decoration: none; border-bottom-color: var(--ec-primary); }
+        .catnav-link .fa { margin-left: 5px; font-size: 12px; transition: transform .15s; }
+        .catnav-item.open > .catnav-link .fa { transform: rotate(180deg); }
+        .catnav-drop { display: none; position: absolute; top: 100%; left: 0; min-width: 240px; z-index: 90; background: #fff; border: 1px solid #e3e6ee; border-top: 3px solid var(--ec-primary); border-radius: 0 0 8px 8px; box-shadow: 0 10px 28px rgba(0,0,0,.14); padding: 6px 0; }
+        .catnav-item:nth-last-child(-n+2) > .catnav-drop { left: auto; right: 0; }
+        .catnav-item.open > .catnav-drop { display: block; }
+        .catnav-drop a { display: flex; justify-content: space-between; gap: 16px; padding: 8px 18px; color: var(--ec-dark); font-size: 14px; text-decoration: none; }
+        .catnav-drop a:hover { background: var(--ec-bg); color: var(--ec-primary); text-decoration: none; }
+        .catnav-drop a.catnav-all { font-weight: 700; color: var(--ec-primary); border-bottom: 1px solid #eef0f5; margin-bottom: 4px; }
+        .catnav-drop .count { color: #9aa5b1; font-size: 12px; }
+        @media(max-width:768px) {
+            .catnav-list { justify-content: flex-start; }
+            .catnav-link { padding: 10px 12px; }
+            .catnav-drop, .catnav-item:nth-last-child(-n+2) > .catnav-drop { position: static; border: 0; box-shadow: none; background: var(--ec-bg); min-width: 0; }
+        }
+
+        /* Home: carousel + offer tiles */
+        /* Full page width, edge to edge: 3:1 on desktop (480px tall at 1440px, 640px at 1920px), 2:1 on phones */
+        .store-carousel { margin: 0 0 24px; overflow: hidden; background: #e9ecf1; }
+        .store-carousel .item img { width: 100%; aspect-ratio: 3 / 1; max-height: 640px; min-height: 180px; object-fit: cover; display: block; }
+        @media (max-width: 767px) { .store-carousel { margin-bottom: 16px; } .store-carousel .item img { aspect-ratio: 2 / 1; } }
+        .store-carousel .carousel-control { background-image: none; width: 64px; opacity: 0; text-shadow: none; transition: opacity .2s; }
+        .store-carousel:hover .carousel-control, .store-carousel .carousel-control:focus { opacity: 1; }
+        @media (hover: none) { .store-carousel .carousel-control { opacity: 1; } }
+        .store-carousel .carousel-control .fa { position: absolute; top: 50%; left: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; line-height: 40px; border-radius: 50%; background: rgba(0,0,0,.45); color: #fff; font-size: 22px; text-align: center; }
+        .store-carousel .carousel-indicators { margin-bottom: 8px; }
+        .store-carousel .carousel-indicators .active { background: var(--ec-primary); border-color: #fff; }
+        .promo-grid { margin-top: 20px; }
+        .promo-grid > .row > div { margin-bottom: 20px; }
+        .promo-tile { display: block; border-radius: 10px; overflow: hidden; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.07); transition: transform .2s, box-shadow .2s; }
+        a.promo-tile:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,.14); }
+        .promo-tile img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+
+        /* Listing: heading, filter chips, brand label on cards */
+        .listing-head { padding-top: 8px; margin-bottom: 18px; }
+        .listing-head h2 { font-size: 24px; font-weight: 700; color: var(--ec-dark); margin: 6px 0 4px; }
+        .listing-head .count { color: #8a95a3; font-size: 14px; font-weight: 400; }
+        .chip-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 20px; }
+        .chip-bar-label { font-weight: 700; color: var(--ec-dark); margin-right: 4px; font-size: 14px; }
+        .store-chip { display: inline-block; padding: 5px 14px; border-radius: 999px; background: #fff; border: 1px solid #dfe3ea; color: var(--ec-dark); font-size: 13px; text-decoration: none; }
+        .store-chip small { color: #9aa5b1; margin-left: 3px; }
+        .store-chip:hover { border-color: var(--ec-primary); color: var(--ec-primary); text-decoration: none; }
+        .store-chip.active { background: var(--ec-primary); border-color: var(--ec-primary); color: var(--ec-on-primary); }
+        .store-chip.active small { color: inherit; opacity: .8; }
+        .store-chip.clear { background: transparent; border-style: dashed; color: #6c757d; }
+        .product-card .product-brand { display: block; font-size: 11px; letter-spacing: .8px; text-transform: uppercase; color: #8a95a3; margin-bottom: 3px; text-decoration: none; }
+        .product-card .product-brand:hover { color: var(--ec-primary); text-decoration: none; }
         .search-bar input { border-radius: 20px 0 0 20px; border-right: none; }
         .search-bar .btn { border-radius: 0 20px 20px 0; background: var(--ec-primary); color: var(--ec-on-primary); border: 1px solid var(--ec-primary); }
-        .product-card { background: #fff; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.07); transition: transform .2s, box-shadow .2s; margin-bottom: 24px; overflow: hidden; }
+        /* Product grid: CSS grid (not floats) so cards of different heights never leave gaps or stagger.
+           Same card size as the original Bootstrap columns (30px between cards); fewer columns on tablets and phones. */
+        .product-grid { display: grid; gap: 30px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 6px; }
+        .product-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .product-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        @media (max-width: 1199px) { .product-grid.cols-4 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        @media (max-width: 767px) { .product-grid, .product-grid.cols-3, .product-grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; } }
+        .product-card { display: flex; flex-direction: column; background: #fff; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.07); transition: transform .2s, box-shadow .2s; overflow: hidden; }
         .product-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,.12); }
         body.card-border .product-card { box-shadow: none; border: 1px solid #e3e6ee; }
         body.card-border .product-card:hover { box-shadow: 0 4px 14px rgba(0,0,0,.08); }
         body.card-flat .product-card { box-shadow: none; }
         body.card-flat .product-card:hover { box-shadow: none; transform: none; }
-        .product-card .product-img { width: 100%; height: 200px; object-fit: cover; background: #f0f2f5; display: flex; align-items: center; justify-content: center; }
-        .product-card .product-img img { width: 100%; height: 200px; object-fit: cover; }
+        .product-card .product-img { width: 100%; height: 200px; background: #f0f2f5; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        .product-card .product-img img { width: 100%; height: 200px; object-fit: cover; display: block; }
         .product-card .product-img .no-img { font-size: 48px; color: #c8d0da; }
-        .product-card .card-body { padding: 16px; }
+        .product-card .card-body { flex: 1; display: flex; flex-direction: column; padding: 16px; }
         .product-card .product-name { font-weight: 600; font-size: 15px; color: var(--ec-dark); margin: 0 0 6px; }
         .product-card .product-price { color: var(--ec-primary); font-size: 18px; font-weight: 700; }
-        .product-card .btn-add { width: 100%; margin-top: 10px; border-radius: var(--ec-radius); background: var(--ec-primary); border-color: var(--ec-primary); color: var(--ec-on-primary); }
+        .product-card .card-body form { margin-top: auto; padding-top: 10px; }
+        .product-card .btn-add { width: 100%; border-radius: var(--ec-radius); background: var(--ec-primary); border-color: var(--ec-primary); color: var(--ec-on-primary); }
         .product-card .btn-add:hover { background: var(--ec-primary-dark); border-color: var(--ec-primary-dark); color: var(--ec-on-primary); }
         .store-footer { background: var(--ec-dark); color: var(--ec-footer-text); padding: 32px 0 24px; margin-top: 48px; font-size: 14px; }
         .store-footer h5 { color: var(--ec-footer-heading); margin: 0; font-size: 18px; }
@@ -93,16 +157,47 @@
                 @endif
             </div>
             <div class="col-sm-3 col-xs-6 text-right">
-                <a href="{{ route('ecom.dev.cart', $subdomain) }}" class="btn btn-default cart-btn">
-                    <i class="fa fa-shopping-cart"></i> Panier
-                    @if(isset($cart_count) && $cart_count > 0)
-                        <span class="cart-badge">{{ $cart_count }}</span>
-                    @endif
+                <a href="{{ route('ecom.dev.cart', $subdomain) }}" class="cart-widget" title="Voir le panier">
+                    <span class="cart-icon">
+                        <i class="fa fa-shopping-bag"></i>
+                        <span class="cart-badge">{{ (int) ($cart_count ?? 0) }}</span>
+                    </span>
+                    <span class="cart-total">{{ number_format((float) ($cart_total ?? 0), 2) }} DT</span>
                 </a>
             </div>
         </div>
     </div>
 </nav>
+
+@if($store['show_categories'] && ! empty($menu_categories))
+    <div class="store-catnav">
+        <div class="container">
+            <ul class="catnav-list">
+                @foreach($menu_categories as $cat)
+                    @php($is_active_cat = ! empty($active_category) && $active_category['id'] === $cat['id'])
+                    <li class="catnav-item {{ ! empty($cat['children']) ? 'has-children' : '' }} {{ $is_active_cat ? 'active' : '' }}">
+                        <a class="catnav-link" href="{{ route('ecom.dev.index', ['subdomain' => $subdomain, 'category' => $cat['id']]) }}"
+                           @if(! empty($cat['children'])) aria-haspopup="true" aria-expanded="false" @endif>
+                            {{ $cat['name'] }}@if(! empty($cat['children'])) <i class="fa fa-angle-down"></i>@endif
+                        </a>
+                        @if(! empty($cat['children']))
+                            <div class="catnav-drop">
+                                <a class="catnav-all" href="{{ route('ecom.dev.index', ['subdomain' => $subdomain, 'category' => $cat['id']]) }}">
+                                    <span>Voir tout : {{ $cat['name'] }}</span><span class="count">{{ $cat['count'] }}</span>
+                                </a>
+                                @foreach($cat['children'] as $child)
+                                    <a href="{{ route('ecom.dev.index', ['subdomain' => $subdomain, 'sub' => $child['id']]) }}">
+                                        <span>{{ $child['name'] }}</span><span class="count">{{ $child['count'] }}</span>
+                                    </a>
+                                @endforeach
+                            </div>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    </div>
+@endif
 
 <div id="store-content">
     @if(session('success'))
@@ -183,6 +278,32 @@
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@3.4.1/dist/js/bootstrap.min.js"></script>
+<script>
+    // Category menu: a click opens the sub-categories (without JS the link goes to the category page)
+    $(function () {
+        function closeMenus() {
+            $('.catnav-item.open').removeClass('open').children('.catnav-link').attr('aria-expanded', 'false');
+        }
+
+        $('.catnav-item.has-children > .catnav-link').on('click', function (e) {
+            e.preventDefault();
+            var $item = $(this).parent();
+            var opening = !$item.hasClass('open');
+            closeMenus();
+            if (opening) {
+                $item.addClass('open');
+                $(this).attr('aria-expanded', 'true');
+            }
+        });
+
+        $(document).on('click', function (e) {
+            if (!$(e.target).closest('.catnav-item').length) { closeMenus(); }
+        });
+        $(document).on('keydown', function (e) {
+            if (e.key === 'Escape') { closeMenus(); }
+        });
+    });
+</script>
 @stack('scripts')
 </body>
 </html>

@@ -38,6 +38,7 @@ class StorefrontCustomizerController extends Controller
         $button_styles = StorefrontTheme::BUTTON_STYLES;
         $card_styles = StorefrontTheme::CARD_STYLES;
         $per_row_options = StorefrontTheme::PER_ROW;
+        $carousel_intervals = StorefrontTheme::CAROUSEL_INTERVALS;
 
         return view('ecommerce::customizer.index', compact(
             'business',
@@ -47,7 +48,8 @@ class StorefrontCustomizerController extends Controller
             'fonts',
             'button_styles',
             'card_styles',
-            'per_row_options'
+            'per_row_options',
+            'carousel_intervals'
         ));
     }
 
@@ -68,7 +70,8 @@ class StorefrontCustomizerController extends Controller
             'button_style'     => ['required', Rule::in(array_keys(StorefrontTheme::BUTTON_STYLES))],
             'card_style'       => ['required', Rule::in(array_keys(StorefrontTheme::CARD_STYLES))],
             'products_per_row' => ['required', Rule::in(StorefrontTheme::PER_ROW)],
-            'hero_title'        => ['nullable', 'string', 'max:'.StorefrontTheme::TEXT_LIMITS['hero_title']],
+            'carousel_interval' => ['required', Rule::in(array_keys(StorefrontTheme::CAROUSEL_INTERVALS))],
+            'hero_title'       => ['nullable', 'string', 'max:'.StorefrontTheme::TEXT_LIMITS['hero_title']],
             'hero_subtitle'     => ['nullable', 'string', 'max:'.StorefrontTheme::TEXT_LIMITS['hero_subtitle']],
             'announcement_text' => ['nullable', 'string', 'max:'.StorefrontTheme::TEXT_LIMITS['announcement_text']],
             'about_text'        => ['nullable', 'string', 'max:'.StorefrontTheme::TEXT_LIMITS['about_text']],
@@ -88,7 +91,8 @@ class StorefrontCustomizerController extends Controller
             'button_style'      => 'style des boutons',
             'card_style'        => 'style des cartes produit',
             'products_per_row'  => 'produits par ligne',
-            'hero_title'        => 'titre de la bannière',
+            'carousel_interval' => 'vitesse du carrousel',
+            'hero_title'       => 'titre de la bannière',
             'hero_subtitle'     => 'sous-titre de la bannière',
             'announcement_text' => 'texte du bandeau d\'annonce',
             'about_text'        => 'texte « À propos »',
@@ -108,7 +112,7 @@ class StorefrontCustomizerController extends Controller
                 StorefrontTheme::COLOR_KEYS,
                 StorefrontTheme::URL_KEYS,
                 array_keys(StorefrontTheme::TEXT_LIMITS),
-                ['font', 'button_style', 'card_style', 'products_per_row', 'whatsapp_number']
+                ['font', 'button_style', 'card_style', 'products_per_row', 'carousel_interval', 'whatsapp_number']
             ));
 
             // Unchecked checkboxes are absent from the request

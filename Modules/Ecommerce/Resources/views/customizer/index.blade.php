@@ -43,6 +43,12 @@
     .cz-preview .pv-price { color: var(--pv-primary); font-weight: 700; }
     .cz-preview .pv-btn { display: block; margin-top: 4px; text-align: center; padding: 2px 0; background: var(--pv-primary); color: var(--pv-on-primary); border-radius: var(--pv-radius); }
     .cz-preview .pv-footer { background: var(--pv-dark); color: var(--pv-footer); padding: 8px 10px; }
+    .cz-preview .pv-cats { background: #fff; border-bottom: 1px solid #e8eaf0; display: flex; justify-content: center; gap: 12px; padding: 5px 6px; color: var(--pv-dark); font-weight: 600; }
+    .cz-preview .pv-carousel { margin: 8px 10px 0; height: 40px; border-radius: 6px; background: #d9dee6; display: flex; align-items: center; justify-content: center; color: #7b8794; }
+    .cz-preview .pv-tiles { display: flex; gap: 6px; padding: 6px 10px 8px; }
+    .cz-preview .pv-tiles span { flex: 1; height: 26px; border-radius: 5px; background: #e3e7ee; }
+    .cz-preview .pv-brands { display: flex; flex-wrap: wrap; gap: 5px; padding: 8px 10px 0; }
+    .cz-preview .pv-brands span { padding: 1px 8px; border-radius: 99px; border: 1px solid #dfe3ea; background: #fff; }
 </style>
 @endsection
 
@@ -169,8 +175,14 @@
 
                         {{-- Bannière --}}
                         <div class="tab-pane" id="cz_banner">
+                            <div class="alert alert-info" style="margin-bottom:16px;">
+                                <i class="fa fa-info-circle"></i>
+                                Le <strong>grand carrousel</strong> et les <strong>images d'offres</strong> (cliquables vers un produit) se gèrent dans
+                                <a href="{{ route('ecom.customizer.banners.index') }}"><strong>Images &amp; offres</strong></a>.
+                                Cette bannière de présentation s'affiche juste en dessous.
+                            </div>
                             <div class="checkbox">
-                                <label><input type="checkbox" name="show_hero" id="show_hero" value="1" @checked($chk('show_hero'))> Afficher la bannière en haut de la boutique</label>
+                                <label><input type="checkbox" name="show_hero" id="show_hero" value="1" @checked($chk('show_hero'))> Afficher la bannière de présentation (sous le carrousel et les offres)</label>
                             </div>
                             <div class="form-group">
                                 <label for="hero_title">Titre de la bannière</label>
@@ -222,6 +234,23 @@
                             <div class="checkbox">
                                 <label><input type="checkbox" name="show_logo_nav" id="show_logo_nav" value="1" @checked($chk('show_logo_nav'))> Afficher le logo à côté du nom, dans le menu</label>
                                 <p class="help-block">Le logo est celui défini dans les paramètres de l'entreprise.</p>
+                            </div>
+                            <hr>
+                            <div class="checkbox">
+                                <label><input type="checkbox" name="show_categories" id="show_categories" value="1" @checked($chk('show_categories'))> Afficher le menu des catégories sous l'en-tête</label>
+                                <p class="help-block">Un clic sur une catégorie ouvre ses sous-catégories. Seules les catégories qui contiennent des produits en vente en ligne apparaissent.</p>
+                            </div>
+                            <div class="checkbox">
+                                <label><input type="checkbox" name="show_brands" id="show_brands" value="1" @checked($chk('show_brands'))> Afficher le filtre par marque au-dessus des produits</label>
+                                <p class="help-block">Les marques sont celles de vos produits. La marque s'affiche aussi sur chaque produit.</p>
+                            </div>
+                            <div class="form-group" style="max-width:280px;">
+                                <label for="carousel_interval">Défilement du carrousel</label>
+                                <select name="carousel_interval" id="carousel_interval" class="form-control">
+                                    @foreach($carousel_intervals as $seconds => $label)
+                                        <option value="{{ $seconds }}" @selected((int) $val('carousel_interval') === $seconds)>{{ $label }}</option>
+                                    @endforeach
+                                </select>
                             </div>
                         </div>
 
@@ -289,12 +318,16 @@
                             <div class="pv-nav">
                                 <span class="pv-brand" id="pv_brand"></span>
                                 <span class="pv-search" id="pv_search"></span>
-                                <span class="pv-cart"><i class="fa fa-shopping-cart"></i></span>
+                                <span class="pv-cart"><i class="fa fa-shopping-bag"></i> 0,00 DT</span>
                             </div>
+                            <div class="pv-cats" id="pv_cats"><span>Informatique ▾</span><span>Téléphonie ▾</span><span>Impression</span></div>
+                            <div class="pv-carousel">Carrousel</div>
+                            <div class="pv-tiles"><span></span><span></span><span></span><span></span></div>
                             <div class="pv-hero" id="pv_hero">
                                 <div class="pv-hero-title" id="pv_hero_title"></div>
                                 <div class="pv-hero-sub" id="pv_hero_sub"></div>
                             </div>
+                            <div class="pv-brands" id="pv_brands"><span>Marque A</span><span>Marque B</span><span>Marque C</span></div>
                             <div class="pv-grid">
                                 @for($i = 0; $i < 4; $i++)
                                     <div class="pv-card">
@@ -372,6 +405,8 @@ $(function () {
         $('#pv_announce').text(announce).toggle($('#announcement_enabled').is(':checked') && announce !== '');
         $('#pv_brand, #pv_footer_name').text(BRAND);
         $('#pv_search').toggle($('#show_search').is(':checked'));
+        $('#pv_cats').toggle($('#show_categories').is(':checked'));
+        $('#pv_brands').toggle($('#show_brands').is(':checked'));
 
         var heroImage = pickedImage || ($('#remove_hero_image').is(':checked') ? null : HERO_URL);
         $('#pv_hero').toggle($('#show_hero').is(':checked')).css('background-image',

@@ -16,7 +16,11 @@ use App\User;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
+use Modules\Ecommerce\Entities\StorefrontBanner;
+use Modules\Ecommerce\Entities\StorefrontSetting;
 use Modules\Ecommerce\Services\WhatsAppService;
+use Modules\Ecommerce\Utils\CategoryTree;
+use Modules\Ecommerce\Utils\StorefrontCatalog;
 
 class OnlineStoreController extends Controller
 {
@@ -37,32 +41,73 @@ class OnlineStoreController extends Controller
 
     protected function cartKey($business_id)
     {
-        return 'ecom_cart_'.$business_id;
+        return StorefrontCatalog::cartKey($business_id);
+    }
+
+    /** A positive integer from the query string, or null (ignores arrays and junk). */
+    protected function positiveInt($value): ?int
+    {
+        if (! is_scalar($value) || ! ctype_digit((string) $value)) {
+            return null;
+        }
+
+        $n = (int) $value;
+
+        return $n > 0 ? $n : null;
     }
 
     public function index(Request $request, $subdomain)
     {
         $business = $this->resolveBusiness($subdomain);
+        $store = StorefrontSetting::themeFor($business->id);
 
-        $query = Product::where('business_id', $business->id)
-            ->where('online_store_enabled', true)
-            ->where('not_for_selling', 0)
-            ->with(['variations']);
+        $q = $request->input('q', '');
+        $filters = [
+            'q'        => is_scalar($q) ? trim((string) $q) : '',
+            'category' => $this->positiveInt($request->input('category')),
+            'sub'      => $this->positiveInt($request->input('sub')),
+            'brand'    => $this->positiveInt($request->input('brand')),
+        ];
 
-        if ($request->filled('q')) {
-            $q = $request->input('q');
-            $query->where(function ($sq) use ($q) {
-                $sq->where('name', 'like', "%{$q}%")
-                   ->orWhere('sku', 'like', "%{$q}%");
-            });
-        }
+        $query = StorefrontCatalog::applyFilters(
+            StorefrontCatalog::baseProducts($business->id)->with(['variations', 'brand']),
+            $filters
+        );
 
         $products = $query->paginate(12)->appends($request->query());
 
-        $cart = session($this->cartKey($business->id), []);
-        $cart_count = array_sum(array_column($cart, 'quantity'));
+        // Category menu, and which category / sub-category the visitor is in
+        $menu_categories = StorefrontCatalog::menu($business->id);
+        $located = CategoryTree::locate($menu_categories, $filters['category'], $filters['sub']);
+        $active_category = $located['category'];
+        $active_sub = $located['sub'];
 
-        return view('ecommerce::store.index', compact('business', 'products', 'cart_count', 'subdomain'));
+        // The carousel and offer tiles belong to the home page only
+        $has_filters = $filters['q'] !== '' || $filters['category'] || $filters['sub'] || $filters['brand'];
+        $is_home = ! $has_filters && $products->currentPage() === 1;
+
+        $banners = $is_home
+            ? StorefrontBanner::forStore($business->id, $subdomain)
+            : ['slides' => [], 'promos' => []];
+        $slides = $banners['slides'];
+        $promos = $banners['promos'];
+
+        $brands = $store['show_brands'] ? StorefrontCatalog::brandsFor($business->id, $filters) : [];
+
+        return view('ecommerce::store.index', compact(
+            'business',
+            'store',
+            'products',
+            'subdomain',
+            'filters',
+            'menu_categories',
+            'active_category',
+            'active_sub',
+            'is_home',
+            'slides',
+            'promos',
+            'brands'
+        ));
     }
 
     public function show(Request $request, $subdomain, $id)
@@ -72,7 +117,7 @@ class OnlineStoreController extends Controller
         $product = Product::where('business_id', $business->id)
             ->where('online_store_enabled', true)
             ->where('not_for_selling', 0)
-            ->with(['variations'])
+            ->with(['variations', 'brand', 'category', 'sub_category'])
             ->findOrFail($id);
 
         $cart = session($this->cartKey($business->id), []);
@@ -128,7 +173,8 @@ class OnlineStoreController extends Controller
             return response()->json(['success' => true, 'cart_count' => array_sum(array_column($cart, 'quantity'))]);
         }
 
-        return redirect()->back()->with('success', 'Produit ajouté au panier.');
+        // No flash message: the header cart (count + total) updates instead
+        return redirect()->back();
     }
 
     public function removeFromCart(Request $request, $subdomain)
