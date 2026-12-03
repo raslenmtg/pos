@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\BusinessLocation;
 use App\PurchaseLine;
+use App\Product;
+use App\Variation;
+use App\TransactionSellLine;
 use App\Transaction;
 use App\TransactionSellLinesPurchaseLines;
 use App\Utils\ModuleUtil;
@@ -289,13 +292,11 @@ class StockTransferController extends Controller
                         ->exists();
 
                     if (! $valid_product || ! $valid_variation) {
-                        throw new \\RuntimeException('Invalid product or variation for this business.');
+                        throw new \RuntimeException('Invalid product or variation for this business.');
                     }
 
                     if (! empty($product['transaction_sell_lines_id'])) {
                         $existing_sell_line = TransactionSellLine::where('transaction_id', $sell_transfer->id)
-                            ->where('product_id', $product['product_id'])
-                            ->where('variation_id', $product['variation_id'])
                             ->findOrFail($product['transaction_sell_lines_id']);
                     }
 
