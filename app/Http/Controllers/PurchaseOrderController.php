@@ -546,8 +546,15 @@ class PurchaseOrderController extends Controller
                             ->ExcludeForTaxGroup()
                             ->get();
         $query = Transaction::where('business_id', $business_id)
-                    ->where('id', $id)
-                    ->with(
+                    ->where('type', 'purchase_order')
+                    ->where('id', $id);
+
+        $permitted_locations = auth()->user()->permitted_locations();
+        if ($permitted_locations != 'all') {
+            $query->whereIn('location_id', $permitted_locations);
+        }
+
+        $query->with(
                         'contact',
                         'purchase_lines',
                         'purchase_lines.product',
@@ -564,7 +571,7 @@ class PurchaseOrderController extends Controller
             $query->where('transactions.created_by', request()->session()->get('user.id'));
         }
 
-        $purchase = $query->first();
+        $purchase = $query->firstOrFail();
 
         foreach ($purchase->purchase_lines as $key => $value) {
             if (! empty($value->sub_unit_id)) {
@@ -645,15 +652,29 @@ class PurchaseOrderController extends Controller
         }
 
         try {
-            $transaction = Transaction::findOrFail($id);
+            $business_id = request()->session()->get('user.business_id');
+            $permitted_locations = auth()->user()->permitted_locations();
+
+            DB::beginTransaction();
+
+            $transaction_query = Transaction::where('business_id', $business_id)
+                ->where('type', 'purchase_order')
+                ->where('id', $id);
+
+            if ($permitted_locations != 'all') {
+                $transaction_query->whereIn('location_id', $permitted_locations);
+            }
+
+            if (! auth()->user()->can('purchase_order.view_all') && auth()->user()->can('purchase_order.view_own')) {
+                $transaction_query->where('created_by', request()->session()->get('user.id'));
+            }
+
+            $transaction = $transaction_query->lockForUpdate()->firstOrFail();
 
             //Validate document size
             $request->validate([
                 'document' => 'file|max:'.(config('constants.document_size_limit') / 1000),
             ]);
-
-            $transaction = Transaction::findOrFail($id);
-            $business_id = request()->session()->get('user.business_id');
 
             $currency_details = $this->transactionUtil->purchaseCurrencyDetails($business_id);
 
@@ -715,8 +736,6 @@ class PurchaseOrderController extends Controller
 
             $purchase_requisition_ids = $transaction->purchase_requisition_ids ?? [];
 
-            DB::beginTransaction();
-
             //update transaction
             $transaction->update($update_data);
 
@@ -770,15 +789,35 @@ class PurchaseOrderController extends Controller
         try {
             if (request()->ajax()) {
                 $business_id = request()->session()->get('user.business_id');
+                $permitted_locations = auth()->user()->permitted_locations();
 
-                $transaction = Transaction::where('business_id', $business_id)
-                                ->where('type', 'purchase_order')
-                                ->with('purchase_lines')
-                                ->findOrFail($id);
+                DB::beginTransaction();
 
-                //unset purchase_order_line_id if set
-                PurchaseLine::whereIn('purchase_order_line_id', $transaction->purchase_lines->pluck('id'))
-                        ->update(['purchase_order_line_id' => null]);
+                $transaction_query = Transaction::where('business_id', $business_id)
+                    ->where('type', 'purchase_order')
+                    ->where('id', $id);
+
+                if ($permitted_locations != 'all') {
+                    $transaction_query->whereIn('location_id', $permitted_locations);
+                }
+
+                if (! auth()->user()->can('purchase_order.view_all') && auth()->user()->can('purchase_order.view_own')) {
+                    $transaction_query->where('created_by', request()->session()->get('user.id'));
+                }
+
+                $transaction = $transaction_query->lockForUpdate()->firstOrFail();
+                $purchase_order_lines = PurchaseLine::where('transaction_id', $transaction->id)
+                    ->lockForUpdate()
+                    ->get();
+
+                // Only unlink purchase lines in the active business.
+                $linked_purchase_line_ids = PurchaseLine::join('transactions as linked_purchase', 'purchase_lines.transaction_id', '=', 'linked_purchase.id')
+                    ->whereIn('purchase_lines.purchase_order_line_id', $purchase_order_lines->pluck('id'))
+                    ->where('linked_purchase.business_id', $business_id)
+                    ->pluck('purchase_lines.id');
+
+                PurchaseLine::whereIn('id', $linked_purchase_line_ids)
+                    ->update(['purchase_order_line_id' => null]);
 
                 $log_properities = [
                     'id' => $transaction->id,
@@ -787,6 +826,8 @@ class PurchaseOrderController extends Controller
                 $this->transactionUtil->activityLog($transaction, 'po_deleted', null, $log_properities);
 
                 $transaction->delete();
+
+                DB::commit();
 
                 $output = ['success' => true,
                     'msg' => __('lang_v1.purchase_order_delete_success'),
