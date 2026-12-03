@@ -5838,6 +5838,9 @@ class TransactionUtil extends Util
         $productUtil = new \App\Utils\ProductUtil();
 
         $input['tax_id'] = $input['tax_id'] ?? null;
+        if (! empty($input['tax_id']) && ! TaxRate::where('business_id', $business_id)->where('id', $input['tax_id'])->exists()) {
+            throw new \RuntimeException('Invalid return tax rate.');
+        }
 
         //Get parent sale and serialize return creation for this transaction.
         $sell_query = Transaction::where('business_id', $business_id)
@@ -5864,12 +5867,12 @@ class TransactionUtil extends Util
         foreach ($input['products'] as $product_line) {
             $sell_line_id = (int) ($product_line['sell_line_id'] ?? 0);
             if ($sell_line_id <= 0 || array_key_exists($sell_line_id, $returns)) {
-                throw new \\RuntimeException('Invalid or duplicate sale line in return.');
+                throw new \RuntimeException('Invalid or duplicate sale line in return.');
             }
 
             $sell_line = $sell_lines->firstWhere('id', $sell_line_id);
             if (empty($sell_line)) {
-                throw new \\RuntimeException('Return line does not belong to the selected sale.');
+                throw new \RuntimeException('Return line does not belong to the selected sale.');
             }
 
             $return_quantity = $uf_number
@@ -5880,22 +5883,22 @@ class TransactionUtil extends Util
                 : 1;
 
             if ($return_quantity <= 0 || ($return_quantity * $multiplier) > ($sell_line->quantity + 0.000001)) {
-                throw new \\RuntimeException('Return quantity exceeds the sold quantity.');
+                throw new \RuntimeException('Return quantity exceeds the sold quantity.');
             }
 
             if (isset($product_line['product_id']) && (int) $product_line['product_id'] !== (int) $sell_line->product_id) {
-                throw new \\RuntimeException('Return product does not match the selected sale line.');
+                throw new \RuntimeException('Return product does not match the selected sale line.');
             }
 
             if (isset($product_line['variation_id']) && (int) $product_line['variation_id'] !== (int) $sell_line->variation_id) {
-                throw new \\RuntimeException('Return variation does not match the selected sale line.');
+                throw new \RuntimeException('Return variation does not match the selected sale line.');
             }
 
             $returns[$sell_line_id] = $return_quantity;
         }
 
         if (empty($returns)) {
-            throw new \\RuntimeException('At least one valid return line is required.');
+            throw new \RuntimeException('At least one valid return line is required.');
         }
 
         // Use trusted product identifiers from the parent sale for total calculation.
@@ -5912,6 +5915,7 @@ class TransactionUtil extends Util
         $sell_return = Transaction::where('business_id', $business_id)
                 ->where('type', 'sell_return')
                 ->where('return_parent_id', $sell->id)
+                ->lockForUpdate()
                 ->first();
 
         $sell_return_data = [
