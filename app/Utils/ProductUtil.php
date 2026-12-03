@@ -1266,7 +1266,11 @@ class ProductUtil extends Util
                 ->findOrFail($data['variation_id']);
 
             $multiplier = 1;
-            if (isset($data['sub_unit_id']) && $data['sub_unit_id'] == $data['product_unit_id']) {
+            if (isset($data['product_unit_id']) && (int) $data['product_unit_id'] !== (int) $product_model->unit_id) {
+                throw new \RuntimeException('Invalid base unit for purchase product.');
+            }
+
+            if (isset($data['sub_unit_id']) && (int) $data['sub_unit_id'] === (int) $product_model->unit_id) {
                 unset($data['sub_unit_id']);
             }
 
@@ -1327,6 +1331,8 @@ class ProductUtil extends Util
                     ->where('purchase_lines.id', $data['purchase_order_line_id'])
                     ->where('linked_transaction.business_id', $transaction->business_id)
                     ->where('linked_transaction.type', 'purchase_order')
+                    ->where('linked_transaction.contact_id', $transaction->contact_id)
+                    ->where('linked_transaction.location_id', $transaction->location_id)
                     ->select('purchase_lines.*')
                     ->lockForUpdate()
                     ->firstOrFail();
