@@ -281,6 +281,24 @@ class StockTransferController extends Controller
 
             if (! empty($products)) {
                 foreach ($products as $product) {
+                    $valid_product = Product::where('business_id', $business_id)
+                        ->where('id', $product['product_id'])
+                        ->exists();
+                    $valid_variation = Variation::where('id', $product['variation_id'])
+                        ->where('product_id', $product['product_id'])
+                        ->exists();
+
+                    if (! $valid_product || ! $valid_variation) {
+                        throw new \\RuntimeException('Invalid product or variation for this business.');
+                    }
+
+                    if (! empty($product['transaction_sell_lines_id'])) {
+                        $existing_sell_line = TransactionSellLine::where('transaction_id', $sell_transfer->id)
+                            ->where('product_id', $product['product_id'])
+                            ->where('variation_id', $product['variation_id'])
+                            ->findOrFail($product['transaction_sell_lines_id']);
+                    }
+
                     $sell_line_arr = [
                         'product_id' => $product['product_id'],
                         'variation_id' => $product['variation_id'],
@@ -312,7 +330,12 @@ class StockTransferController extends Controller
                         $sell_line_arr['lot_no_line_id'] = $product['lot_no_line_id'];
 
                         //Copy lot number and expiry date to purchase line
-                        $lot_details = PurchaseLine::find($product['lot_no_line_id']);
+                        $lot_details = PurchaseLine::join('transactions as lot_transaction', 'purchase_lines.transaction_id', '=', 'lot_transaction.id')
+                            ->where('purchase_lines.id', $product['lot_no_line_id'])
+                            ->where('purchase_lines.variation_id', $product['variation_id'])
+                            ->where('lot_transaction.business_id', $business_id)
+                            ->where('lot_transaction.location_id', $sell_transfer->location_id)
+                            ->firstOrFail();
                         $purchase_line_arr['lot_number'] = $lot_details->lot_number;
                         $purchase_line_arr['mfg_date'] = $lot_details->mfg_date;
                         $purchase_line_arr['exp_date'] = $lot_details->exp_date;
@@ -679,18 +702,29 @@ class StockTransferController extends Controller
 
         $statuses = $this->stockTransferStatuses();
 
-        $sell_transfer = Transaction::where('business_id', $business_id)
+        $permitted_locations = auth()->user()->permitted_locations();
+
+        $sell_transfer_query = Transaction::where('business_id', $business_id)
                 ->where('type', 'sell_transfer')
                 ->where('status', '!=', 'final')
-                ->with(['sell_lines'])
-                ->findOrFail($id);
+                ->with(['sell_lines']);
 
-        $purchase_transfer = Transaction::where('business_id',
-                $business_id)
+        if ($permitted_locations != 'all') {
+            $sell_transfer_query->whereIn('location_id', $permitted_locations);
+        }
+
+        $sell_transfer = $sell_transfer_query->findOrFail($id);
+
+        $purchase_transfer_query = Transaction::where('business_id', $business_id)
                 ->where('transfer_parent_id', $id)
                 ->where('status', '!=', 'received')
-                ->where('type', 'purchase_transfer')
-                ->first();
+                ->where('type', 'purchase_transfer');
+
+        if ($permitted_locations != 'all') {
+            $purchase_transfer_query->whereIn('location_id', $permitted_locations);
+        }
+
+        $purchase_transfer = $purchase_transfer_query->firstOrFail();
 
         $products = [];
         foreach ($sell_transfer->sell_lines as $sell_line) {
@@ -743,23 +777,38 @@ class StockTransferController extends Controller
             }
 
             $business_id = request()->session()->get('user.business_id');
-
-            $sell_transfer = Transaction::where('business_id', $business_id)
-                    ->where('type', 'sell_transfer')
-                    ->findOrFail($id);
-
-            $sell_transfer_before = $sell_transfer->replicate();
-
-            $purchase_transfer = Transaction::where('business_id',
-                    $business_id)
-                    ->where('transfer_parent_id', $id)
-                    ->where('type', 'purchase_transfer')
-                    ->with(['purchase_lines'])
-                    ->first();
-
-            $status = $request->input('status');
+            $permitted_locations = auth()->user()->permitted_locations();
 
             DB::beginTransaction();
+
+            // Lock both sides and reject completed transfers before any mutation.
+            $sell_transfer_query = Transaction::where('business_id', $business_id)
+                    ->where('type', 'sell_transfer')
+                    ->where('status', '!=', 'final');
+
+            if ($permitted_locations != 'all') {
+                $sell_transfer_query->whereIn('location_id', $permitted_locations);
+            }
+
+            $sell_transfer = $sell_transfer_query->lockForUpdate()->findOrFail($id);
+            $sell_transfer_before = $sell_transfer->replicate();
+
+            $purchase_transfer_query = Transaction::where('business_id', $business_id)
+                    ->where('transfer_parent_id', $id)
+                    ->where('type', 'purchase_transfer')
+                    ->where('status', '!=', 'received');
+
+            if ($permitted_locations != 'all') {
+                $purchase_transfer_query->whereIn('location_id', $permitted_locations);
+            }
+
+            $purchase_transfer = $purchase_transfer_query->lockForUpdate()->firstOrFail();
+
+            $purchase_transfer_lines = PurchaseLine::where('transaction_id', $purchase_transfer->id)
+                    ->lockForUpdate()
+                    ->get();
+
+            $status = $request->input('status');
 
             $input_data = $request->only(['transaction_date', 'additional_notes', 'shipping_charges', 'final_total']);
             $status = $request->input('status');
@@ -831,7 +880,7 @@ class StockTransferController extends Controller
 
                     $purchase_line = [];
                     //check if purchase_line for the variation exists else create new
-                    foreach ($purchase_transfer->purchase_lines as $pl) {
+                    foreach ($purchase_transfer_lines as $pl) {
                         if ($pl->variation_id == $purchase_line_arr['variation_id']) {
                             $pl->update($purchase_line_arr);
                             $edited_purchase_lines[] = $pl->id;
