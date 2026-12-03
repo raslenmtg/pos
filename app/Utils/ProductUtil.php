@@ -1271,6 +1271,10 @@ class ProductUtil extends Util
             }
 
             if (! empty($data['sub_unit_id'])) {
+                if (empty($product_model->unit_id)) {
+                    throw new \RuntimeException('This product does not have a base unit for the selected sub-unit.');
+                }
+
                 $unit = Unit::where('business_id', $transaction->business_id)
                     ->where('base_unit_id', $product_model->unit_id)
                     ->findOrFail($data['sub_unit_id']);
@@ -1288,7 +1292,7 @@ class ProductUtil extends Util
 
                 if ((int) $purchase_line->product_id !== (int) $product_model->id ||
                     (int) $purchase_line->variation_id !== (int) $data['variation_id']) {
-                    throw new \\RuntimeException('An existing purchase line cannot be reassigned to another product or variation.');
+                    throw new \RuntimeException('An existing purchase line cannot be reassigned to another product or variation.');
                 }
 
                 $updated_purchase_line_ids[] = $purchase_line->id;
@@ -1323,6 +1327,7 @@ class ProductUtil extends Util
                     ->where('purchase_lines.id', $data['purchase_order_line_id'])
                     ->where('linked_transaction.business_id', $transaction->business_id)
                     ->where('linked_transaction.type', 'purchase_order')
+                    ->select('purchase_lines.*')
                     ->lockForUpdate()
                     ->firstOrFail();
             }
@@ -1332,6 +1337,7 @@ class ProductUtil extends Util
                     ->where('purchase_lines.id', $data['purchase_requisition_line_id'])
                     ->where('linked_transaction.business_id', $transaction->business_id)
                     ->where('linked_transaction.type', 'purchase_requisition')
+                    ->select('purchase_lines.*')
                     ->lockForUpdate()
                     ->firstOrFail();
             }
