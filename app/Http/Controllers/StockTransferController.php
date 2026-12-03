@@ -284,22 +284,6 @@ class StockTransferController extends Controller
 
             if (! empty($products)) {
                 foreach ($products as $product) {
-                    $valid_product = Product::where('business_id', $business_id)
-                        ->where('id', $product['product_id'])
-                        ->exists();
-                    $valid_variation = Variation::where('id', $product['variation_id'])
-                        ->where('product_id', $product['product_id'])
-                        ->exists();
-
-                    if (! $valid_product || ! $valid_variation) {
-                        throw new \RuntimeException('Invalid product or variation for this business.');
-                    }
-
-                    if (! empty($product['transaction_sell_lines_id'])) {
-                        $existing_sell_line = TransactionSellLine::where('transaction_id', $sell_transfer->id)
-                            ->findOrFail($product['transaction_sell_lines_id']);
-                    }
-
                     $sell_line_arr = [
                         'product_id' => $product['product_id'],
                         'variation_id' => $product['variation_id'],
@@ -331,12 +315,7 @@ class StockTransferController extends Controller
                         $sell_line_arr['lot_no_line_id'] = $product['lot_no_line_id'];
 
                         //Copy lot number and expiry date to purchase line
-                        $lot_details = PurchaseLine::join('transactions as lot_transaction', 'purchase_lines.transaction_id', '=', 'lot_transaction.id')
-                            ->where('purchase_lines.id', $product['lot_no_line_id'])
-                            ->where('purchase_lines.variation_id', $product['variation_id'])
-                            ->where('lot_transaction.business_id', $business_id)
-                            ->where('lot_transaction.location_id', $sell_transfer->location_id)
-                            ->firstOrFail();
+                        $lot_details = PurchaseLine::find($product['lot_no_line_id']);
                         $purchase_line_arr['lot_number'] = $lot_details->lot_number;
                         $purchase_line_arr['mfg_date'] = $lot_details->mfg_date;
                         $purchase_line_arr['exp_date'] = $lot_details->exp_date;
@@ -826,6 +805,22 @@ class StockTransferController extends Controller
             $edited_purchase_lines = [];
             if (! empty($products)) {
                 foreach ($products as $product) {
+                    $valid_product = Product::where('business_id', $business_id)
+                        ->where('id', $product['product_id'])
+                        ->exists();
+                    $valid_variation = Variation::where('id', $product['variation_id'])
+                        ->where('product_id', $product['product_id'])
+                        ->exists();
+
+                    if (! $valid_product || ! $valid_variation) {
+                        throw new \RuntimeException('Invalid product or variation for this business.');
+                    }
+
+                    if (isset($product['transaction_sell_lines_id'])) {
+                        TransactionSellLine::where('transaction_id', $sell_transfer->id)
+                            ->findOrFail($product['transaction_sell_lines_id']);
+                    }
+
                     $sell_line_arr = [
                         'product_id' => $product['product_id'],
                         'variation_id' => $product['variation_id'],
@@ -860,7 +855,12 @@ class StockTransferController extends Controller
                         $sell_line_arr['lot_no_line_id'] = $product['lot_no_line_id'];
 
                         //Copy lot number and expiry date to purchase line
-                        $lot_details = PurchaseLine::find($product['lot_no_line_id']);
+                        $lot_details = PurchaseLine::join('transactions as lot_transaction', 'purchase_lines.transaction_id', '=', 'lot_transaction.id')
+                            ->where('purchase_lines.id', $product['lot_no_line_id'])
+                            ->where('purchase_lines.variation_id', $product['variation_id'])
+                            ->where('lot_transaction.business_id', $business_id)
+                            ->where('lot_transaction.location_id', $sell_transfer->location_id)
+                            ->firstOrFail();
                         $purchase_line_arr['lot_number'] = $lot_details->lot_number;
                         $purchase_line_arr['mfg_date'] = $lot_details->mfg_date;
                         $purchase_line_arr['exp_date'] = $lot_details->exp_date;
