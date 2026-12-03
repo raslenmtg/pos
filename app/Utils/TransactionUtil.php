@@ -5844,7 +5844,8 @@ class TransactionUtil extends Util
 
         //Get parent sale and serialize return creation for this transaction.
         $sell_query = Transaction::where('business_id', $business_id)
-                        ->where('type', 'sell');
+                        ->where('type', 'sell')
+                        ->where('status', 'final');
 
         $permitted_locations = auth()->user()->permitted_locations();
         if ($permitted_locations != 'all') {
