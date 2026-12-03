@@ -242,6 +242,7 @@ class SellReturnController extends Controller
 
         $query = Transaction::where('business_id', $business_id)
                             ->where('type', 'sell')
+                            ->where('status', 'final')
                             ->with(['sell_lines', 'location', 'return_parent', 'contact', 'tax', 'sell_lines.sub_unit', 'sell_lines.product', 'sell_lines.product.unit']);
 
         $permitted_locations = auth()->user()->permitted_locations();
