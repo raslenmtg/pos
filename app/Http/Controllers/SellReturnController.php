@@ -235,10 +235,7 @@ class SellReturnController extends Controller
         }
 
         $business_id = request()->session()->get('user.business_id');
-        //Check if subscribed or not
-        if (! $this->moduleUtil->isSubscribed($business_id)) {
-            return $this->moduleUtil->expiredResponse();
-        }
+     
 
         $query = Transaction::where('business_id', $business_id)
                             ->where('type', 'sell')
