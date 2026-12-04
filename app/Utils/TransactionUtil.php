@@ -296,6 +296,36 @@ class TransactionUtil extends Util
             $transaction = Transaction::findOrFail($transaction);
         }
 
+        // Lock affected variations in a stable order before stock-changing edits.
+        if (! empty($status_before) && $status_before != 'draft') {
+            $variation_ids = TransactionSellLine::where('transaction_id', $transaction->id)
+                ->pluck('variation_id')
+                ->toArray();
+
+            foreach ($products as $product) {
+                if (! empty($product['variation_id'])) {
+                    $variation_ids[] = (int) $product['variation_id'];
+                }
+                if (! empty($product['combo']) && is_array($product['combo'])) {
+                    foreach ($product['combo'] as $combo_line) {
+                        if (! empty($combo_line['variation_id'])) {
+                            $variation_ids[] = (int) $combo_line['variation_id'];
+                        }
+                    }
+                }
+            }
+
+            $variation_ids = array_values(array_unique(array_filter($variation_ids)));
+            sort($variation_ids, SORT_NUMERIC);
+
+            if (! empty($variation_ids)) {
+                Variation::whereIn('id', $variation_ids)
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get(['id']);
+            }
+        }
+
         $lines_formatted = [];
         $modifiers_array = [];
         $edit_ids = [0];
@@ -695,11 +725,17 @@ class TransactionUtil extends Util
             $enable_stock = Product::find($product_id)->enable_stock;
 
             if ($enable_stock == 1) {
-                //Adjust Quantity in variations location table
-                VariationLocationDetails::where('variation_id', $variation_id)
-                ->where('product_id', $product_id)
-                ->where('location_id', $location_id)
-                ->increment('qty_available', $increment_qty);
+                DB::transaction(function () use ($variation_id, $product_id, $location_id, $increment_qty) {
+                    Variation::where('id', $variation_id)
+                        ->where('product_id', $product_id)
+                        ->lockForUpdate()
+                        ->firstOrFail();
+
+                    VariationLocationDetails::where('variation_id', $variation_id)
+                        ->where('product_id', $product_id)
+                        ->where('location_id', $location_id)
+                        ->increment('qty_available', $increment_qty);
+                });
             }
         }
     }
