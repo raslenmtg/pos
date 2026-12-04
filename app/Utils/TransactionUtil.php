@@ -292,6 +292,10 @@ class TransactionUtil extends Util
      */
     public function createOrUpdateSellLines($transaction, $products, $location_id, $return_deleted = false, $status_before = null, $extra_line_parameters = [], $uf_data = true)
     {
+        if (! is_object($transaction)) {
+            $transaction = Transaction::findOrFail($transaction);
+        }
+
         $lines_formatted = [];
         $modifiers_array = [];
         $edit_ids = [0];
@@ -310,7 +314,7 @@ class TransactionUtil extends Util
 
             //Check if transaction_sell_lines_id is set, used when editing.
             if (! empty($product['transaction_sell_lines_id'])) {
-                $edit_id_temp = $this->editSellLine($product, $location_id, $status_before, $multiplier, $uf_data);
+                $edit_id_temp = $this->editSellLine($product, $location_id, $status_before, $multiplier, $uf_data, $transaction->id);
                 $edit_ids = array_merge($edit_ids, $edit_id_temp);
 
                 //update or create modifiers for existing sell lines
@@ -318,7 +322,9 @@ class TransactionUtil extends Util
                     if (! empty($product['modifier'])) {
                         foreach ($product['modifier'] as $key => $value) {
                             if (! empty($product['modifier_sell_line_id'][$key])) {
-                                $edit_modifier = TransactionSellLine::find($product['modifier_sell_line_id'][$key]);
+                                $edit_modifier = TransactionSellLine::where('transaction_id', $transaction->id)
+                                    ->where('parent_sell_line_id', $product['transaction_sell_lines_id'])
+                                    ->findOrFail($product['modifier_sell_line_id'][$key]);
                                 $edit_modifier->quantity = isset($product['modifier_quantity'][$key]) ? $product['modifier_quantity'][$key] : 1;
                                 $modifiers_formatted[] = $edit_modifier;
                                 //Dont delete modifier sell line if exists
@@ -432,10 +438,6 @@ class TransactionUtil extends Util
                 //Update purchase order line quantity received
                 $this->updateSalesOrderLine($line['so_line_id'], $line['quantity'], 0);
             }
-        }
-
-        if (! is_object($transaction)) {
-            $transaction = Transaction::findOrFail($transaction);
         }
 
         //Delete the products removed and increment product stock.
@@ -560,11 +562,14 @@ class TransactionUtil extends Util
      * @param  int  $location_id
      * @return bool
      */
-    public function editSellLine($product, $location_id, $status_before, $multiplier = 1, $uf_data = true)
+    public function editSellLine($product, $location_id, $status_before, $multiplier = 1, $uf_data = true, $transaction_id = null)
     {
         //Get the old order quantity
-        $sell_line = TransactionSellLine::with(['product', 'warranties'])
-                    ->find($product['transaction_sell_lines_id']);
+        $sell_line_query = TransactionSellLine::with(['product', 'warranties']);
+        if (! empty($transaction_id)) {
+            $sell_line_query->where('transaction_id', $transaction_id);
+        }
+        $sell_line = $sell_line_query->findOrFail($product['transaction_sell_lines_id']);
 
         $old_qty = $sell_line->quantity;
         $edit_ids[] = $product['transaction_sell_lines_id'];
@@ -634,7 +639,7 @@ class TransactionUtil extends Util
             }
 
             $adjust_stock = ($status_before != 'draft');
-            $this->updateEditedSellLineCombo($product['combo'], $location_id, $adjust_stock);
+            $this->updateEditedSellLineCombo($product['combo'], $location_id, $adjust_stock, $transaction_id);
         }
 
         $this->updateSalesOrderLine($sell_line->so_line_id, $sell_line->quantity, $old_qty);
