@@ -1617,7 +1617,7 @@ class ProductUtil extends Util
             sort($expected_variation_ids, SORT_NUMERIC);
 
             if ($locked_variation_ids !== $expected_variation_ids) {
-                throw new \\RuntimeException('Purchase lines contain variations outside the active business.');
+                throw new \RuntimeException('Purchase lines contain variations outside the active business.');
             }
         }
 
@@ -1644,7 +1644,7 @@ class ProductUtil extends Util
         sort($expected_variation_ids, SORT_NUMERIC);
 
         if ($fresh_variation_ids !== $expected_variation_ids) {
-            throw new \\RuntimeException('Purchase lines changed while stock mappings were being locked. Please retry.');
+            throw new \RuntimeException('Purchase lines changed while stock mappings were being locked. Please retry.');
         }
 
         foreach ($purchase_lines as $purchase_line) {
