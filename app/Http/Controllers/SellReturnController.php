@@ -235,14 +235,23 @@ class SellReturnController extends Controller
         }
 
         $business_id = request()->session()->get('user.business_id');
-        //Check if subscribed or not
-        if (! $this->moduleUtil->isSubscribed($business_id)) {
-            return $this->moduleUtil->expiredResponse();
+     
+
+        $query = Transaction::where('business_id', $business_id)
+                            ->where('type', 'sell')
+                            ->where('status', 'final')
+                            ->with(['sell_lines', 'location', 'return_parent', 'contact', 'tax', 'sell_lines.sub_unit', 'sell_lines.product', 'sell_lines.product.unit']);
+
+        $permitted_locations = auth()->user()->permitted_locations();
+        if ($permitted_locations != 'all') {
+            $query->whereIn('location_id', $permitted_locations);
         }
 
-        $sell = Transaction::where('business_id', $business_id)
-                            ->with(['sell_lines', 'location', 'return_parent', 'contact', 'tax', 'sell_lines.sub_unit', 'sell_lines.product', 'sell_lines.product.unit'])
-                            ->find($id);
+        if (! auth()->user()->can('access_sell_return') && auth()->user()->can('access_own_sell_return')) {
+            $query->where('created_by', request()->session()->get('user.id'));
+        }
+
+        $sell = $query->findOrFail($id);
 
         foreach ($sell->sell_lines as $key => $value) {
             if (! empty($value->sub_unit_id)) {
