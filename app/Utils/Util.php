@@ -13,6 +13,7 @@ use App\TransactionPayment;
 use App\TransactionSellLine;
 use App\Unit;
 use App\User;
+use App\Variation;
 use App\VariationLocationDetails;
 use Config;
 use DB;
@@ -1197,10 +1198,17 @@ class Util
                 //Update stock in variation location details table.
                 //Adjust Quantity in variations location table
                 if ($adjust_stock) {
-                    VariationLocationDetails::where('variation_id', $line['variation_id'])
-                        ->where('product_id', $line['product_id'])
-                        ->where('location_id', $location_id)
-                        ->increment('qty_available', $difference);
+                    DB::transaction(function () use ($line, $location_id, $difference) {
+                        Variation::where('id', $line['variation_id'])
+                            ->where('product_id', $line['product_id'])
+                            ->lockForUpdate()
+                            ->firstOrFail();
+
+                        VariationLocationDetails::where('variation_id', $line['variation_id'])
+                            ->where('product_id', $line['product_id'])
+                            ->where('location_id', $location_id)
+                            ->increment('qty_available', $difference);
+                    });
                 }
 
                 //Update the child line quantity
