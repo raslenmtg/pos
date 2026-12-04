@@ -6,6 +6,7 @@ use App\BusinessLocation;
 use App\Product;
 use App\PurchaseLine;
 use App\Transaction;
+use App\Variation;
 use App\Utils\ProductUtil;
 use App\Utils\TransactionUtil;
 use Illuminate\Http\Request;
@@ -192,6 +193,21 @@ class OpeningStockController extends Controller
                 DB::statement('SET SESSION innodb_lock_wait_timeout = 10');
 
                 DB::beginTransaction();
+
+                // Opening stock edits can change purchase quantities and remap sales.
+                // Lock every variation for this product in a stable order first.
+                $variation_ids = $product->variations->pluck('id')
+                    ->unique()
+                    ->sort()
+                    ->values()
+                    ->all();
+
+                if (! empty($variation_ids)) {
+                    Variation::whereIn('id', $variation_ids)
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->get(['id']);
+                }
 
                 //$location_id is the key of $opening_stocks
                 foreach ($opening_stocks as $location_id => $value) {
