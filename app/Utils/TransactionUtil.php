@@ -3327,20 +3327,31 @@ class TransactionUtil extends Util
                                 ->get();
 
         foreach ($sell_purchase_line as $row) {
-            if ($row->quantity > $decrement_qty) {
-                PurchaseLine::where('id', $row->purchase_line_id)
-                    ->decrement('quantity_sold', $decrement_qty);
+            $quantity_to_remove = min((float) $row->quantity, (float) $decrement_qty);
 
-                $row->quantity = $row->quantity - $decrement_qty;
-                $row->save();
-                $decrement_qty = 0;
-            } else {
-                PurchaseLine::where('id', $row->purchase_line_id)
-                    ->decrement('quantity_sold', $row->quantity);
-                $row->delete();
+            if ($quantity_to_remove <= 0) {
+                continue;
             }
 
-            $decrement_qty = $decrement_qty - $row->quantity;
+            // Overselling mappings use purchase_line_id = 0 and have no purchase
+            // counter to reverse. Real mappings must decrement only their own
+            // allocated quantity, not the outstanding quantity across all rows.
+            if ($row->purchase_line_id > 0) {
+                PurchaseLine::where('id', $row->purchase_line_id)
+                    ->decrement('quantity_sold', $quantity_to_remove);
+            }
+
+            $remaining_quantity = (float) $row->quantity - $quantity_to_remove;
+
+            if ($remaining_quantity <= 0) {
+                $row->delete();
+            } else {
+                $row->quantity = $remaining_quantity;
+                $row->save();
+            }
+
+            $decrement_qty -= $quantity_to_remove;
+
             if ($decrement_qty <= 0) {
                 break;
             }
