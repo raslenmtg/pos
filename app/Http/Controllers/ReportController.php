@@ -3445,7 +3445,14 @@ class ReportController extends Controller
             && request()->has('stock')) {
             $business_id = request()->session()->get('user.business_id');
 
-            $this->productUtil->fixVariationStockMisMatch($business_id, request()->input('variation_id'), request()->input('location_id'), request()->input('stock'));
+            $updated = $this->productUtil->fixVariationStockMisMatch($business_id, request()->input('variation_id'), request()->input('location_id'), request()->input('stock'));
+
+            if (! $updated) {
+                return redirect()->back()->with(['status' => [
+                    'success' => 0,
+                    'msg' => __('messages.something_went_wrong'),
+                ]]);
+            }
         }
 
         return redirect()->back()->with(['status' => [
