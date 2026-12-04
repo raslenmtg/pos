@@ -350,7 +350,7 @@
                     <div class="box-footer">
                         <button type="submit" class="btn btn-primary btn-block btn-lg"><i class="fa fa-save"></i> Enregistrer</button>
                         @if($store_url)
-                            <a href="{{ $store_url }}" target="_blank" class="btn btn-default btn-block"><i class="fa fa-external-link"></i> Voir la boutique</a>
+                            <a href="{{ $store_url }}" target="_blank" class="btn btn-default btn-block"><i class="fa fa-external-link"></i> Voir lien en ligne</a>
                         @endif
                         <button type="button" class="btn btn-link btn-block text-danger" id="cz_reset_btn"><i class="fa fa-undo"></i> Revenir à l'apparence par défaut</button>
                     </div>

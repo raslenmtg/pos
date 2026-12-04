@@ -658,3 +658,72 @@ function copyToClipboard(element_id) {
     temp.remove();
     toastr.success(LANG.copied_to_clipboard);
 }
+$(document).on("show.bs.dropdown", ".btn-group, .dropdown", function () {
+    var $group = $(this);
+    if (!$group.closest(".table-responsive, .dataTables_scrollBody, .dataTables_wrapper").length) {
+        return;
+    }
+    var $menu = $group.children(".dropdown-menu");
+    if (!$menu.length) {
+        $menu = $group.find(".dropdown-menu").first();
+    }
+    var $btn = $group.find('[data-toggle="dropdown"]').first();
+    if (!$menu.length || !$btn.length) {
+        return;
+    }
+    $menu.data("dtDropdownOrigin", $group);
+    $menu.data("dtDropdownBtn", $btn);
+    $("body").append($menu.detach());
+    $menu.addClass("dt-dropdown-portal");
+    window.__placeDtDropdown($menu, $btn);
+});
+$(document).on("hide.bs.dropdown", ".btn-group, .dropdown", function () {
+    var $group = $(this);
+    var $menu = $("body > .dropdown-menu.dt-dropdown-portal").filter(function () {
+        var origin = $(this).data("dtDropdownOrigin");
+        return origin && origin[0] === $group[0];
+    });
+    if (!$menu.length) {
+        return;
+    }
+    $menu.removeClass("dt-dropdown-portal").removeData("dtDropdownOrigin").removeData("dtDropdownBtn").removeAttr("style");
+    $group.append($menu);
+});
+window.__placeDtDropdown = function ($menu, $btn) {
+    var offset = $btn.offset();
+    var btnH = $btn.outerHeight();
+    var btnW = $btn.outerWidth();
+    $menu.css({display: "block", visibility: "hidden", position: "absolute", top: 0, left: 0, right: "auto", bottom: "auto"});
+    var menuH = $menu.outerHeight();
+    var menuW = $menu.outerWidth();
+    var top = offset.top + btnH;
+    var left = offset.left;
+    var viewTop = $(window).scrollTop();
+    var viewLeft = $(window).scrollLeft();
+    var viewH = $(window).height();
+    var viewW = $(window).width();
+    if (top + menuH > viewTop + viewH - 8 && offset.top - menuH >= viewTop + 4) {
+        top = offset.top - menuH;
+    }
+    if (left + menuW > viewLeft + viewW - 8) {
+        left = offset.left + btnW - menuW;
+    }
+    if (left < viewLeft + 8) {
+        left = viewLeft + 8;
+    }
+    $menu.css({visibility: "visible", top: top, left: left, zIndex: 10050, minWidth: btnW});
+};
+$(window).on("scroll resize", function () {
+    $("body > .dropdown-menu.dt-dropdown-portal").each(function () {
+        var $menu = $(this);
+        var $btn = $menu.data("dtDropdownBtn");
+        if ($btn && $btn.length) {
+            window.__placeDtDropdown($menu, $btn);
+        }
+    });
+});
+$(document).on("scroll", ".table-responsive, .dataTables_scrollBody", function () {
+    $(this).find(".btn-group.open, .dropdown.open").each(function () {
+        $(this).find('[data-toggle="dropdown"]').first().dropdown("toggle");
+    });
+});

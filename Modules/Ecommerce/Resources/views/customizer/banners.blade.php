@@ -68,7 +68,7 @@
                 </li>
             @endforeach
             @if($store_url)
-                <li class="pull-right"><a href="{{ $store_url }}" target="_blank"><i class="fa fa-external-link"></i> Voir la boutique</a></li>
+                <li class="pull-right"><a href="{{ $store_url }}" target="_blank"><i class="fa fa-external-link"></i> Voir lien en ligne</a></li>
             @endif
         </ul>
         <div class="tab-content">

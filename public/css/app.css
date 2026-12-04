@@ -9,4 +9,11 @@
 .dataTables_paginate .paginate_button.next {
     display: none !important;
 }
+body > .dropdown-menu.dt-dropdown-portal {
+    display: block;
+    position: absolute;
+    z-index: 10050;
+    max-height: none;
+    overflow: visible;
+}
 .bootstrap-datetimepicker-widget { z-index: 99999 !important; }
