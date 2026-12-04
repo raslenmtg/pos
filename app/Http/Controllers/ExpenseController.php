@@ -212,9 +212,9 @@ class ExpenseController extends Controller
                     function ($row) {
                         if (!empty($row->c_id)) {
                             return '<span class="">' 
-                                . (!empty($row->contact_name) ? $row->contact_name . ' / ' : '')
-                                . (!empty($row->contact_id) ? '('. $row->contact_id . ')' : '')
-                                . (!empty($row->supplier_business_name) ? '/'. $row->supplier_business_name  : '') . '</span>';
+                                . (!empty($row->contact_name) ? e($row->contact_name) . ' / ' : '')
+                                . (!empty($row->contact_id) ? '('. e($row->contact_id) . ')' : '')
+                                . (!empty($row->supplier_business_name) ? '/'. e($row->supplier_business_name)  : '') . '</span>';
                         }
                         return '';
                     }
@@ -249,14 +249,14 @@ class ExpenseController extends Controller
                             __('lang_v1.repeat_on').': '.str_ordinal($row->subscription_repeat_on);
                         }
                     } elseif (! empty($row->recur_parent_id)) {
-                        $details .= __('lang_v1.recurred_from').': '.$row->recurring_parent->ref_no;
+                        $details .= __('lang_v1.recurred_from').': '.e($row->recurring_parent->ref_no);
                     }
                     $details .= '</small>';
 
                     return $details;
                 })
                 ->editColumn('ref_no', function ($row) {
-                    $ref_no = $row->ref_no;
+                    $ref_no = e($row->ref_no);
                     if (! empty($row->is_recurring)) {
                         $ref_no .= ' &nbsp;<small class="label bg-red label-round no-print" title="'.__('lang_v1.recurring_expense').'"><i class="fas fa-recycle"></i></small>';
                     }
