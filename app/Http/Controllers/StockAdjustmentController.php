@@ -254,12 +254,14 @@ class StockAdjustmentController extends Controller
 
             DB::commit();
         } catch (\Exception $e) {
-            DB::rollBack();
+            if (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
 
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
             $msg = trans('messages.something_went_wrong');
 
-            if (get_class($e) == \App\Exceptions\PurchaseSellMismatch::class) {
+            if ($e instanceof \App\Exceptions\PurchaseSellMismatch || $e instanceof \RuntimeException) {
                 $msg = $e->getMessage();
             }
 
@@ -615,7 +617,8 @@ class StockAdjustmentController extends Controller
             $purchase_line_query = PurchaseLine::where('id', $purchase_line_id)
                 ->whereHas('transaction', function ($query) use ($business_id, $permitted_locations) {
                     $query->where('business_id', $business_id)
-                        ->where('type', 'purchase');
+                        ->where('type', 'purchase')
+                        ->where('status', 'received');
 
                     if ($permitted_locations != 'all') {
                         $query->whereIn('location_id', $permitted_locations);
@@ -639,7 +642,12 @@ class StockAdjustmentController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $qty_unsold = $purchase_line->quantity - $purchase_line->quantity_sold - $purchase_line->quantity_adjusted - $purchase_line->quantity_returned;
+            $qty_unsold = $purchase_line->quantity - $purchase_line->quantity_sold - $purchase_line->quantity_adjusted - $purchase_line->quantity_returned - $purchase_line->mfg_quantity_used;
+
+            if ($qty_unsold <= 0) {
+                throw new \RuntimeException('This purchase line has no remaining quantity to remove.');
+            }
+
             $final_total = $purchase_line->purchase_price_inc_tax * $qty_unsold;
 
             $user_id = request()->session()->get('user.id');
@@ -696,7 +704,7 @@ class StockAdjustmentController extends Controller
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
             $msg = trans('messages.something_went_wrong');
 
-            if (get_class($e) == \\App\Exceptions\\PurchaseSellMismatch::class) {
+            if (get_class($e) == \App\Exceptions\PurchaseSellMismatch::class) {
                 $msg = $e->getMessage();
             }
 
