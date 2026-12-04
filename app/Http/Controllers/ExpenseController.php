@@ -771,25 +771,18 @@ class ExpenseController extends Controller
                         $expense_array['tax_amount'] = $expense_array['final_total'] - $expense_array['total_before_tax'];
                     }
 
-                    //image name
-                    $image_name = trim($value[7]);
+                }
 
-                    if (!empty($image_name)) {
-                        if (filter_var($image_name, FILTER_VALIDATE_URL)) {
-                            $source_image = file_get_contents($image_name);
-
-                            $path = parse_url($image_name, PHP_URL_PATH);
-                            $new_name = time() . '_' . basename($path);
-                            $dest_img = public_path() . '/uploads/documents/' . $new_name;
-                            file_put_contents($dest_img, $source_image);
-                            $expense_array['document'] = $new_name;
-                        } else {
-                            $expense_array['document'] = $image_name;
-                        }
+                // Import the optional document independently of the tax field.
+                $image_name = trim($value[7]);
+                if (!empty($image_name)) {
+                    if (filter_var($image_name, FILTER_VALIDATE_URL)) {
+                        $expense_array['document'] = $this->downloadExpenseDocumentFromUrl($image_name);
                     } else {
-                        $expense_array['document'] = '';
+                        $expense_array['document'] = $image_name;
                     }
-
+                } else {
+                    $expense_array['document'] = '';
                 }
 
                 $expense_array['status'] = 'final';
@@ -899,6 +892,145 @@ class ExpenseController extends Controller
 
         return redirect('import-expense')->with('status', $output);
 
+    }
+
+
+    /**
+     * Download an expense document from a public HTTPS URL without allowing
+     * redirects, private-network destinations, or unbounded response bodies.
+     *
+     * @param string $url
+     * @return string Stored document filename
+     */
+    private function downloadExpenseDocumentFromUrl($url)
+    {
+        if (!function_exists('curl_init')) {
+            throw new \RuntimeException('Remote document import requires the PHP cURL extension.');
+        }
+
+        $parts = parse_url($url);
+        if (
+            empty($parts['scheme']) ||
+            strtolower($parts['scheme']) !== 'https' ||
+            empty($parts['host']) ||
+            isset($parts['user']) ||
+            isset($parts['pass']) ||
+            (isset($parts['port']) && (int) $parts['port'] !== 443)
+        ) {
+            throw new \RuntimeException('Only public HTTPS document URLs on port 443 are allowed.');
+        }
+
+        $host = strtolower($parts['host']);
+        if (substr($host, -1) === '.') {
+            throw new \RuntimeException('Document URL hosts with trailing dots are not allowed.');
+        }
+        $resolved_ips = [];
+
+        if (filter_var($host, FILTER_VALIDATE_IP)) {
+            $resolved_ips[] = $host;
+        } else {
+            $records = dns_get_record($host, DNS_A | DNS_AAAA);
+            foreach ($records ?: [] as $record) {
+                if (!empty($record['ip'])) {
+                    $resolved_ips[] = $record['ip'];
+                } elseif (!empty($record['ipv6'])) {
+                    $resolved_ips[] = $record['ipv6'];
+                }
+            }
+        }
+
+        if (empty($resolved_ips)) {
+            throw new \RuntimeException('The document URL host could not be resolved.');
+        }
+
+        // Reject the whole host if any returned address is private or reserved.
+        foreach ($resolved_ips as $ip) {
+            if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+                throw new \RuntimeException('Private or reserved network addresses are not allowed for document imports.');
+            }
+        }
+
+        $max_bytes = 5 * 1024 * 1024;
+        $response_body = '';
+        $curl = curl_init($url);
+
+        if ($curl === false) {
+            throw new \RuntimeException('Unable to initialize the document download.');
+        }
+
+        $options = [
+            CURLOPT_RETURNTRANSFER => false,
+            CURLOPT_PROXY => '',
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_MAXREDIRS => 0,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT => 15,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+            CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
+            CURLOPT_USERAGENT => 'SimplexGestion-ExpenseImport/1.0',
+            CURLOPT_HTTPHEADER => ['Accept: image/jpeg,image/png,image/gif,image/webp,application/pdf'],
+            CURLOPT_WRITEFUNCTION => function ($handle, $chunk) use (&$response_body, $max_bytes) {
+                if (strlen($response_body) + strlen($chunk) > $max_bytes) {
+                    return 0;
+                }
+
+                $response_body .= $chunk;
+                return strlen($chunk);
+            },
+        ];
+
+        // Pin hostname resolution to the validated public address to reduce DNS rebinding risk.
+        if (!filter_var($host, FILTER_VALIDATE_IP)) {
+            $ip = $resolved_ips[0];
+            $resolve_ip = strpos($ip, ':') !== false ? '[' . $ip . ']' : $ip;
+            $options[CURLOPT_RESOLVE] = [$host . ':443:' . $resolve_ip];
+        }
+
+        curl_setopt_array($curl, $options);
+        $downloaded = curl_exec($curl);
+        $http_status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+        $curl_error = curl_error($curl);
+        curl_close($curl);
+
+        if ($downloaded === false || $http_status < 200 || $http_status >= 300 || empty($response_body)) {
+            throw new \RuntimeException('Unable to download the expense document: ' . ($curl_error ?: 'HTTP ' . $http_status));
+        }
+
+        if (!function_exists('finfo_open')) {
+            throw new \RuntimeException('Remote document import requires the PHP fileinfo extension.');
+        }
+
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        $mime_type = $finfo ? finfo_buffer($finfo, $response_body) : false;
+        if ($finfo) {
+            finfo_close($finfo);
+        }
+
+        $allowed_types = [
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/gif' => 'gif',
+            'image/webp' => 'webp',
+            'application/pdf' => 'pdf',
+        ];
+
+        if (empty($allowed_types[$mime_type])) {
+            throw new \RuntimeException('The remote document must be a JPEG, PNG, GIF, WebP image or PDF.');
+        }
+
+        $directory = public_path('uploads/documents');
+        if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) {
+            throw new \RuntimeException('The expense document directory is not writable.');
+        }
+
+        $new_name = (string) Str::uuid() . '.' . $allowed_types[$mime_type];
+        if (file_put_contents($directory . DIRECTORY_SEPARATOR . $new_name, $response_body, LOCK_EX) === false) {
+            throw new \RuntimeException('Unable to save the imported expense document.');
+        }
+
+        return $new_name;
     }
 
     public function exportTEJ(Request $request)
