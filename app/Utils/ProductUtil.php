@@ -1599,17 +1599,53 @@ class ProductUtil extends Util
 
         // Serialize allocation for the same variation, using the stock helper lock order.
         if (! empty($variation_ids)) {
-            Variation::whereIn('id', $variation_ids)
+            $locked_variation_ids = Variation::whereIn('id', $variation_ids)
+                ->whereHas('product', function ($query) use ($transaction) {
+                    $query->where('business_id', $transaction->business_id);
+                })
                 ->orderBy('id')
                 ->lockForUpdate()
-                ->get(['id']);
+                ->pluck('id')
+                ->map(function ($id) {
+                    return (int) $id;
+                })
+                ->sort()
+                ->values()
+                ->all();
+
+            $expected_variation_ids = array_map('intval', $variation_ids);
+            sort($expected_variation_ids, SORT_NUMERIC);
+
+            if ($locked_variation_ids !== $expected_variation_ids) {
+                throw new \\RuntimeException('Purchase lines contain variations outside the active business.');
+            }
         }
 
         // Refresh purchase-line counters only after acquiring the variation locks.
-        $purchase_lines = PurchaseLine::whereIn('id', $purchase_line_ids)
+        $purchase_lines = PurchaseLine::where('transaction_id', $transaction->id)
+            ->whereIn('id', $purchase_line_ids)
             ->orderBy('id')
             ->lockForUpdate()
+            ->with('product')
             ->get();
+
+        $fresh_variation_ids = $purchase_lines
+            ->whereIn('product_id', $stock_product_ids)
+            ->pluck('variation_id')
+            ->map(function ($id) {
+                return (int) $id;
+            })
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
+
+        $expected_variation_ids = array_map('intval', $variation_ids);
+        sort($expected_variation_ids, SORT_NUMERIC);
+
+        if ($fresh_variation_ids !== $expected_variation_ids) {
+            throw new \\RuntimeException('Purchase lines changed while stock mappings were being locked. Please retry.');
+        }
 
         foreach ($purchase_lines as $purchase_line) {
             if (! in_array($purchase_line->product_id, $stock_product_ids)) {
@@ -1624,6 +1660,7 @@ class ProductUtil extends Util
             $mapping_ids = TransactionSellLinesPurchaseLines::where('purchase_line_id', 0)
                 ->join('transaction_sell_lines as tsl', 'tsl.id', '=', 'transaction_sell_lines_purchase_lines.sell_line_id')
                 ->join('transactions as t', 'tsl.transaction_id', '=', 't.id')
+                ->where('t.business_id', $transaction->business_id)
                 ->where('t.location_id', $transaction->location_id)
                 ->where('tsl.variation_id', $purchase_line->variation_id)
                 ->where('tsl.product_id', $purchase_line->product_id)
