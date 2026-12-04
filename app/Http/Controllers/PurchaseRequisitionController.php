@@ -338,17 +338,37 @@ class PurchaseRequisitionController extends Controller
         try {
             if (request()->ajax()) {
                 $business_id = request()->session()->get('user.business_id');
+                $permitted_locations = auth()->user()->permitted_locations();
 
-                $transaction = Transaction::where('business_id', $business_id)
-                                ->where('type', 'purchase_requisition')
-                                ->with(['purchase_lines'])
-                                ->find($id);
+                DB::beginTransaction();
 
-                //unset purchase_order_line_id if set
-                PurchaseLine::whereIn('purchase_requisition_line_id', $transaction->purchase_lines->pluck('id'))
-                        ->update(['purchase_requisition_line_id' => null]);
+                $transaction_query = Transaction::where('business_id', $business_id)
+                    ->where('type', 'purchase_requisition')
+                    ->where('id', $id);
+
+                if ($permitted_locations != 'all') {
+                    $transaction_query->whereIn('location_id', $permitted_locations);
+                }
+
+                $transaction = $transaction_query->lockForUpdate()->firstOrFail();
+
+                $requisition_lines = PurchaseLine::where('transaction_id', $transaction->id)
+                    ->lockForUpdate()
+                    ->get();
+
+                // Only unlink purchase-order lines in the active business.
+                $linked_purchase_line_ids = PurchaseLine::join('transactions as linked_order', 'purchase_lines.transaction_id', '=', 'linked_order.id')
+                    ->whereIn('purchase_lines.purchase_requisition_line_id', $requisition_lines->pluck('id'))
+                    ->where('linked_order.business_id', $business_id)
+                    ->where('linked_order.type', 'purchase_order')
+                    ->pluck('purchase_lines.id');
+
+                PurchaseLine::whereIn('id', $linked_purchase_line_ids)
+                    ->update(['purchase_requisition_line_id' => null]);
 
                 $transaction->delete();
+
+                DB::commit();
 
                 $output = ['success' => true,
                     'msg' => __('lang_v1.deleted_success'),
