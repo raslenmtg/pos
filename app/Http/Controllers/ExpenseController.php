@@ -608,10 +608,15 @@ class ExpenseController extends Controller
 
     public function storeExpenseImport(Request $request)
     {
+        if (! auth()->user()->can('expense.add')) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $request->validate([
+            'expense_csv' => 'required|file|mimes:xls,xlsx,csv|max:10240',
+        ]);
 
         try {
-        ini_set('max_execution_time', 0);
-        ini_set('memory_limit', -1);
 
         $business_id = $request->session()->get('user.business_id');
         $user_id = $request->session()->get('user.id');
@@ -627,14 +632,17 @@ class ExpenseController extends Controller
             //Remove header row
             $imported_data = array_splice($parsed_array[0], 1);
 
-            $expense_array = [];
             DB::beginTransaction();
 
             foreach ($imported_data as $key => $value) {
 
                 $row_no = $key + 1;
-                $expense_array['business_id'] = $business_id;
-                $expense_array['created_by'] = $user_id;
+                // Keep optional fields and payment lines isolated to this row.
+                $expense_array = [
+                    'business_id' => $business_id,
+                    'created_by' => $user_id,
+                ];
+                $payment = [];
 
                 if (!empty(trim($value[0]))) {
                     $location_name = trim($value[0]);
@@ -668,8 +676,14 @@ class ExpenseController extends Controller
                     $expense_array['expense_category_id'] = $category->id;
                 }
 
-                //  Add Sub-Category
+                // A sub-category must belong to a selected parent category.
                 $sub_category_name = trim($value[2]);
+
+                if (!empty($sub_category_name) && empty($expense_array['expense_category_id'])) {
+                    $is_valid = false;
+                    $error_msg = "A category is required when a sub-category is provided in row no. $row_no";
+                    break;
+                }
 
                 if (!empty($sub_category_name)) {
                     $sub_category = ExpenseCategory::where('business_id', $business_id)
@@ -774,7 +788,7 @@ class ExpenseController extends Controller
                 }
 
                 // Import the optional document independently of the tax field.
-                $image_name = trim($value[7]);
+                $image_name = trim($value[7] ?? '');
                 if (!empty($image_name)) {
                     if (filter_var($image_name, FILTER_VALIDATE_URL)) {
                         $expense_array['document'] = $this->downloadExpenseDocumentFromUrl($image_name);
