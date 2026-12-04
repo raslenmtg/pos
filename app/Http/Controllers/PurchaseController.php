@@ -775,6 +775,29 @@ class PurchaseController extends Controller
 
             DB::beginTransaction();
 
+            // Lock all existing and incoming purchase variations before changing purchase
+            // quantities. Sales and FIFO/LIFO allocation use the same variation lock.
+            $purchases = $request->input('purchases', []);
+            $variation_ids = PurchaseLine::where('transaction_id', $transaction->id)
+                ->pluck('variation_id')
+                ->toArray();
+
+            foreach ($purchases as $purchase) {
+                if (! empty($purchase['variation_id'])) {
+                    $variation_ids[] = (int) $purchase['variation_id'];
+                }
+            }
+
+            $variation_ids = array_values(array_unique(array_filter($variation_ids)));
+            sort($variation_ids, SORT_NUMERIC);
+
+            if (! empty($variation_ids)) {
+                Variation::whereIn('id', $variation_ids)
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get(['id']);
+            }
+
             //update transaction
             $transaction->update($update_data);
 
