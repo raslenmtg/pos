@@ -1576,58 +1576,99 @@ class ProductUtil extends Util
             return false;
         }
 
-        foreach ($transaction->purchase_lines as $purchase_line) {
-            if ($purchase_line->product->enable_stock == 1) {
+        // This method is also called from flows that may not have opened a transaction.
+        if (DB::transactionLevel() === 0) {
+            return DB::transaction(function () use ($transaction) {
+                return $this->adjustStockOverSelling($transaction);
+            });
+        }
 
-        //Available quantity in the purchase line
-                $purchase_line_qty_avlbl = $purchase_line->quantity_remaining;
+        $purchase_line_ids = $transaction->purchase_lines->pluck('id')->all();
+        $stock_product_ids = Product::whereIn('id', $transaction->purchase_lines->pluck('product_id'))
+            ->where('enable_stock', 1)
+            ->pluck('id')
+            ->all();
 
-                if ($purchase_line_qty_avlbl <= 0) {
-                    continue;
-                }
+        $variation_ids = $transaction->purchase_lines
+            ->whereIn('product_id', $stock_product_ids)
+            ->pluck('variation_id')
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
 
-                //update sell line purchase line mapping
-                $sell_line_purchase_lines =
-        TransactionSellLinesPurchaseLines::where('purchase_line_id', 0)
+        // Serialize allocation for the same variation, using the stock helper lock order.
+        if (! empty($variation_ids)) {
+            Variation::whereIn('id', $variation_ids)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get(['id']);
+        }
+
+        // Refresh purchase-line counters only after acquiring the variation locks.
+        $purchase_lines = PurchaseLine::whereIn('id', $purchase_line_ids)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        foreach ($purchase_lines as $purchase_line) {
+            if (! in_array($purchase_line->product_id, $stock_product_ids)) {
+                continue;
+            }
+
+            $purchase_line_qty_avlbl = $purchase_line->quantity_remaining;
+            if ($purchase_line_qty_avlbl <= 0) {
+                continue;
+            }
+
+            $mapping_ids = TransactionSellLinesPurchaseLines::where('purchase_line_id', 0)
                 ->join('transaction_sell_lines as tsl', 'tsl.id', '=', 'transaction_sell_lines_purchase_lines.sell_line_id')
                 ->join('transactions as t', 'tsl.transaction_id', '=', 't.id')
                 ->where('t.location_id', $transaction->location_id)
                 ->where('tsl.variation_id', $purchase_line->variation_id)
                 ->where('tsl.product_id', $purchase_line->product_id)
+                ->orderBy('transaction_sell_lines_purchase_lines.id')
+                ->lockForUpdate()
+                ->pluck('transaction_sell_lines_purchase_lines.id')
+                ->all();
 
-                ->select('transaction_sell_lines_purchase_lines.*')
+            $mappings = TransactionSellLinesPurchaseLines::whereIn('id', $mapping_ids)
+                ->orderBy('id')
+                ->lockForUpdate()
                 ->get();
 
-                foreach ($sell_line_purchase_lines as $slpl) {
-                    if ($purchase_line_qty_avlbl > 0) {
-                        if ($slpl->quantity <= $purchase_line_qty_avlbl) {
-                            $purchase_line_qty_avlbl -= $slpl->quantity;
-                            $slpl->purchase_line_id = $purchase_line->id;
-                            $slpl->save();
-                            //update purchase line quantity sold
-                            $purchase_line->quantity_sold += $slpl->quantity;
-                            $purchase_line->save();
-                        } else {
-                            $diff = $slpl->quantity - $purchase_line_qty_avlbl;
-                            $slpl->purchase_line_id = $purchase_line->id;
-                            $slpl->quantity = $purchase_line_qty_avlbl;
-                            $slpl->save();
-
-                            //update purchase line quantity sold
-                            $purchase_line->quantity_sold += $slpl->quantity;
-                            $purchase_line->save();
-
-                            TransactionSellLinesPurchaseLines::create([
-                                'sell_line_id' => $slpl->sell_line_id,
-                                'purchase_line_id' => 0,
-                                'quantity' => $diff,
-                            ]);
-                            break;
-                        }
-                    }
+            foreach ($mappings as $mapping) {
+                if ($purchase_line_qty_avlbl <= 0) {
+                    break;
                 }
+
+                $original_quantity = (float) $mapping->quantity;
+                $allocated_quantity = min($original_quantity, (float) $purchase_line_qty_avlbl);
+                if ($allocated_quantity <= 0) {
+                    continue;
+                }
+
+                if ($allocated_quantity == $original_quantity) {
+                    $mapping->purchase_line_id = $purchase_line->id;
+                    $mapping->save();
+                } else {
+                    $mapping->quantity = $allocated_quantity;
+                    $mapping->purchase_line_id = $purchase_line->id;
+                    $mapping->save();
+
+                    TransactionSellLinesPurchaseLines::create([
+                        'sell_line_id' => $mapping->sell_line_id,
+                        'purchase_line_id' => 0,
+                        'quantity' => $original_quantity - $allocated_quantity,
+                    ]);
+                }
+
+                PurchaseLine::where('id', $purchase_line->id)->increment('quantity_sold', $allocated_quantity);
+                $purchase_line_qty_avlbl -= $allocated_quantity;
             }
         }
+
+        return true;
     }
 
     /**
