@@ -3417,7 +3417,10 @@ class TransactionUtil extends Util
 
         //Get detail of purchase lines deleted
         if (! empty($delete_purchase_lines)) {
-            $purchase_lines = $delete_purchase_lines->toArray() + $purchase_lines;
+            // Both arrays use numeric keys. PHP's array union (+) preserves the
+            // left-hand keys and silently drops colliding entries from the right.
+            // Merge and reindex so every deleted purchase line is remapped.
+            $purchase_lines = array_merge($delete_purchase_lines->toArray(), $purchase_lines);
         }
 
         //All sell lines & Stock adjustment lines.
@@ -3452,6 +3455,7 @@ class TransactionUtil extends Util
                     'SAL.id AS adjust_line_id',
                     'transaction_sell_lines_purchase_lines.quantity',
                     'transaction_sell_lines_purchase_lines.purchase_line_id', 'transaction_sell_lines_purchase_lines.id as tslpl_id', ])
+                ->lockForUpdate()
                 ->chunkById(1000, function ($rows) use (&$extra_sold,
     &$sell_lines,
     &$stock_adjustment_lines) {
