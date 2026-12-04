@@ -1259,13 +1259,29 @@ class ProductUtil extends Util
         $exchange_rate = 1;
 
         foreach ($input_data as $data) {
+            $product_model = Product::where('business_id', $transaction->business_id)
+                ->findOrFail($data['product_id']);
+
+            Variation::where('product_id', $product_model->id)
+                ->findOrFail($data['variation_id']);
+
             $multiplier = 1;
-            if (isset($data['sub_unit_id']) && $data['sub_unit_id'] == $data['product_unit_id']) {
+            if (isset($data['product_unit_id']) && (int) $data['product_unit_id'] !== (int) $product_model->unit_id) {
+                throw new \RuntimeException('Invalid base unit for purchase product.');
+            }
+
+            if (isset($data['sub_unit_id']) && (int) $data['sub_unit_id'] === (int) $product_model->unit_id) {
                 unset($data['sub_unit_id']);
             }
 
             if (! empty($data['sub_unit_id'])) {
-                $unit = Unit::find($data['sub_unit_id']);
+                if (empty($product_model->unit_id)) {
+                    throw new \RuntimeException('This product does not have a base unit for the selected sub-unit.');
+                }
+
+                $unit = Unit::where('business_id', $transaction->business_id)
+                    ->where('base_unit_id', $product_model->unit_id)
+                    ->findOrFail($data['sub_unit_id']);
                 $multiplier = ! empty($unit->base_unit_multiplier) ? $unit->base_unit_multiplier : 1;
             }
             $new_quantity = $this->num_uf($data['quantity']) * $multiplier;
@@ -1274,7 +1290,15 @@ class ProductUtil extends Util
             $old_qty = 0;
             //update existing purchase line
             if (isset($data['purchase_line_id'])) {
-                $purchase_line = PurchaseLine::findOrFail($data['purchase_line_id']);
+                $purchase_line = PurchaseLine::where('transaction_id', $transaction->id)
+                    ->lockForUpdate()
+                    ->findOrFail($data['purchase_line_id']);
+
+                if ((int) $purchase_line->product_id !== (int) $product_model->id ||
+                    (int) $purchase_line->variation_id !== (int) $data['variation_id']) {
+                    throw new \RuntimeException('An existing purchase line cannot be reassigned to another product or variation.');
+                }
+
                 $updated_purchase_line_ids[] = $purchase_line->id;
                 $old_qty = $purchase_line->quantity;
 
@@ -1290,7 +1314,7 @@ class ProductUtil extends Util
                     $this->updateProductQuantity($transaction->location_id, $data['product_id'], $data['variation_id'], $new_quantity_f, 0, $currency_details);
                 }
             }
-            $product=Product::find($data['product_id']);
+            $product = $product_model;
             $purchase_line->quantity = $new_quantity;
             $purchase_line->pp_without_discount = $this->num_uf($data['pp_without_discount'], $currency_details) ;
             $purchase_line->discount_percent = $this->num_uf($data['discount_percent'], $currency_details);
@@ -1302,6 +1326,28 @@ class ProductUtil extends Util
             $purchase_line->mfg_date = ! empty($data['mfg_date']) ? $this->uf_date($data['mfg_date']) : null;
             $purchase_line->exp_date = ! empty($data['exp_date']) ? $this->uf_date($data['exp_date']) : null;
             $purchase_line->sub_unit_id = ! empty($data['sub_unit_id']) ? $data['sub_unit_id'] : null;
+            if (! empty($data['purchase_order_line_id'])) {
+                PurchaseLine::join('transactions as linked_transaction', 'purchase_lines.transaction_id', '=', 'linked_transaction.id')
+                    ->where('purchase_lines.id', $data['purchase_order_line_id'])
+                    ->where('linked_transaction.business_id', $transaction->business_id)
+                    ->where('linked_transaction.type', 'purchase_order')
+                    ->where('linked_transaction.contact_id', $transaction->contact_id)
+                    ->where('linked_transaction.location_id', $transaction->location_id)
+                    ->select('purchase_lines.*')
+                    ->lockForUpdate()
+                    ->firstOrFail();
+            }
+
+            if (! empty($data['purchase_requisition_line_id']) && $transaction->type == 'purchase_order') {
+                PurchaseLine::join('transactions as linked_transaction', 'purchase_lines.transaction_id', '=', 'linked_transaction.id')
+                    ->where('purchase_lines.id', $data['purchase_requisition_line_id'])
+                    ->where('linked_transaction.business_id', $transaction->business_id)
+                    ->where('linked_transaction.type', 'purchase_requisition')
+                    ->select('purchase_lines.*')
+                    ->lockForUpdate()
+                    ->firstOrFail();
+            }
+
             $purchase_line->purchase_order_line_id = ! empty($data['purchase_order_line_id']) ? $data['purchase_order_line_id'] : null;
             $purchase_line->purchase_requisition_line_id = ! empty($data['purchase_requisition_line_id']) && $transaction->type == 'purchase_order' ? $data['purchase_requisition_line_id'] : null;
 
