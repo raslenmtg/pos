@@ -1,0 +1,8 @@
+/* Action menus inside short DataTables are portaled to body (see common.js). */
+body > .dropdown-menu.dt-dropdown-portal {
+    display: block;
+    position: absolute;
+    z-index: 10050;
+    max-height: none;
+    overflow: visible;
+}
