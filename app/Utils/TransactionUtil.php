@@ -3226,7 +3226,7 @@ class TransactionUtil extends Util
                             ->get()
                             ->toArray();
 
-                $sell_purchases = $sell_purchases + $deleted_sell_purchases;
+                $sell_purchases = array_merge($sell_purchases, $deleted_sell_purchases);
             }
 
             //TODO: Optimize the query to take our of loop.
