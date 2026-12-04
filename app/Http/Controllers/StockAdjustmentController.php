@@ -643,7 +643,7 @@ class StockAdjustmentController extends Controller
             $qty_unsold = $purchase_line->quantity - $purchase_line->quantity_sold - $purchase_line->quantity_adjusted - $purchase_line->quantity_returned - $purchase_line->mfg_quantity_used;
 
             if ($qty_unsold <= 0) {
-                throw new \\RuntimeException('This purchase line has no remaining quantity to remove.');
+                throw new \RuntimeException('This purchase line has no remaining quantity to remove.');
             }
 
             $final_total = $purchase_line->purchase_price_inc_tax * $qty_unsold;
@@ -702,7 +702,7 @@ class StockAdjustmentController extends Controller
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
             $msg = trans('messages.something_went_wrong');
 
-            if (get_class($e) == \\App\Exceptions\\PurchaseSellMismatch::class) {
+            if (get_class($e) == \App\Exceptions\PurchaseSellMismatch::class) {
                 $msg = $e->getMessage();
             }
 
