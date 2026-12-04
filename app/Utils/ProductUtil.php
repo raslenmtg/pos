@@ -394,33 +394,36 @@ class ProductUtil extends Util
             $qty_difference = $new_quantity - $old_quantity;
         }
 
-        $product = Product::find($product_id);
+        DB::transaction(function () use ($location_id, $product_id, $variation_id, $qty_difference) {
+            $product = Product::findOrFail($product_id);
 
-        //Check if stock is enabled or not.
-        if ($product->enable_stock == 1 && $qty_difference != 0) {
-            $variation = Variation::where('id', $variation_id)
-                            ->where('product_id', $product_id)
-                            ->first();
-
-            //Add quantity in VariationLocationDetails
-            $variation_location_d = VariationLocationDetails::where('variation_id', $variation->id)
-                          ->where('product_id', $product_id)
-                          ->where('product_variation_id', $variation->product_variation_id)
-                          ->where('location_id', $location_id)
-                          ->first();
-
-            if (empty($variation_location_d)) {
-                $variation_location_d = new VariationLocationDetails();
-                $variation_location_d->variation_id = $variation->id;
-                $variation_location_d->product_id = $product_id;
-                $variation_location_d->location_id = $location_id;
-                $variation_location_d->product_variation_id = $variation->product_variation_id;
-                $variation_location_d->qty_available = 0;
+            if ($product->enable_stock != 1 || $qty_difference == 0) {
+                return;
             }
 
-            $variation_location_d->qty_available += $qty_difference;
-            $variation_location_d->save();
-        }
+            $variation = Variation::where('id', $variation_id)
+                ->where('product_id', $product_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $stock = VariationLocationDetails::where('variation_id', $variation_id)
+                ->where('product_id', $product_id)
+                ->where('location_id', $location_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (empty($stock)) {
+                $stock = new VariationLocationDetails();
+                $stock->variation_id = $variation_id;
+                $stock->product_id = $product_id;
+                $stock->location_id = $location_id;
+                $stock->product_variation_id = $variation->product_variation_id;
+                $stock->qty_available = $qty_difference;
+                $stock->save();
+            } else {
+                $stock->increment('qty_available', $qty_difference);
+            }
+        });
 
         return true;
     }
@@ -439,20 +442,26 @@ class ProductUtil extends Util
     {
         $qty_difference = $new_quantity - $old_quantity;
 
-        $product = Product::find($product_id);
+        DB::transaction(function () use ($product_id, $variation_id, $location_id, $qty_difference) {
+            $product = Product::findOrFail($product_id);
 
-        //Check if stock is enabled or not.
-        if ($product->enable_stock == 1) {
-            //Decrement Quantity in variations location table
-            $details = VariationLocationDetails::where('variation_id', $variation_id)
+            if ($product->enable_stock != 1) {
+                return;
+            }
+
+            $variation = Variation::where('id', $variation_id)
+                ->where('product_id', $product_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $stock = VariationLocationDetails::where('variation_id', $variation_id)
                 ->where('product_id', $product_id)
                 ->where('location_id', $location_id)
+                ->lockForUpdate()
                 ->first();
 
-            //If location details not exists create new one
-            if (empty($details)) {
-                $variation = Variation::find($variation_id);
-                $details = VariationLocationDetails::create([
+            if (empty($stock)) {
+                $stock = VariationLocationDetails::create([
                     'product_id' => $product_id,
                     'location_id' => $location_id,
                     'variation_id' => $variation_id,
@@ -461,8 +470,8 @@ class ProductUtil extends Util
                 ]);
             }
 
-            $details->decrement('qty_available', $qty_difference);
-        }
+            $stock->decrement('qty_available', $qty_difference);
+        });
 
         return true;
     }
