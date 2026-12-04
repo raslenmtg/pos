@@ -6,6 +6,7 @@ use App\AccountTransaction;
 use App\BusinessLocation;
 use App\PurchaseLine;
 use App\Transaction;
+use App\Variation;
 use App\Utils\ProductUtil;
 use App\Utils\TransactionUtil;
 use Illuminate\Http\Request;
@@ -212,7 +213,7 @@ class PurchaseReturnController extends Controller
         }
 
         foreach ($purchase->purchase_lines as $key => $value) {
-            $qty_available = $value->quantity - $value->quantity_sold - $value->quantity_adjusted;
+            $qty_available = $value->quantity - $value->quantity_sold - $value->quantity_adjusted - $value->mfg_quantity_used;
 
             $purchase->purchase_lines[$key]->formatted_qty_available = $this->transactionUtil->num_f($qty_available);
         }
@@ -241,20 +242,78 @@ class PurchaseReturnController extends Controller
                         ->with(['purchase_lines', 'purchase_lines.sub_unit'])
                         ->findOrFail($request->input('transaction_id'));
 
-            $return_quantities = $request->input('returns');
+            $return_quantities = $request->input('returns', []);
+            if (! is_array($return_quantities)) {
+                throw new \InvalidArgumentException('Invalid purchase return quantities.');
+            }
+
             $return_total = 0;
 
             DB::beginTransaction();
 
-            foreach ($purchase->purchase_lines as $purchase_line) {
+            // Serialize edits to this purchase, then lock its variations in a
+            // stable order before validating quantities or changing stock.
+            $purchase = Transaction::where('business_id', $business_id)
+                ->where('type', 'purchase')
+                ->lockForUpdate()
+                ->findOrFail($purchase->id);
+
+            $purchase_lines = PurchaseLine::where('transaction_id', $purchase->id)
+                ->orderBy('id')
+                ->get();
+
+            $variation_ids = $purchase_lines->pluck('variation_id')->unique()->sort()->values();
+            $locked_variations = Variation::whereIn('id', $variation_ids)
+                ->whereHas('product', function ($query) use ($business_id) {
+                    $query->where('business_id', $business_id);
+                })
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->pluck('id');
+
+            if ($locked_variations->count() !== $variation_ids->count()) {
+                throw new \RuntimeException('The purchase contains a product variation outside this business.');
+            }
+
+            $purchase_lines = PurchaseLine::where('transaction_id', $purchase->id)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->with(['sub_unit', 'product'])
+                ->get();
+
+            foreach ($purchase_lines as $purchase_line) {
                 $old_return_qty = $purchase_line->quantity_returned;
 
-                $return_quantity = ! empty($return_quantities[$purchase_line->id]) ? $this->productUtil->num_uf($return_quantities[$purchase_line->id]) : 0;
+                $raw_return_quantity = array_key_exists($purchase_line->id, $return_quantities)
+                    ? $return_quantities[$purchase_line->id]
+                    : 0;
+
+                if (! is_scalar($raw_return_quantity)) {
+                    throw new \InvalidArgumentException('Invalid purchase return quantity.');
+                }
+
+                $return_quantity = $this->productUtil->num_uf($raw_return_quantity);
+                if (! is_numeric($return_quantity) || ! is_finite((float) $return_quantity) || $return_quantity < 0) {
+                    throw new \InvalidArgumentException('Purchase return quantities must be valid non-negative numbers.');
+                }
 
                 $multiplier = 1;
                 if (! empty($purchase_line->sub_unit->base_unit_multiplier)) {
                     $multiplier = $purchase_line->sub_unit->base_unit_multiplier;
                     $return_quantity = $return_quantity * $multiplier;
+                }
+
+                if (! empty($purchase_line->product) && $purchase_line->product->enable_stock == 1) {
+                    // quantity_returned is the total requested return (not a delta),
+                    // so compare against availability excluding the previous return.
+                    $qty_available = $purchase_line->quantity
+                        - $purchase_line->quantity_sold
+                        - $purchase_line->quantity_adjusted
+                        - $purchase_line->mfg_quantity_used;
+
+                    if ($return_quantity > max(0, $qty_available) + 0.00001) {
+                        throw new \RuntimeException('The requested return quantity exceeds the available quantity for one or more products.');
+                    }
                 }
 
                 $purchase_line->quantity_returned = $return_quantity;

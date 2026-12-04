@@ -69,7 +69,7 @@
 			                	}
 			          		}
 
-			          		$qty_available = $purchase_line->quantity - $purchase_line->quantity_sold - $purchase_line->quantity_adjusted;
+			          		$qty_available = $purchase_line->quantity - $purchase_line->quantity_sold - $purchase_line->quantity_adjusted - $purchase_line->mfg_quantity_used;
 			          	@endphp
 			            <tr>
 			              	<td>{{ $loop->iteration }}</td>
