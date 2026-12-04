@@ -3336,7 +3336,7 @@ class TransactionUtil extends Util
                 $decrement_qty = 0;
             } else {
                 PurchaseLine::where('id', $row->purchase_line_id)
-                    ->decrement('quantity_sold', $decrement_qty);
+                    ->decrement('quantity_sold', $row->quantity);
                 $row->delete();
             }
 
