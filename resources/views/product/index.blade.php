@@ -408,9 +408,14 @@
                 product_table.ajax.reload();
             });
 
-            $('table#product_table tbody').on('click', 'a.delete-product', function(e) {
+            $(document).on('click', 'a.delete-product', function(e) {
                 e.preventDefault();
                 e.stopPropagation();
+                var href = $(this).data('href');
+                if (!href) {
+                    toastr.error(LANG.something_went_wrong);
+                    return;
+                }
                 swal({
                     title: LANG.sure,
                     icon: "warning",
@@ -418,7 +423,6 @@
                     dangerMode: true,
                 }).then((willDelete) => {
                     if (willDelete) {
-                        var href = $(this).attr('href');
                         $.ajax({
                             method: "DELETE",
                             url: href,
