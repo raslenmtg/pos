@@ -516,7 +516,7 @@
                 }
             })
 
-            $('table#product_table tbody').on('click', 'a.activate-product', function(e) {
+            $(document).on('click', 'table#product_table a.activate-product', function(e) {
                 e.preventDefault();
                 var href = $(this).attr('href');
                 $.ajax({
