@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Caisse hors ligne</title>
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header id="topbar">
+    <div class="brand">
+        <strong id="biz">Caisse</strong>
+        <select id="location" aria-label="Point de vente"></select>
+    </div>
+    <div class="actions">
+        <span id="net-pill" class="pill pill-wait">…</span>
+        <button type="button" id="btn-queue" class="btn">Ventes <span class="count" id="pending-count">0</span></button>
+        <button type="button" id="btn-sync" class="btn">Synchroniser</button>
+        <a id="link-online" class="btn btn-link" href="../pos/create">POS en ligne</a>
+    </div>
+</header>
+
+<div id="banners"></div>
+
+<main id="app" hidden>
+    <section class="panel" id="catalog">
+        <div class="search">
+            <input id="search" type="search" autocomplete="off" spellcheck="false"
+                   placeholder="Rechercher un produit ou scanner un code-barres (F2)">
+        </div>
+        <ul id="results" class="results"></ul>
+        <p id="results-hint" class="hint"></p>
+    </section>
+
+    <section class="panel" id="sale">
+        <div class="customer">
+            <label for="customer-search">Client</label>
+            <div class="customer-box">
+                <input id="customer-search" type="text" autocomplete="off" spellcheck="false" placeholder="Rechercher un client">
+                <ul id="customer-results" class="results floating" hidden></ul>
+            </div>
+            <div id="customer-info" class="customer-info"></div>
+        </div>
+
+        <div class="cart-wrap">
+            <table class="cart">
+                <thead><tr><th>Article</th><th class="num">Qté</th><th class="num">P.U. TTC</th><th class="num">Total</th><th></th></tr></thead>
+                <tbody id="cart-body"></tbody>
+            </table>
+            <p id="cart-empty" class="empty">Aucun article. Scannez ou recherchez un produit.</p>
+        </div>
+
+        <div class="totals">
+            <div class="row"><span>Sous-total TTC</span><b id="t-before">0,000</b></div>
+            <div class="row discount-row">
+                <span>Remise</span>
+                <span class="discount-inputs">
+                    <select id="discount-type"><option value="fixed">Montant</option><option value="percentage">%</option></select>
+                    <input id="discount-amount" inputmode="decimal" placeholder="0">
+                </span>
+            </div>
+            <div class="row" id="row-discount" hidden><span>Remise appliquée</span><b id="t-discount">0,000</b></div>
+            <div class="row" id="row-tax" hidden><span id="t-tax-label">Taxe</span><b id="t-tax">0,000</b></div>
+            <div class="row grand"><span>TOTAL TTC</span><b id="t-final">0,000</b></div>
+            <p id="discount-error" class="error" hidden></p>
+        </div>
+
+        <div class="pay">
+            <label for="tendered">Espèces reçues</label>
+            <input id="tendered" inputmode="decimal" placeholder="0">
+            <div class="pay-result" id="pay-result"></div>
+            <input id="note" type="text" maxlength="200" placeholder="Note (facultatif)">
+            <div class="pay-buttons">
+                <button type="button" id="btn-clear" class="btn">Vider</button>
+                <button type="button" id="btn-credit" class="btn">À crédit</button>
+                <button type="button" id="btn-checkout" class="btn btn-primary">Encaisser (F9)</button>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div id="empty-state" class="empty-state" hidden>
+    <h2>Mode hors ligne pas encore prêt</h2>
+    <p>Ce poste n'a pas encore de copie des produits et des clients.<br>
+       Connectez-vous et ouvrez la caisse en ligne une fois : la préparation se fait automatiquement.</p>
+    <p><button type="button" id="btn-first-prime" class="btn btn-primary">Préparer maintenant (connexion requise)</button>
+       <a class="btn btn-link" href="../pos/create">Ouvrir la caisse en ligne</a></p>
+    <p id="first-prime-status" class="hint"></p>
+</div>
+
+<div id="modal" class="modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true">
+        <div id="modal-body"></div>
+        <div class="modal-actions" id="modal-actions"></div>
+    </div>
+</div>
+
+<script src="js/dexie.min.js"></script>
+<script src="js/calc.js"></script>
+<script src="js/db.js"></script>
+<script src="js/net.js"></script>
+<script src="js/snapshot.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/receipt.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+{
+  "_comment": "Shared by tests/Unit/OfflineSalePayloadTest.php (PHP) and tests/offline-pos/calc.test.js (JS). Prices are TTC like in this database; expected values mirror ProductUtil::calculateInvoiceTotal.",
+  "totals": [
+    {
+      "name": "single line, no tax, no timbre",
+      "lines": [{"quantity": 2, "unit_price_inc_tax": 10}],
+      "discount": null, "order_tax_percent": 0, "timbre": 0,
+      "expected": {"total_before_tax": 20, "discount": 0, "tax": 0, "final_total": 20}
+    },
+    {
+      "name": "6 x 30.000 TTC with timbre 1.000",
+      "lines": [{"quantity": 6, "unit_price_inc_tax": 30}],
+      "discount": null, "order_tax_percent": 0, "timbre": 1,
+      "expected": {"total_before_tax": 180, "discount": 0, "tax": 1, "final_total": 181}
+    },
+    {
+      "name": "percentage discount applies to the TTC sum",
+      "lines": [{"quantity": 1, "unit_price_inc_tax": 100}, {"quantity": 3, "unit_price_inc_tax": 19.9}],
+      "discount": {"type": "percentage", "amount": 10}, "order_tax_percent": 0, "timbre": 0,
+      "expected": {"total_before_tax": 159.7, "discount": 15.97, "tax": 0, "final_total": 143.73}
+    },
+    {
+      "name": "fixed discount, order tax on the discounted amount, timbre on top",
+      "lines": [{"quantity": 4, "unit_price_inc_tax": 12.5}],
+      "discount": {"type": "fixed", "amount": 5}, "order_tax_percent": 19, "timbre": 1,
+      "expected": {"total_before_tax": 50, "discount": 5, "tax": 9.55, "final_total": 54.55}
+    },
+    {
+      "name": "3 decimals quantities and prices (no half-cent ties: JS and PHP round those differently)",
+      "lines": [{"quantity": 0.5, "unit_price_inc_tax": 7.125}, {"quantity": 12, "unit_price_inc_tax": 0.333}],
+      "discount": null, "order_tax_percent": 0, "timbre": 0,
+      "expected": {"total_before_tax": 7.5585, "discount": 0, "tax": 0, "final_total": 7.5585}
+    },
+    {
+      "name": "discount bigger than nothing but zero amount is ignored",
+      "lines": [{"quantity": 1, "unit_price_inc_tax": 50}],
+      "discount": {"type": "fixed", "amount": 0}, "order_tax_percent": 0, "timbre": 0,
+      "expected": {"total_before_tax": 50, "discount": 0, "tax": 0, "final_total": 50}
+    }
+  ]
+}
