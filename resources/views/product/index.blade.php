@@ -410,6 +410,7 @@
 
             $('table#product_table tbody').on('click', 'a.delete-product', function(e) {
                 e.preventDefault();
+                e.stopPropagation();
                 swal({
                     title: LANG.sure,
                     icon: "warning",
