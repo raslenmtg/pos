@@ -1286,7 +1286,7 @@ class TransactionUtil extends Util
             //Parent sell details(return_parent_id)
             $output['parent_invoice_no'] = Transaction::find($transaction->return_parent_id)->invoice_no;
             $output['parent_invoice_no_prefix'] = __('lang_v1.parent_sale') .' n°';
-        } elseif ($transaction->status == 'draft' && $transaction->sub_status == 'proforma' && ! empty($il->common_settings['proforma_heading'])) {
+        } elseif ($transaction->status == 'draft' && $transaction->sub_status == 'proforma') {
             $output['invoice_heading'] = 'Proforma';
         } elseif ($transaction->status == 'draft' && $transaction->is_quotation == 1) {
             $output['invoice_heading'] = 'Devis';
