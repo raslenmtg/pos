@@ -7,7 +7,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Pure unit test (no framework boot, no database): OfflineSalePayload only does validation and arithmetic.
- * The totals vectors are shared with the browser calculator test (tests/offline-pos/calc.test.js).
+ * The totals vectors are shared with the browser calculator test (tests/offlinepos/calc.test.js).
  */
 class OfflineSalePayloadTest extends TestCase
 {
@@ -166,7 +166,7 @@ class OfflineSalePayloadTest extends TestCase
 
     public function test_totals_match_shared_vectors()
     {
-        $vectors = json_decode(file_get_contents(__DIR__.'/../offline-pos/vectors.json'), true);
+        $vectors = json_decode(file_get_contents(__DIR__.'/../offlinepos/vectors.json'), true);
         $this->assertNotEmpty($vectors['totals']);
         foreach ($vectors['totals'] as $v) {
             $sale = [

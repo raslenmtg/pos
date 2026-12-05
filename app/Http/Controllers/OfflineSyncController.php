@@ -13,11 +13,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Server side of the offline POS (public/offline-pos).
+ * Server side of the offline POS (public/offlinepos).
  *
- *   GET  /offline-pos-api/ping       cheap "am I really online and still logged in?" probe
- *   GET  /offline-pos-api/snapshot   what the till needs to work alone: shop data, customers, catalogue
- *   POST /offline-pos-api/sync       the queued sales, replayed one by one (idempotent)
+ *   GET  /offlineposapi/ping       cheap "am I really online and still logged in?" probe
+ *   GET  /offlineposapi/snapshot   what the till needs to work alone: shop data, customers, catalogue
+ *   POST /offlineposapi/sync       the queued sales, replayed one by one (idempotent)
  *
  * Snapshot is split in parts and paged by id so a big catalogue never needs one huge request.
  * Every route sits behind the normal web middleware group (session cookie, SetSessionData), so the

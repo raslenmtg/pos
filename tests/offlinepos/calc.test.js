@@ -1,9 +1,9 @@
 'use strict';
-// Run: node --test tests/offline-pos/
+// Run: node --test tests/offlinepos/
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
-const c = require('../../public/offline-pos/js/calc.js');
+const c = require('../../public/offlinepos/js/calc.js');
 const vectors = require('./vectors.json');
 
 const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 0.00005, `${msg || ''} expected ${b} got ${a}`);

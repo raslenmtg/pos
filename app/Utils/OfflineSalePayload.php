@@ -3,7 +3,7 @@
 namespace App\Utils;
 
 /**
- * Validates and normalises ONE sale recorded by the offline POS (public/offline-pos).
+ * Validates and normalises ONE sale recorded by the offline POS (public/offlinepos).
  *
  * Framework-free on purpose (no Laravel classes): it can be unit-tested on its own and it is the only
  * place that decides what an offline sale is allowed to contain. Everything coming from the browser is

@@ -635,8 +635,8 @@ Route::middleware([ 'auth', 'SetSessionData', 'language', 'AdminSidebarMenu', 'C
 //common route
 
 Route::middleware([ 'auth', 'SetSessionData', 'language'])->group(function () {
-    // Offline POS (public/offline-pos): connectivity probe, catalogue snapshot, idempotent sale sync
-    Route::prefix('offline-pos-api')->group(function () {
+    // Offline POS (public/offlinepos): connectivity probe, catalogue snapshot, idempotent sale sync
+    Route::prefix('offlineposapi')->group(function () {
         Route::get('ping', [\App\Http\Controllers\OfflineSyncController::class, 'ping']);
         Route::get('snapshot', [\App\Http\Controllers\OfflineSyncController::class, 'snapshot']);
         Route::post('sync', [\App\Http\Controllers\OfflineSyncController::class, 'sync']);

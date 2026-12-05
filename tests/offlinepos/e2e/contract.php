@@ -1,6 +1,6 @@
 <?php
 // Feeds sales captured from the browser suite to the real PHP validator and totals calculator.
-// Usage: php tests/offline-pos/e2e/contract.php /tmp/opos_sales_t02.json /tmp/opos_sales_t11.json
+// Usage: php tests/offlinepos/e2e/contract.php /tmp/opos_sales_t02.json /tmp/opos_sales_t11.json
 require __DIR__ . '/../../../app/Utils/OfflineSalePayload.php';
 use App\Utils\OfflineSalePayload;
 $n = 0; $bad = 0;

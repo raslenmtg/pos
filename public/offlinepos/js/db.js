@@ -12,7 +12,7 @@
 (function (root) {
     'use strict';
 
-    var db = new Dexie('simplex-offline-pos');
+    var db = new Dexie('simplex-offlinepos');
     db.version(1).stores({
         kv: 'key',
         contacts: 'id',

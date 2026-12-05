@@ -17,8 +17,8 @@
 
     var net = OPOS.net, snap = OPOS.snapshot, store = OPOS.store, db = OPOS.db;
     var scriptSrc = document.currentScript && document.currentScript.src;
-    var SHELL_URL = scriptSrc ? new URL('../', scriptSrc).href : '/offline-pos/';
-    var SW_URL = scriptSrc ? new URL('../../offline-pos-sw.js', scriptSrc).href : '/offline-pos-sw.js';
+    var SHELL_URL = scriptSrc ? new URL('../', scriptSrc).href : '/offlinepos/';
+    var SW_URL = scriptSrc ? new URL('../../offlinepossw.js', scriptSrc).href : '/offlinepossw.js';
 
     var pill, bar, state = { net: 'wait', prime: null, pending: 0, readyAt: 0 };
     // The catalogue download must not compete with the POS page itself (a single-threaded dev server, a slow

@@ -5,7 +5,7 @@
  * The totals MUST stay identical to App\Utils\OfflineSalePayload::computeTotals() and therefore to
  * ProductUtil::calculateInvoiceTotal(): prices are TTC, the sale discount is taken on the TTC sum, the
  * order tax applies to (sum - discount) and the timbre fiscal is added to the tax.
- * tests/offline-pos/calc.test.js runs both against tests/offline-pos/vectors.json.
+ * tests/offlinepos/calc.test.js runs both against tests/offlinepos/vectors.json.
  */
 (function (root) {
     'use strict';

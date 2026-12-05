@@ -1,5 +1,5 @@
 {
-  "_comment": "Shared by tests/Unit/OfflineSalePayloadTest.php (PHP) and tests/offline-pos/calc.test.js (JS). Prices are TTC like in this database; expected values mirror ProductUtil::calculateInvoiceTotal.",
+  "_comment": "Shared by tests/Unit/OfflineSalePayloadTest.php (PHP) and tests/offlinepos/calc.test.js (JS). Prices are TTC like in this database; expected values mirror ProductUtil::calculateInvoiceTotal.",
   "totals": [
     {
       "name": "single line, no tax, no timbre",

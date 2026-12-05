@@ -281,12 +281,12 @@
     <script src="{{ asset('js/pos-thermal-print.js?v=' . $asset_v) }}"></script>
 
     {{-- Offline POS: keeps a local copy of products/customers, registers the service worker and shows the
-         "Connexion perdue" bar. Plain classic scripts, no build step; see public/offline-pos/. --}}
-    <script src="{{ asset('offline-pos/js/dexie.min.js?v=' . $asset_v) }}"></script>
-    <script src="{{ asset('offline-pos/js/calc.js?v=' . $asset_v) }}"></script>
-    <script src="{{ asset('offline-pos/js/db.js?v=' . $asset_v) }}"></script>
-    <script src="{{ asset('offline-pos/js/net.js?v=' . $asset_v) }}"></script>
-    <script src="{{ asset('offline-pos/js/snapshot.js?v=' . $asset_v) }}"></script>
-    <script src="{{ asset('offline-pos/js/sync.js?v=' . $asset_v) }}"></script>
-    <script src="{{ asset('offline-pos/js/prime.js?v=' . $asset_v) }}"></script>
+         "Connexion perdue" bar. Plain classic scripts, no build step; see public/offlinepos/. --}}
+    <script src="{{ asset('offlinepos/js/dexie.min.js?v=' . $asset_v) }}"></script>
+    <script src="{{ asset('offlinepos/js/calc.js?v=' . $asset_v) }}"></script>
+    <script src="{{ asset('offlinepos/js/db.js?v=' . $asset_v) }}"></script>
+    <script src="{{ asset('offlinepos/js/net.js?v=' . $asset_v) }}"></script>
+    <script src="{{ asset('offlinepos/js/snapshot.js?v=' . $asset_v) }}"></script>
+    <script src="{{ asset('offlinepos/js/sync.js?v=' . $asset_v) }}"></script>
+    <script src="{{ asset('offlinepos/js/prime.js?v=' . $asset_v) }}"></script>
 @endsection

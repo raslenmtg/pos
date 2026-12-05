@@ -40,7 +40,7 @@ def online_ready(ctx):
     p.evaluate('navigator.serviceWorker.ready')
     return p
 
-def open_till(p, url='/offline-pos/'):
+def open_till(p, url='/offlinepos/'):
     p.goto(BASE + url)
     wait(p, "!document.querySelector('#app').hidden && document.querySelector('#results-hint').textContent.length > 0")
 
@@ -101,10 +101,10 @@ with sync_playwright() as pw:
         ctx = fresh_ctx(browser); logs = []
         p = online_ready(ctx)
         p.on('pageerror', lambda e: logs.append(str(e)))
-        check('service worker caches the shell', p.evaluate("caches.open('opos-v2-shell').then(c => c.keys()).then(k => k.length)") >= 10)
+        check('service worker caches the shell', p.evaluate("caches.open('opos-v3-shell').then(c => c.keys()).then(k => k.length)") >= 10)
         ctx.set_offline(True)
         p.goto(BASE + '/pos/create')
-        check('offline refresh of /pos/create lands on the offline till', p.url.endswith('/offline-pos/'), p.url)
+        check('offline refresh of /pos/create lands on the offline till', p.url.endswith('/offlinepos/'), p.url)
         wait(p, "!document.querySelector('#app').hidden && document.querySelector('#results-hint').textContent.length > 0")
         check('catalogue available offline (paged download: 2006 products)', '2006 produits' in p.inner_text('#results-hint'), p.inner_text('#results-hint'))
         check('pill says hors ligne', 'Hors ligne' in p.inner_text('#net-pill') or wait(p, "/Hors ligne/.test(document.querySelector('#net-pill').textContent)") is None)
@@ -320,7 +320,7 @@ with sync_playwright() as pw:
         c2 = pw.chromium.launch_persistent_context(d, viewport={'width': 1280, 'height': 800})
         c2.set_offline(True)
         p2 = c2.new_page(); p2.goto(BASE + '/pos/create')
-        check('after a full browser restart, offline /pos/create still opens the till', p2.url.endswith('/offline-pos/'), p2.url)
+        check('after a full browser restart, offline /pos/create still opens the till', p2.url.endswith('/offlinepos/'), p2.url)
         wait(p2, "!document.querySelector('#app').hidden && document.querySelector('#results-hint').textContent.length > 0")
         check('queued sale survived the restart', pending(p2) == 1)
         wait(p2, "document.querySelector('#cart-body tr')")
@@ -351,7 +351,7 @@ with sync_playwright() as pw:
         ctx.close()
 
     def t12_first_run_and_checks():
-        ctx = fresh_ctx(browser); p = ctx.new_page(); p.goto(BASE + '/offline-pos/')
+        ctx = fresh_ctx(browser); p = ctx.new_page(); p.goto(BASE + '/offlinepos/')
         p.wait_for_selector('#empty-state:not([hidden])')
         check('no local data yet: explains what to do', 'pas encore prêt' in p.inner_text('#empty-state'))
         p.click('#btn-first-prime')

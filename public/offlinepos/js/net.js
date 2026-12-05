@@ -12,17 +12,17 @@
 (function (root) {
     'use strict';
 
-    // The scripts are deferred, so currentScript is set while this runs: it tells where /offline-pos/ lives
+    // The scripts are deferred, so currentScript is set while this runs: it tells where /offlinepos/ lives
     // (site root in production, a sub-folder on a local XAMPP) without hard-coding any path.
     var scriptSrc = document.currentScript && document.currentScript.src;
     // The API prefix must NOT be a folder that exists in public/: PHP's built-in server (php artisan serve)
     // mangles the URL of any route that starts with an existing folder name (Laravel then sees "api/ping").
-    // net.js lives in <site>/offline-pos/js/, so ../../ is the site root.
-    var API = scriptSrc ? new URL('../../offline-pos-api/', scriptSrc).href : '/offline-pos-api/';
+    // net.js lives in <site>/offlinepos/js/, so ../../ is the site root.
+    var API = scriptSrc ? new URL('../../offlineposapi/', scriptSrc).href : '/offlineposapi/';
 
-    // Flag the service worker looks for before it sends a failed page to the offline till (see offline-pos-sw.js):
+    // Flag the service worker looks for before it sends a failed page to the offline till (see offlinepossw.js):
     // the till is only a way out once it holds a copy of the catalogue.
-    var READY_URL = scriptSrc ? new URL('../ready', scriptSrc).href : '/offline-pos/ready';
+    var READY_URL = scriptSrc ? new URL('../ready', scriptSrc).href : '/offlinepos/ready';
     function markReady() {
         if (!root.caches) return;
         try { root.caches.open('oposflag').then(function (c) { return c.put(READY_URL, new Response('1')); }).catch(function () {}); } catch (e) { /* private mode */ }
@@ -73,7 +73,7 @@
     }
 
     // ---- bus: same-tab listeners + other tabs through BroadcastChannel -----------------------------
-    var channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('simplex-offline-pos') : null;
+    var channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('simplex-offlinepos') : null;
     var listeners = {};
 
     function on(type, fn) {

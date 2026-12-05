@@ -2,11 +2,11 @@
  * Offline POS - service worker.
  *
  * Lives at the site root on purpose: a service worker can only control pages under its own folder, and the
- * POS screen is /pos/create, not /offline-pos/. Nothing here knows the site's path: everything is resolved
+ * POS screen is /pos/create, not /offlinepos/. Nothing here knows the site's path: everything is resolved
  * from the worker's own URL, so it works on https://shop.example/ and on http://localhost/folder/public/.
  *
  * What it does
- *  1. Precaches the offline sale screen (public/offline-pos/*) so it opens with no network.
+ *  1. Precaches the offline sale screen (public/offlinepos/*) so it opens with no network.
  *  2. Keeps those files fresh: network first (3 s), cache when the network is down or slow.
  *  3. When a page navigation fails (network down, or the POS page takes more than 15 s on a remote server),
  *     answers with a redirect to the offline screen. This is what makes an accidental refresh at the worst
@@ -20,10 +20,10 @@
  */
 'use strict';
 
-var VERSION = 'opos-v2';
+var VERSION = 'opos-v3';
 var CACHE = VERSION + '-shell';
 var BASE = new URL('./', self.location.href).pathname;            // '/' or '/folder/public/'
-var SHELL = BASE + 'offline-pos/';
+var SHELL = BASE + 'offlinepos/';
 var SHELL_FILES = [
     SHELL,
     SHELL + 'index.html',
@@ -79,7 +79,7 @@ function shellFromCache(request) {
     return caches.open(CACHE).then(function (cache) {
         return cache.match(request, { ignoreSearch: true }).then(function (hit) {
             if (hit) return hit;
-            // "/offline-pos/" and "/offline-pos/index.html" are the same page
+            // "/offlinepos/" and "/offlinepos/index.html" are the same page
             if (new URL(request.url).pathname === SHELL) return cache.match(SHELL + 'index.html');
         });
     });
