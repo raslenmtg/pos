@@ -1935,9 +1935,9 @@ class SellPosController extends Controller
                 }
 
                 $printer_type = 'browser';
-                if (!empty(request()->input('check_location')) && request()->input('check_location') == true) {
+               /* if (!empty(request()->input('check_location')) && request()->input('check_location') == true) {
                     $printer_type = $transaction->location->receipt_printer_type;
-                }
+                }*/
 
                 $is_package_slip = !empty($request->input('package_slip')) ? true : false;
                 $is_delivery_note = !empty($request->input('delivery_note')) ? true : false;

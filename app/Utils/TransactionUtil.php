@@ -1287,13 +1287,13 @@ class TransactionUtil extends Util
             $output['parent_invoice_no'] = Transaction::find($transaction->return_parent_id)->invoice_no;
             $output['parent_invoice_no_prefix'] = __('lang_v1.parent_sale') .' n°';
         } elseif ($transaction->status == 'draft' && $transaction->sub_status == 'proforma' && ! empty($il->common_settings['proforma_heading'])) {
-            $output['invoice_heading'] = $il->common_settings['proforma_heading'];
+            $output['invoice_heading'] = 'Proforma';
         } elseif ($transaction->status == 'draft' && $transaction->is_quotation == 1) {
-            $output['invoice_heading'] = $il->quotation_heading;
-            $output['invoice_no_prefix'] = $il->quotation_no_prefix;
-        } elseif ($transaction_type == 'sales_order') {
-            $output['invoice_heading'] = ! empty($il->common_settings['sales_order_heading']) ? $il->common_settings['sales_order_heading'] : __('lang_v1.sales_order');
-            $output['invoice_no_prefix'] = $il->quotation_no_prefix;
+            $output['invoice_heading'] = 'Devis';
+            $output['invoice_no_prefix'] = 'N°:';
+        } elseif ($transaction->status == 'draft' && $transaction->is_quotation == 0) {
+            $output['invoice_heading'] =  __('lang_v1.sales_order');
+            $output['invoice_no_prefix'] = 'N°:';
         } else {
             $output['invoice_heading'] = $il->invoice_heading;
             if ($transaction->payment_status == 'paid' && ! empty($il->invoice_heading_paid)) {
