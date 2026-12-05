@@ -1,10 +1,10 @@
 <?php
 
-namespace App\\Http\\Controllers;
+namespace App\Http\Controllers;
 
-use App\\Services\\SmartQuantityService;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
+use App\Services\SmartQuantityService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class SmartQuantityController extends Controller
 {
