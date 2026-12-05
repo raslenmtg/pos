@@ -19,7 +19,7 @@ test('API prefix is not a folder of public/ (php artisan serve mangles such URLs
 });
 
 test('the service worker never sends a page to a till that has no data', () => {
-    const sw = fs.readFileSync(path.join(publicDir, 'offlinepossw.js'), 'utf8');
+    const sw = fs.readFileSync(path.join(publicDir, 'offlineposworker.js'), 'utf8');
     assert.ok(/function isReady\(\)/.test(sw));
     assert.ok(!/\.catch\(toOfflineScreen\)/.test(sw), 'redirect must go through pageOrTill()/isReady()');
 });

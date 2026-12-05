@@ -20,7 +20,7 @@
     // net.js lives in <site>/offlinepos/js/, so ../../ is the site root.
     var API = scriptSrc ? new URL('../../offlineposapi/', scriptSrc).href : '/offlineposapi/';
 
-    // Flag the service worker looks for before it sends a failed page to the offline till (see offlinepossw.js):
+    // Flag the service worker looks for before it sends a failed page to the offline till (see offlineposworker.js):
     // the till is only a way out once it holds a copy of the catalogue.
     var READY_URL = scriptSrc ? new URL('../ready', scriptSrc).href : '/offlinepos/ready';
     function markReady() {
