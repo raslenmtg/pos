@@ -15,7 +15,18 @@
     // The scripts are deferred, so currentScript is set while this runs: it tells where /offline-pos/ lives
     // (site root in production, a sub-folder on a local XAMPP) without hard-coding any path.
     var scriptSrc = document.currentScript && document.currentScript.src;
-    var API = scriptSrc ? new URL('../api/', scriptSrc).href : '/offline-pos/api/';
+    // The API prefix must NOT be a folder that exists in public/: PHP's built-in server (php artisan serve)
+    // mangles the URL of any route that starts with an existing folder name (Laravel then sees "api/ping").
+    // net.js lives in <site>/offline-pos/js/, so ../../ is the site root.
+    var API = scriptSrc ? new URL('../../offline-pos-api/', scriptSrc).href : '/offline-pos-api/';
+
+    // Flag the service worker looks for before it sends a failed page to the offline till (see offline-pos-sw.js):
+    // the till is only a way out once it holds a copy of the catalogue.
+    var READY_URL = scriptSrc ? new URL('../ready', scriptSrc).href : '/offline-pos/ready';
+    function markReady() {
+        if (!root.caches) return;
+        try { root.caches.open('oposflag').then(function (c) { return c.put(READY_URL, new Response('1')); }).catch(function () {}); } catch (e) { /* private mode */ }
+    }
 
     function xsrfToken() {
         var m = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
@@ -58,7 +69,7 @@
 
     /** True only when the server really answered as a logged-in user (navigator.onLine alone lies). */
     function ping() {
-        return getJson('ping', 4000).then(function (j) { return j && j.ok ? j : Promise.reject(new NetError('offline', 0)); });
+        return getJson('ping', 8000).then(function (j) { return j && j.ok ? j : Promise.reject(new NetError('offline', 0)); });
     }
 
     // ---- bus: same-tab listeners + other tabs through BroadcastChannel -----------------------------
@@ -87,6 +98,6 @@
     }
 
     root.OPOS = root.OPOS || {};
-    root.OPOS.net = { API: API, NetError: NetError, getJson: getJson, postJson: postJson, ping: ping, xsrfToken: xsrfToken };
+    root.OPOS.net = { API: API, NetError: NetError, getJson: getJson, postJson: postJson, ping: ping, xsrfToken: xsrfToken, markReady: markReady };
     root.OPOS.bus = { on: on, emit: emit };
 })(self);

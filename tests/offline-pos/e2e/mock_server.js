@@ -1,6 +1,6 @@
 'use strict';
 // Stand-in for the Laravel side: serves /pos/create (stub), the real public/ folder, and the three
-// /offline-pos/api endpoints with the same shapes as OfflineSyncController. Behaviour is steered by /__ctl.
+// /offline-pos-api endpoints with the same shapes as OfflineSyncController. Behaviour is steered by /__ctl.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -11,7 +11,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascri
 function fresh() {
     return {
         token: 'tok-' + Math.random().toString(36).slice(2),
-        mode: { ping: 'ok', fail500: 0, csrfOnce: false, auth: false, delayMs: 0, rejectUuids: [], dropAfterProcess: 0, gatewayAfterProcess: 0, snapshotDelayMs: 0, productsVersion: 1 },
+        mode: { posDelayMs: 0, ping: 'ok', fail500: 0, csrfOnce: false, auth: false, delayMs: 0, rejectUuids: [], dropAfterProcess: 0, gatewayAfterProcess: 0, snapshotDelayMs: 0, productsVersion: 1 },
         sales: new Map(), received: [], batches: 0, seq: 0, balances: {},
         log: []
     };
@@ -81,17 +81,17 @@ const server = http.createServer(async (req, res) => {
         return send(res, 200, { sales: [...st.sales.entries()].map(([uuid, s]) => Object.assign({ uuid }, s)), received: st.received, batches: st.batches, mode: st.mode, log: st.log });
     }
 
-    if (p === '/pos/create') { return send(res, 200, POS_PAGE()); }
+    if (p === '/pos/create') { if (st.mode.posDelayMs) await sleep(st.mode.posDelayMs); return send(res, 200, POS_PAGE()); }
     if (p === '/login') { return send(res, 200, '<h1>login</h1>'); }
     if (p === '/home') { return send(res, 200, '<h1>home</h1>'); }
 
-    if (p === '/offline-pos/api/ping') {
+    if (p === '/offline-pos-api/ping') {
         if (st.mode.ping === 'down') return req.socket.destroy();
         if (st.mode.ping === 'auth') return send(res, 401, { message: 'Unauthenticated.' });
         return send(res, 200, { ok: true, user_id: 5, business_id: 1, server_time: new Date().toISOString() });
     }
 
-    if (p === '/offline-pos/api/snapshot') {
+    if (p === '/offline-pos-api/snapshot') {
         if (st.mode.ping === 'down') return req.socket.destroy();
         if (st.mode.ping === 'auth') return send(res, 401, { message: 'Unauthenticated.' });
         if (st.mode.snapshotDelayMs) await sleep(st.mode.snapshotDelayMs);
@@ -113,7 +113,7 @@ const server = http.createServer(async (req, res) => {
         return send(res, 422, { error: 'unknown part' });
     }
 
-    if (p === '/offline-pos/api/sync' && req.method === 'POST') {
+    if (p === '/offline-pos-api/sync' && req.method === 'POST') {
         const raw = await readBody(req);
         st.log.push([Date.now(), 'sync request', (JSON.parse(raw).sales || []).map(x => x.uuid.slice(0, 6)), 'fail500 left ' + st.mode.fail500]);
         const sent = req.headers['x-xsrf-token'];

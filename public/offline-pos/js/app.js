@@ -720,7 +720,7 @@
         $('#btn-first-prime').addEventListener('click', function () {
             var status = $('#first-prime-status');
             status.textContent = 'Préparation en cours…';
-            net.getJson('snapshot?part=meta', 20000).then(function (meta) {
+            net.getJson('snapshot?part=meta', 60000).then(function (meta) {
                 var first = meta.locations[0];
                 if (!first) throw new net.NetError('forbidden', 403, 'no location');
                 S.locationId = first.id;

@@ -101,7 +101,7 @@ with sync_playwright() as pw:
         ctx = fresh_ctx(browser); logs = []
         p = online_ready(ctx)
         p.on('pageerror', lambda e: logs.append(str(e)))
-        check('service worker caches the shell', p.evaluate("caches.open('opos-v1-shell').then(c => c.keys()).then(k => k.length)") >= 10)
+        check('service worker caches the shell', p.evaluate("caches.open('opos-v2-shell').then(c => c.keys()).then(k => k.length)") >= 10)
         ctx.set_offline(True)
         p.goto(BASE + '/pos/create')
         check('offline refresh of /pos/create lands on the offline till', p.url.endswith('/offline-pos/'), p.url)
@@ -385,8 +385,38 @@ with sync_playwright() as pw:
         p.screenshot(path=OUT + 'opos_shot_till.png')
         ctx.close()
 
+    def t13_slow_page_is_not_hijacked():
+        # a slow POS page (single-threaded dev server, heavy page) is not an outage: the till must not take over,
+        # even when it is prepared. (The first version redirected after 8 s and trapped the user.)
+        ctx = fresh_ctx(browser); online_ready(ctx)
+        flag = ctx.pages[0].evaluate("caches.open('oposflag').then(c => c.keys()).then(k => k.length)")
+        check('a prepared till leaves the "ready" flag for the service worker', flag == 1, flag)
+        ctl(posDelayMs=9500)
+        p = ctx.new_page()
+        p.goto(BASE + '/pos/create', timeout=30000)
+        check('page that takes 9.5 s still opens (no redirect to the till)', p.url.endswith('/pos/create') and p.query_selector('#online-pos') is not None, p.url)
+        ctx.close()
+
+    def t14_unprepared_till_is_not_a_dead_end():
+        # nothing downloaded yet + connection lost: sending the user to an empty till would be a trap
+        ctx = fresh_ctx(browser)
+        p = ctx.new_page(); p.goto(BASE + '/pos/create')
+        p.evaluate('navigator.serviceWorker.ready')
+        ctl(ping='down')                      # nothing will be downloaded
+        flag = p.evaluate("caches.open('oposflag').then(c => c.keys()).then(k => k.length)")
+        check('no flag before the first download', flag == 0, flag)
+        ctx.set_offline(True)
+        went = None
+        try:
+            p.goto(BASE + '/pos/create', timeout=10000)
+            went = p.url
+        except Exception as e:
+            went = 'error'
+        check('unprepared + offline: the browser error is shown, not an empty till', went == 'error', went)
+        ctx.close()
+
     ALL = (t01_prime_offline_reload_and_sale, t02_sync_back_online, t03_draft_survives_refresh, t04_lost_response_duplicate, t05_reload_in_flight,
-              t06_rejected_stays_visible, t07_server_errors_backoff, t08_session_expired, t09_stale_csrf, t10_browser_restart, t11_two_tabs, t12_first_run_and_checks)
+              t06_rejected_stays_visible, t07_server_errors_backoff, t08_session_expired, t09_stale_csrf, t10_browser_restart, t11_two_tabs, t12_first_run_and_checks, t13_slow_page_is_not_hijacked, t14_unprepared_till_is_not_a_dead_end)
     only = sys.argv[1:]
     for t in ALL:
         if only and not any(t.__name__.startswith(o) for o in only): continue

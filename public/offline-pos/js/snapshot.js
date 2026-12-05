@@ -19,7 +19,7 @@
         var items = [];
         function next(after) {
             var url = path + (path.indexOf('?') > -1 ? '&' : '?') + 'after=' + after;
-            return net.getJson(url, 30000).then(function (res) {
+            return net.getJson(url, 60000).then(function (res) {
                 items = items.concat(res.items);
                 if (onPage) onPage(items.length);
                 return res.next_after ? next(res.next_after) : items;
@@ -52,7 +52,7 @@
         var progress = opts.onProgress || function () {};
         progress({ stage: 'meta' });
 
-        return net.getJson('snapshot?part=meta', 20000).then(function (meta) {
+        return net.getJson('snapshot?part=meta', 60000).then(function (meta) {
             var allowed = meta.locations.some(function (l) { return l.id === locationId; });
             if (!allowed) throw new net.NetError('forbidden', 403, 'location not allowed');
 
@@ -84,7 +84,7 @@
                                 })
                                 .then(function () { return store.kvSet('meta', meta); })
                                 .then(function () { return store.kvSet('snapshot_at', Date.now()); })
-                                .then(function () { return { contacts: contacts.length, products: rows.length }; });
+                                .then(function () { net.markReady(); return { contacts: contacts.length, products: rows.length }; });
                         });
                     });
                 });

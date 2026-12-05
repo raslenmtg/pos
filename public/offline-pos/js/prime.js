@@ -21,6 +21,9 @@
     var SW_URL = scriptSrc ? new URL('../../offline-pos-sw.js', scriptSrc).href : '/offline-pos-sw.js';
 
     var pill, bar, state = { net: 'wait', prime: null, pending: 0, readyAt: 0 };
+    // The catalogue download must not compete with the POS page itself (a single-threaded dev server, a slow
+    // line): it starts a few seconds after the page has finished loading.
+    var primeAllowed = false;
 
     function el(tag, css, text) {
         var e = document.createElement(tag);
@@ -69,6 +72,7 @@
             state.pending = r[0].pending;
             var loc = locationId();
             state.readyAt = loc && r[1][loc] ? r[1][loc].at : 0;
+            if (state.readyAt) net.markReady();
             paint();
         });
     }
@@ -86,7 +90,7 @@
     var priming = false;
     function maybePrime() {
         var loc = locationId();
-        if (!loc || priming) return Promise.resolve();
+        if (!loc || priming || !primeAllowed) return Promise.resolve();
         return snap.needsPrime(loc).then(function (stale) {
             if (!stale) return;
             return store.pendingSales().then(function (pending) {
@@ -127,6 +131,8 @@
 
         OPOS.sync.start();
         refreshCounts().then(check);
+        var allowPrime = function () { setTimeout(function () { primeAllowed = true; check(); }, 5000); };
+        if (document.readyState === 'complete') allowPrime(); else root.addEventListener('load', allowPrime);
         setInterval(function () { check().then(refreshCounts); }, 30000);
         store.purgeSynced();
     }

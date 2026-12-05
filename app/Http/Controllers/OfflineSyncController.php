@@ -15,9 +15,9 @@ use Illuminate\Support\Facades\DB;
 /**
  * Server side of the offline POS (public/offline-pos).
  *
- *   GET  /offline-pos/api/ping       cheap "am I really online and still logged in?" probe
- *   GET  /offline-pos/api/snapshot   what the till needs to work alone: shop data, customers, catalogue
- *   POST /offline-pos/api/sync       the queued sales, replayed one by one (idempotent)
+ *   GET  /offline-pos-api/ping       cheap "am I really online and still logged in?" probe
+ *   GET  /offline-pos-api/snapshot   what the till needs to work alone: shop data, customers, catalogue
+ *   POST /offline-pos-api/sync       the queued sales, replayed one by one (idempotent)
  *
  * Snapshot is split in parts and paged by id so a big catalogue never needs one huge request.
  * Every route sits behind the normal web middleware group (session cookie, SetSessionData), so the
