@@ -149,12 +149,6 @@
         <priority>0.8</priority>
     </url>
     <url>
-        <loc>https://simplexgestion.tn/blog</loc>
-        <lastmod>2026-04-22</lastmod>
-        <changefreq>monthly</changefreq>
-        <priority>0.2</priority>
-    </url>
-    <url>
         <loc>https://simplexgestion.tn/jobs</loc>
         <lastmod>2026-04-22</lastmod>
         <changefreq>monthly</changefreq>
@@ -171,5 +165,113 @@
         <lastmod>2026-04-22</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.9</priority>
+    </url>
+    <url>
+        <loc>https://simplexgestion.tn/blog/</loc>
+        <lastmod>2026-12-06</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://simplexgestion.tn/blog/categorie/gestion-commerciale-tunisie/</loc>
+        <lastmod>2026-12-06</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
+        <loc>https://simplexgestion.tn/blog/categorie/facturation-fiscalite-tunisie/</loc>
+        <lastmod>2026-12-06</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
+        <loc>https://simplexgestion.tn/blog/categorie/caisse-pos-tunisie/</loc>
+        <lastmod>2026-12-06</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
+        <loc>https://simplexgestion.tn/blog/categorie/stock-multi-depots/</loc>
+        <lastmod>2026-12-06</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
+        <loc>https://simplexgestion.tn/blog/choisir-logiciel-gestion-commerciale-tunisie/</loc>
+        <lastmod>2026-12-06</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
+        <loc>https://simplexgestion.tn/blog/excel-vs-logiciel-gestion-commerciale-saas-erp/</loc>
+        <lastmod>2026-12-06</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
+        <loc>https://simplexgestion.tn/blog/facturation-electronique-tunisie-el-fatoora-guide/</loc>
+        <lastmod>2026-12-06</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
+        <loc>https://simplexgestion.tn/blog/facture-conforme-tunisie-mentions-obligatoires/</loc>
+        <lastmod>2026-12-06</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
+        <loc>https://simplexgestion.tn/blog/fodec-tunisie-guide-commercants/</loc>
+        <lastmod>2026-12-06</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
+        <loc>https://simplexgestion.tn/blog/gestion-commerciale-tunisie-guide-complet/</loc>
+        <lastmod>2026-12-06</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
+        <loc>https://simplexgestion.tn/blog/gestion-stock-multi-depots-bonnes-pratiques/</loc>
+        <lastmod>2026-12-06</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
+        <loc>https://simplexgestion.tn/blog/logiciel-caisse-pos-tunisie-guide/</loc>
+        <lastmod>2026-12-06</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
+        <loc>https://simplexgestion.tn/blog/pos-astuces-detaillants-tunisie/</loc>
+        <lastmod>2026-12-06</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
+        <loc>https://simplexgestion.tn/blog/retenue-a-la-source-tunisie-commercants/</loc>
+        <lastmod>2026-12-06</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
+        <loc>https://simplexgestion.tn/blog/stock-transfert-entre-depots/</loc>
+        <lastmod>2026-12-06</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
+        <loc>https://simplexgestion.tn/blog/tej-tunisie-certificat-retenue-a-la-source/</loc>
+        <lastmod>2026-12-06</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
+    </url>
+    <url>
+        <loc>https://simplexgestion.tn/blog/timbre-fiscal-facture-tunisie/</loc>
+        <lastmod>2026-12-06</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.7</priority>
     </url>
 </urlset>

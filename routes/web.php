@@ -5,6 +5,7 @@ use App\Http\Controllers\AccountReportsController;
 use App\Http\Controllers\AccountTypeController;
 use App\Http\Controllers\BackUpController;
 use App\Http\Controllers\BarcodeController;
+use App\Http\Controllers\BlogController;
 use App\Http\Controllers\BrandController;
 use App\Http\Controllers\BusinessController;
 use App\Http\Controllers\BusinessLocationController;
@@ -162,9 +163,12 @@ Route::prefix('solution')->group(function () {
     Route::get('/pricing', function () {
         return view('seo.price');
     });
-    Route::get('/blog', function () {
-        return view('seo.blog');
-    });
+    // Blog statique (HTML généré dans resources/blog/ par blog-content/source/build.py).
+    // /blog/rss doit rester AVANT /blog/{slug}.
+    Route::get('/blog', [BlogController::class, 'index']);
+    Route::get('/blog/rss', [BlogController::class, 'rss']);
+    Route::get('/blog/categorie/{cluster}', [BlogController::class, 'category'])->where('cluster', '[a-z0-9-]+');
+    Route::get('/blog/{slug}', [BlogController::class, 'post'])->where('slug', '[a-z0-9-]+');
     Route::get('/jobs', function () {
         return view('seo.job');
     });
