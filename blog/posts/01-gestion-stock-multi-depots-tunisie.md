@@ -1,48 +1,80 @@
 ---
 slug: gestion-stock-multi-depots-tunisie
-title: "Comment gérer le stock multi-dépôts sans Excel en Tunisie"
-excerpt: "Fini les ruptures surprises et les stocks fantômes. Voici comment un logiciel de gestion commerciale synchronise vos dépôts en temps réel."
+title: "Gérer plusieurs dépôts au quotidien : méthode simple et fiable"
+excerpt: "Comment organiser le stock entre plusieurs emplacements, éviter les erreurs de transfert et garder une vision claire chaque jour."
 date: "2026-12-01"
 author: "Équipe Simplex Gestion"
 category: "Stock & Logistique"
 image: "/images/blog/stock-multi-depots.jpg"
 ---
 
-# Comment gérer le stock multi-dépôts sans Excel en Tunisie
+# Gérer plusieurs dépôts au quotidien : méthode simple et fiable
 
-Vous avez un dépôt principal à Tunis, un secondaire à Sousse et un point de relais à Sfax ?  
-Si vous gérez encore tout ça avec des fichiers Excel ou des carnets, vous perdez du temps, de l'argent et de la sérénité.
+Quand on a plus d’un dépôt, le stock devient vite confus si on n’a pas une méthode claire. Voici une façon simple de travailler au jour le jour.
 
-## Le problème classique des grossistes et distributeurs
+## 1. Définir clairement chaque emplacement
 
-- Une vente faite à Sfax n'est visible à Tunis que le soir (ou le lendemain).
-- Les transferts inter-dépôts sont notés à la main → erreurs et stocks fantômes.
-- Les alertes de réapprovisionnement arrivent trop tard.
-- L'inventaire devient un cauchemar.
+Donnez un nom clair et stable à chaque dépôt :
+- Dépôt Tunis Centre
+- Dépôt Sousse
+- Relais Sfax
+- Camion 1 (si vous faites de la vente en camion)
 
-## Ce qu'un vrai logiciel de gestion commerciale change
+Évitez les noms vagues comme « Dépôt 2 ». Le nom doit permettre à n’importe qui de savoir exactement de quel endroit on parle.
 
-Avec **Simplex Gestion**, chaque dépôt est un emplacement distinct dans le même système :
+## 2. Règle d’or : toute sortie = un mouvement enregistré
 
-1. **Stock visible en temps réel** par dépôt et globalement.
-2. **Bons de transfert** avec suivi (en transit / reçu).
-3. **Alertes de seuil** configurables par produit et par emplacement.
-4. **Inventaires partiels ou globaux** par dépôt.
-5. **Valorisation CMP** (Coût Moyen Pondéré) automatique.
+Que ce soit une vente, un transfert ou une casse, le mouvement doit être saisi le jour même.  
+Si vous attendez le soir ou le lendemain, les écarts s’accumulent.
 
-### Exemple concret
+**Bonnes pratiques :**
+- Les ventes déduisent automatiquement le stock du dépôt choisi.
+- Les transferts se font avec un bon de transfert (pas de notes sur papier).
+- Les retours et les pertes sont aussi enregistrés le jour même.
 
-Vous vendez 120 unités de Café moulu Délice 250g depuis le dépôt Tunis.  
-Le stock du dépôt Tunis est déduit instantanément.  
-Si le seuil minimum est atteint, une alerte apparaît.  
-Vous pouvez lancer un transfert depuis Sousse en 30 secondes.
+## 3. Comment faire un transfert proprement
 
-## Résultat pour votre entreprise
+1. Créez le bon de transfert depuis le dépôt source.
+2. Indiquez les quantités réelles qui partent.
+3. Le stock source diminue immédiatement (ou passe en « en transit » selon votre configuration).
+4. À l’arrivée, validez la réception. Le stock du dépôt destination augmente.
 
-- Moins de ruptures de stock
-- Moins de surstock inutile
-- Meilleure rotation des produits
-- Visibilité claire pour les commerciaux et le magasinier
+Si la quantité reçue est différente, corrigez tout de suite. Ne laissez pas d’écart « pour plus tard ».
 
-**Prêt à arrêter les Excel ?**  
-[Réservez une démonstration gratuite](https://wa.me/21693796501) ou testez Simplex Gestion avec vos propres données.
+## 4. Alertes de stock : configurez-les une fois, utilisez-les tous les jours
+
+Pour chaque produit sensible, définissez un seuil minimum **par dépôt**.  
+Quand le stock passe en dessous, une alerte apparaît. C’est plus fiable que de « regarder de temps en temps ».
+
+Concentrez-vous d’abord sur :
+- Les 20 % de produits qui font 80 % du chiffre d’affaires
+- Les produits à forte rotation
+- Les produits qui cassent souvent ou expirent
+
+## 5. Routine quotidienne recommandée (10–15 minutes)
+
+**Matin :**
+- Vérifier les alertes de stock
+- Voir les transferts en attente de réception
+
+**Soir :**
+- S’assurer que toutes les ventes du jour sont bien affectées au bon dépôt
+- Valider les réceptions de transferts arrivés
+- Noter toute anomalie (casse, écart inventaire)
+
+## 6. Inventaire partiel : mieux que l’inventaire général
+
+Au lieu d’attendre un grand inventaire annuel, faites des inventaires partiels réguliers :
+- Un rayon ou une catégorie par semaine
+- Ou les produits à forte valeur
+
+Cela détecte les écarts plus tôt et réduit le stress de fin d’année.
+
+## Erreurs fréquentes à éviter
+
+- Transférer sans bon de transfert
+- Laisser du stock « en transit » pendant plusieurs jours sans validation
+- Utiliser le même dépôt par défaut pour toutes les ventes
+- Ne jamais vérifier les alertes
+
+Avec une méthode claire et une discipline quotidienne, le multi-dépôts devient simple à gérer.
