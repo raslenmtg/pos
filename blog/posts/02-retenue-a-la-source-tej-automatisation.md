@@ -1,58 +1,82 @@
 ---
 slug: retenue-a-la-source-tej-automatisation
-title: "Retenue à la source (RAS) et TEJ : automatisez vos déclarations"
-excerpt: "Générez le fichier de déclaration RS en un clic et restez conforme à la fiscalité tunisienne sans stress de fin de mois."
+title: "Retenue à la source : comment la gérer correctement au quotidien"
+excerpt: "Quand appliquer la RAS, comment la calculer, quoi déclarer et quelles erreurs éviter pour rester en règle sans y passer des heures."
 date: "2026-12-02"
 author: "Équipe Simplex Gestion"
 category: "Fiscalité & Conformité"
 image: "/images/blog/ras-tej.jpg"
 ---
 
-# Retenue à la source (RAS) et TEJ : automatisez vos déclarations
+# Retenue à la source : comment la gérer correctement au quotidien
 
-La retenue à la source est l'un des points les plus sensibles de la fiscalité tunisienne.  
-Une erreur de calcul ou un oubli peut coûter cher en redressement.
+La retenue à la source (RAS) revient régulièrement dans les dépenses des entreprises. Voici une méthode claire pour la traiter sans stress.
 
-## Ce que la loi exige
+## Quand faut-il appliquer la RAS ?
 
-Pour de nombreuses dépenses (honoraires, services, locations, commissions...), vous devez :
+En général, la RAS s’applique sur certains paiements faits à des tiers (personnes physiques ou morales) pour :
+- Honoraires et prestations de services
+- Commissions
+- Locations (selon les cas)
+- Certains achats de biens ou services spécifiques
 
-- Calculer la RAS au bon taux
-- Déduire le montant du paiement au fournisseur
-- Déclarer et reverser la retenue via la plateforme TEJ
-- Conserver les certificats
+Les taux et les cas exacts évoluent. Le plus important est d’avoir une règle interne claire et de l’appliquer systématiquement.
 
-Faire tout ça manuellement avec Excel ou des factures papier est risqué et chronophage.
+## Méthode simple en 4 étapes
 
-## Comment Simplex Gestion simplifie tout
+### 1. Identifier dès la saisie de la dépense
 
-Dans le module **Dépenses** :
+Dès que vous enregistrez une dépense, demandez-vous :  
+« Est-ce que ce type de paiement est soumis à retenue ? »
 
-1. Vous enregistrez la dépense normalement.
-2. Vous cochez **« Appliquer retenue à la source »**.
-3. Le système calcule automatiquement le montant de la RAS selon le type de dépense.
-4. Le net à payer au fournisseur est ajusté.
-5. Vous pouvez générer le fichier de déclaration prêt pour TEJ.
+Si oui, cochez l’option RAS et choisissez le bon taux.  
+Ne laissez pas ça pour la fin du mois.
 
-### Exemple
+### 2. Calculer correctement
 
-Honoraires de consulting : 1 500 DT HT  
-TVA 19 % : 285 DT  
-TTC : 1 785 DT  
-RAS 5 % du HT : 75 DT  
-**Net à payer au fournisseur : 1 710 DT**
+La retenue se calcule généralement sur le montant HT (selon le type de dépense).  
+Exemple simple :
 
-Tout est tracé, justifié et prêt pour la déclaration.
+- Honoraires : 1 500 DT HT
+- TVA 19 % : 285 DT
+- TTC : 1 785 DT
+- RAS 5 % du HT : 75 DT
+- **Net à payer au fournisseur : 1 710 DT**
 
-## Autres avantages fiscaux inclus
+Le système doit faire ce calcul pour éviter les erreurs de saisie.
 
-- Calcul automatique du **timbre fiscal**
-- Gestion des taux de **TVA multiples** (7 %, 13 %, 19 %)
-- FODEC
-- Numérotation séquentielle des factures
-- Export comptable pour votre expert-comptable
+### 3. Garder la trace
 
-**Dormez tranquille.**  
-Simplex Gestion est conçu pour les entreprises tunisiennes et intègre les spécificités fiscales locales.
+Pour chaque RAS :
+- Le montant retenu doit être visible sur la dépense
+- Le certificat de retenue doit pouvoir être généré
+- La pièce justificative (facture) doit être jointe
 
-[Réservez votre démonstration](https://wa.me/21693796501)
+Sans trace, vous êtes exposé en cas de contrôle.
+
+### 4. Déclarer à temps
+
+Les retenues doivent être déclarées et reversées selon le calendrier fiscal (via TEJ en général).  
+Idéalement, à la fin de chaque mois :
+1. Filtrez toutes les dépenses avec RAS du mois
+2. Vérifiez les montants
+3. Générez le fichier ou le récapitulatif
+4. Déposez et conservez la preuve de dépôt
+
+## Erreurs fréquentes
+
+- Appliquer la RAS trop tard (en fin de mois seulement)
+- Se tromper de base de calcul (HT vs TTC)
+- Oublier de joindre la facture
+- Ne pas conserver les certificats
+- Mélanger les dépenses soumises et non soumises
+
+## Routine mensuelle recommandée
+
+**Chaque fin de mois (30 minutes max) :**
+1. Liste des dépenses avec RAS du mois
+2. Contrôle des taux appliqués
+3. Génération du fichier de déclaration
+4. Archivage des justificatifs
+
+En travaillant au fil de l’eau plutôt qu’en urgence, la RAS devient une tâche simple et maîtrisée.
