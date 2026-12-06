@@ -70,8 +70,8 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 |
 | Here is where you can register web routes for your application. These
-| routes are loaded by the RouteServiceProvider within a group which
-| contains the "web" middleware group. Now create something great!
+| routes are loaded by the RouteServiceProvider within a group with
+| the "web" middleware group. Now create something great!
 |
 */
 
@@ -135,7 +135,7 @@ Route::prefix('solution')->group(function () {
         })->name('features.client');
 
         Route::get('/rapports-statistiques', function () {
-            return view('seo.reports'); // Added this to match your nav
+            return view('seo.reports');
         })->name('features.reports');
 
         Route::get('/e-commerce', function () {
@@ -165,6 +165,20 @@ Route::prefix('solution')->group(function () {
     Route::get('/blog', function () {
         return view('seo.blog');
     });
+    Route::get('/blog/{slug}', function ($slug) {
+        $blogPosts = [
+            'retenue-a-la-source-tunisie' => 'blog.ras',
+            'timbre-fiscal-facture-tunisie' => 'blog.timbre',
+            'fodec-tunisie-calcul' => 'blog.fodec',
+            'tej-facturation-electronique-tunisie' => 'blog.tej',
+            'choisir-logiciel-gestion-commerciale-tunisie' => 'blog.choisir-logiciel',
+            'gestion-stock-multi-depots' => 'blog.multi-depots',
+        ];
+
+        abort_unless(array_key_exists($slug, $blogPosts), 404);
+
+        return view($blogPosts[$slug]);
+    })->where('slug', '[a-z0-9-]+');
     Route::get('/jobs', function () {
         return view('seo.job');
     });
@@ -175,6 +189,38 @@ Route::prefix('solution')->group(function () {
     Route::get('/ar', function () {
         return view('ar.welcome-ar');
     });
+
+    Route::get('/sitemap.xml', function () {
+        $blogPosts = [
+            'retenue-a-la-source-tunisie',
+            'timbre-fiscal-facture-tunisie',
+            'fodec-tunisie-calcul',
+            'tej-facturation-electronique-tunisie',
+            'choisir-logiciel-gestion-commerciale-tunisie',
+            'gestion-stock-multi-depots',
+        ];
+
+        $urls = [
+            ['loc' => 'https://simplexgestion.tn', 'lastmod' => '2026-12-07', 'priority' => '1.0'],
+            ['loc' => 'https://simplexgestion.tn/blog', 'lastmod' => '2026-12-07', 'priority' => '0.9'],
+            ['loc' => 'https://simplexgestion.tn/pricing', 'priority' => '0.9'],
+            ['loc' => 'https://simplexgestion.tn/contact', 'priority' => '0.8'],
+            ['loc' => 'https://simplexgestion.tn/compare', 'priority' => '0.8'],
+            ['loc' => 'https://simplexgestion.tn/fonctionnalites', 'priority' => '0.8'],
+            ['loc' => 'https://simplexgestion.tn/fonctionnalites/gestion-stock', 'priority' => '0.7'],
+            ['loc' => 'https://simplexgestion.tn/fonctionnalites/caisse-enregistreuse', 'priority' => '0.7'],
+            ['loc' => 'https://simplexgestion.tn/solution/grossiste-fournisseur-distributeur', 'priority' => '0.7'],
+            ['loc' => 'https://simplexgestion.tn/solution/detaillant', 'priority' => '0.7'],
+        ];
+
+        foreach ($blogPosts as $slug) {
+            $urls[] = ['loc' => 'https://simplexgestion.tn/blog/' . $slug, 'lastmod' => '2026-12-07', 'priority' => '0.8'];
+        }
+
+        return response()
+            ->view('seo.sitemap', ['urls' => $urls])
+            ->header('Content-Type', 'application/xml');
+    })->name('seo.sitemap');
 
     Route::get('/site.webmanifest', function () {
         return response()->file(public_path('site.webmanifest'), [
@@ -266,7 +312,7 @@ Route::middleware([ 'auth', 'SetSessionData', 'language', 'AdminSidebarMenu', 'C
     //Route::post('/contacts/send-ledger', [ContactController::class, 'sendLedger']);
     Route::get('/contacts/import', [ContactController::class, 'getImportContacts'])->name('contacts.import');
     Route::post('/contacts/import', [ContactController::class, 'postImportContacts']);
-    Route::post('/contacts/check-contacts-id', [ContactController::class, 'checkContactId']);
+    Route::post('/contacts/check-contacts-id', [ContactController::class, 'checkContactsId']);
     Route::get('/contacts/customers', [ContactController::class, 'getCustomers']);
     Route::resource('contacts', ContactController::class);
 
@@ -312,7 +358,7 @@ Route::middleware([ 'auth', 'SetSessionData', 'language', 'AdminSidebarMenu', 'C
     Route::get('/sells/subscriptions', 'SellPosController@listSubscriptions');
     Route::get('/sells/duplicate/{id}', 'SellController@duplicateSell');
     Route::get('/sells/drafts', 'SellController@getDrafts');
-    Route::get('/sells/convert-to-draft/{id}', 'SellPosController@convertToInvoice');
+    Route::get('/sells/convert-to-draft/{id}', 'SellPosController@convertToDraft');
     Route::get('/sells/convert-to-proforma/{id}', 'SellPosController@convertToProforma');
     Route::get('/sells/quotations', 'SellController@getQuotations');
     Route::get('/sells/draft-dt', 'SellController@getDraftDatables');
@@ -329,14 +375,14 @@ Route::middleware([ 'auth', 'SetSessionData', 'language', 'AdminSidebarMenu', 'C
     Route::resource('purchases', PurchaseController::class)->except(['show']);
 
     Route::get('/toggle-subscription/{id}', [SellPosController::class, 'toggleRecurringInvoices']);
-    Route::post('/sells/pos/get-types-of-service-details', [SellPosController::class, 'getTypesOfServiceDetails']);
-    Route::get('/sells/subscriptions', [SellPosController::class, 'listSubscriptions']);
-    Route::get('/sells/duplicate/{id}', [SellController::class, 'duplicateSell']);
-    Route::get('/sells/drafts', [SellController::class, 'getDrafts']);
-    Route::get('/sells/convert-to-draft/{id}', [SellPosController::class, 'convertToInvoice']);
+    Route::post('/sells/pos/get-types-of-service-details', 'SellPosController@getTypesOfServiceDetails');
+    Route::get('/sells/subscriptions', 'SellPosController@listSubscriptions']);
+    Route::get('/sells/duplicate/{id}', 'SellController@duplicateSell']);
+    Route::get('/sells/drafts', 'SellController@getDrafts']);
+    Route::get('/sells/convert-to-draft/{id}', 'SellPosController@convertToDraft']);
    // Route::get('/sells/convert-to-proforma/{id}', [SellPosController::class, 'convertToProforma']);
-    Route::get('/sells/quotations', [SellController::class, 'getQuotations']);
-    Route::get('/sells/draft-dt', [SellController::class, 'getDraftDatables']);
+    Route::get('/sells/quotations', 'SellController@getQuotations']);
+    Route::get('/sells/draft-dt', 'SellController@getDraftDatables']);
     Route::resource('sells', SellController::class)->except(['show']);
 
     Route::get('/import-sales', [ImportSalesController::class, 'index']);
