@@ -247,11 +247,6 @@ class PurchaseController extends Controller
 
         $business_id = request()->session()->get('user.business_id');
 
-        //Check if subscribed or not
-        if (! $this->moduleUtil->isSubscribed($business_id)) {
-            return $this->moduleUtil->expiredResponse();
-        }
-
         $taxes = TaxRate::where('business_id', $business_id)
                         ->ExcludeForTaxGroup()
                         ->get();
@@ -304,9 +299,9 @@ class PurchaseController extends Controller
             'variation_id' => request()->input('variation_id'),
             'quantity' => request()->input('quantity') ?: request()->input('reorder_qty'),
         ];
-
+        $default_datetime = $this->businessUtil->format_date('now', true);
         return view('purchase.create')
-            ->with(compact('taxes', 'orderStatuses', 'business_locations', 'currency_details', 'default_purchase_status', 'customer_groups', 'types', 'shortcuts', 'payment_line', 'payment_types', 'accounts', 'bl_attributes', 'common_settings', 'business_details', 'contacts_details', 'prefill_data'));
+            ->with(compact('default_datetime','taxes', 'orderStatuses', 'business_locations', 'currency_details', 'default_purchase_status', 'customer_groups', 'types', 'shortcuts', 'payment_line', 'payment_types', 'accounts', 'bl_attributes', 'common_settings', 'business_details', 'contacts_details', 'prefill_data'));
     }
 
     /**
