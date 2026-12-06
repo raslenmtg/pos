@@ -12,8 +12,8 @@
 return [
     [
         'slug'        => 'gestion-stock-multi-depots-tunisie',
-        'title'       => 'Comment gérer le stock multi-dépôts sans Excel en Tunisie',
-        'excerpt'     => 'Fini les ruptures surprises et les stocks fantômes. Voici comment un logiciel de gestion commerciale synchronise vos dépôts en temps réel.',
+        'title'       => 'Gérer plusieurs dépôts au quotidien : méthode simple et fiable',
+        'excerpt'     => 'Comment organiser le stock entre plusieurs emplacements, éviter les erreurs de transfert et garder une vision claire chaque jour.',
         'date'        => '2026-12-01',
         'author'      => 'Équipe Simplex Gestion',
         'category'    => 'Stock & Logistique',
@@ -22,8 +22,8 @@ return [
     ],
     [
         'slug'        => 'retenue-a-la-source-tej-automatisation',
-        'title'       => 'Retenue à la source (RAS) et TEJ : automatisez vos déclarations',
-        'excerpt'     => 'Générez le fichier de déclaration RS en un clic et restez conforme à la fiscalité tunisienne sans stress de fin de mois.',
+        'title'       => 'Retenue à la source : comment la gérer correctement au quotidien',
+        'excerpt'     => 'Quand appliquer la RAS, comment la calculer, quoi déclarer et quelles erreurs éviter pour rester en règle sans y passer des heures.',
         'date'        => '2026-12-02',
         'author'      => 'Équipe Simplex Gestion',
         'category'    => 'Fiscalité & Conformité',
@@ -32,8 +32,8 @@ return [
     ],
     [
         'slug'        => 'caisse-pos-moderne-tunisie',
-        'title'       => 'Caisse POS moderne pour commerçants tunisiens : scan caméra, multi-appareils et clôture rapide',
-        'excerpt'     => 'Encaissez plus vite, réduisez les erreurs et clôturez votre caisse en toute confiance avec un module pensé pour le terrain.',
+        'title'       => 'Clôture de caisse : checklist simple pour finir la journée proprement',
+        'excerpt'     => 'Une routine claire pour éviter les écarts, retrouver les erreurs rapidement et fermer la caisse en confiance.',
         'date'        => '2026-12-03',
         'author'      => 'Équipe Simplex Gestion',
         'category'    => 'Caisse & POS',
@@ -42,8 +42,8 @@ return [
     ],
     [
         'slug'        => 'grilles-tarifaires-multi-niveaux',
-        'title'       => 'Grilles tarifaires multi-niveaux : arrêtez les erreurs de facturation',
-        'excerpt'     => 'Prix gros, demi-gros, détail ou fidèle : appliquez automatiquement le bon tarif selon le client et protégez votre marge.',
+        'title'       => 'Configurer et maintenir ses grilles tarifaires sans se tromper',
+        'excerpt'     => 'Comment organiser prix gros / demi-gros / détail, les affecter correctement aux clients et éviter les erreurs de facturation au quotidien.',
         'date'        => '2026-12-04',
         'author'      => 'Équipe Simplex Gestion',
         'category'    => 'Ventes & Facturation',
@@ -52,11 +52,11 @@ return [
     ],
     [
         'slug'        => 'de-excel-au-cloud-grossistes',
-        'title'       => 'De l’Excel au cloud : pourquoi les grossistes et distributeurs passent à un logiciel de gestion commerciale',
-        'excerpt'     => 'Plus de 50 fournisseurs et distributeurs tunisiens ont déjà remplacé leurs feuilles Excel. Voici pourquoi.',
+        'title'       => 'Suivre les impayés et les crédits clients au quotidien',
+        'excerpt'     => 'Méthode simple pour savoir qui vous doit quoi, relancer au bon moment et éviter que les encours ne dérapent.',
         'date'        => '2026-12-05',
         'author'      => 'Équipe Simplex Gestion',
-        'category'    => 'Transformation digitale',
+        'category'    => 'Ventes & Recouvrement',
         'image'       => '/images/blog/excel-to-cloud.jpg',
         'file'        => '05-de-excel-au-cloud-grossistes.md',
     ],
