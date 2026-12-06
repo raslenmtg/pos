@@ -213,43 +213,283 @@
 <body>
 @include('seo.navbar')
 
+
 <main>
+    <!-- HERO -->
     <section class="about-hero">
         <div class="container">
-            <span class="about-badge"><i class='bx bx-buildings'></i> À propos</span>
+            <span class="about-badge">
+                <i class='bx bx-buildings'></i> À propos
+            </span>
             <h1>Simplex Gestion, votre partenaire de gestion commerciale</h1>
-            <p>Simplex Gestion est une plateforme dédiée pour les fournisseurs, grossistes et distributeurs. Notre objectif est d’aider les commerces tunisiennes à gérer leurs ventes, stocks et facturation, tout en gagnant du temps au quotidien.</p>
+            <p>
+                Simplex Gestion est une solution tunisienne dédiée aux fournisseurs,
+                grossistes et distributeurs. Nous aidons les professionnels à mieux
+                gérer leurs ventes, leurs stocks et leur facturation, avec un outil
+                simple, accessible et adapté aux réalités du commerce en Tunisie.
+            </p>
         </div>
     </section>
 
+    <!-- MISSION -->
     <section class="about-section">
         <div class="container">
             <div class="row g-4">
                 <div class="col-lg-4">
                     <article class="feature-card">
-                        <div class="feature-icon"><i class='bx bx-line-chart'></i></div>
+                        <div class="feature-icon">
+                            <i class='bx bx-line-chart'></i>
+                        </div>
                         <h3>Notre mission</h3>
-                        <p>Offrir un outil clair, rapide et fiable pour piloter l’activité commerciale, améliorer la performance et simplifier le travail.</p>
+                        <p>
+                            Offrir un outil clair, rapide et fiable pour piloter
+                            l'activité commerciale, améliorer le suivi des opérations
+                            et simplifier le travail quotidien.
+                        </p>
                     </article>
                 </div>
+
                 <div class="col-lg-4">
                     <article class="feature-card">
-                        <div class="feature-icon"><i class='bx bx-cloud'></i></div>
+                        <div class="feature-icon">
+                            <i class='bx bx-cloud'></i>
+                        </div>
                         <h3>Notre approche</h3>
-                        <p>Une plateforme cloud avec zéro installation, accessible partout, avec un accompagnement humain et des mises à jour continues.</p>
+                        <p>
+                            Une plateforme cloud sans installation, accessible
+                            partout, accompagnée d'un support humain, de formations
+                            personnalisées et d'améliorations continues.
+                        </p>
                     </article>
                 </div>
+
                 <div class="col-lg-4">
                     <article class="feature-card">
-                        <div class="feature-icon"><i class='bx bx-shield-quarter'></i></div>
+                        <div class="feature-icon">
+                            <i class='bx bx-shield-quarter'></i>
+                        </div>
                         <h3>Notre engagement</h3>
-                        <p>Vous offrir sécurité, conformité fiscale tunisienne et visibilité opérationnelle en temps réel pour des décisions plus sûres.</p>
+                        <p>
+                            Protéger vos données, respecter les exigences de
+                            facturation tunisiennes et vous donner une vision claire
+                            de votre activité commerciale.
+                        </p>
                     </article>
                 </div>
             </div>
         </div>
     </section>
+
+    <!-- FOUNDING STORY -->
+    <section class="about-section about-story">
+        <div class="container">
+            <div class="row align-items-center g-5">
+                <div class="col-lg-6">
+                    <span class="about-badge">Notre histoire</span>
+                    <h2>Une idée simple : faciliter la gestion des entreprises tunisiennes</h2>
+
+                    <p>
+                        Simplex Gestion est né d'un constat : gérer une activité
+                        commerciale ne devrait pas être compliqué.
+                    </p>
+
+                    <p>
+                        Entre les ventes, les achats, les stocks, les règlements
+                        clients et la facturation, les professionnels passent
+                        souvent trop de temps sur des tâches administratives
+                        qui pourraient être simplifiées.
+                    </p>
+
+                    <p>
+                        Nous avons créé Simplex Gestion pour répondre à ces
+                        besoins concrets, avec une solution pensée pour les
+                        habitudes commerciales tunisiennes et les exigences
+                        du terrain.
+                    </p>
+
+                    <p>
+                        Notre ambition est de rendre la gestion commerciale
+                        plus accessible, que vous soyez fournisseur, grossiste,
+                        distributeur ou commerçant.
+                    </p>
+                </div>
+
+                <div class="col-lg-6">
+                    <div class="about-story-visual">
+                        <img
+                                src="/img/dashboard_simplex.png"
+                                alt="Interface de gestion commerciale Simplex Gestion"
+                                class="img-fluid rounded-4"
+                                loading="lazy"
+                        >
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- TRACTION / NUMBERS -->
+    <section class="about-section about-stats">
+        <div class="container text-center">
+            <span class="about-badge">Simplex en chiffres</span>
+            <h2>Une solution conçue pour accompagner votre activité</h2>
+            <p>
+                Des outils concrets pour simplifier la gestion commerciale
+                au quotidien.
+            </p>
+
+            <div class="row g-4 mt-3">
+                <div class="col-md-4">
+                    <div class="stat-card">
+                        <h3>+21</h3>
+                        <p>Entreprises accompagnées</p>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="stat-card">
+                        <h3>+95000</h3>
+                        <p>Factures et opérations traitées</p>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="stat-card">
+                        <h3>+60h</h3>
+                        <p>Temps moyen économisé par mois</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOUNDER / TEAM -->
+    <section class="about-section about-team">
+        <div class="container">
+            <div class="row align-items-center g-5">
+                <div class="col-lg-4 text-center">
+                    <img
+                            src="/img/founder.jpg"
+                            style="width: 250px"
+                            alt="Fondateur de Simplex Gestion"
+                            class="about-team-photo"
+                            loading="lazy"
+                    >
+                </div>
+
+                <div class="col-lg-8">
+                    <span class="about-badge">Derrière Simplex</span>
+                    <h2>Un projet à taille humaine, proche de ses utilisateurs</h2>
+
+                    <p>
+                        Simplex Gestion est un projet développé avec une
+                        conviction : la technologie doit faciliter le travail
+                        des entreprises, et non le compliquer.
+                    </p>
+
+                    <p>
+                        Derrière la plateforme, il y a une équipe engagée dans
+                        le développement, l'amélioration et l'accompagnement
+                        de ses utilisateurs.
+                    </p>
+
+                    <p>
+                        Nous accordons autant d'importance à la qualité de
+                        notre logiciel qu'à la relation avec les professionnels
+                        qui nous font confiance.
+                    </p>
+
+                    <p>
+                        Chaque retour utilisateur est une occasion d'améliorer
+                        Simplex et de mieux répondre aux besoins du terrain.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECURITY & COMPLIANCE -->
+    <section class="about-section about-security">
+        <div class="container">
+            <div class="text-center mb-5">
+                <span class="about-badge">
+                    <i class='bx bx-shield-quarter'></i> Sécurité et confiance
+                </span>
+                <h2>Vos données et votre activité méritent toute notre attention</h2>
+                <p>
+                    La gestion de votre entreprise repose sur des informations
+                    essentielles. Leur confidentialité et leur disponibilité
+                    sont une priorité.
+                </p>
+            </div>
+
+            <div class="row ">
+                <div class="col-md-6 col-lg-4">
+                    <article class="feature-card">
+                        <div class="feature-icon">
+                            <i class='bx bx-lock-alt'></i>
+                        </div>
+                        <h3>Confidentialité</h3>
+                        <p>
+                            Vos données commerciales vous appartiennent.
+                            Elles ne sont pas destinées à être revendues
+                            ou utilisées à des fins commerciales par des tiers.
+                        </p>
+                    </article>
+                </div>
+
+                <div class="col-md-6 col-lg-4">
+                    <article class="feature-card">
+                        <div class="feature-icon">
+                            <i class='bx bx-data'></i>
+                        </div>
+                        <h3>Accès rapide à l'historique</h3>
+                        <p>
+                            Retrouvez facilement vos anciens devis, factures, règlements et mouvements de stock sans perdre de temps à chercher dans des dossiers dispersés.
+                        </p>
+                    </article>
+                </div>
+
+                <div class="col-md-6 col-lg-4">
+                    <article class="feature-card">
+                        <div class="feature-icon">
+                            <i class='bx bx-file'></i>
+                        </div>
+                        <h3>Export de vos données</h3>
+                        <p>
+                            Vous conservez la maîtrise de vos informations
+                            et pouvez récupérer vos données commerciales
+                            grâce aux fonctionnalités d'export disponibles.
+                        </p>
+                    </article>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SUPPORT -->
+    <section class="about-section">
+        <div class="container text-center">
+            <span class="about-badge">Notre accompagnement</span>
+            <h2>Vous n'êtes pas seul face à votre logiciel</h2>
+            <p>
+                La mise en place d'un nouvel outil doit être simple.
+                Nous vous accompagnons dans la configuration de votre espace,
+                l'importation de vos produits et la prise en main de la plateforme.
+            </p>
+            <p>
+                Notre équipe reste disponible par téléphone et WhatsApp
+                pour répondre à vos questions et vous aider au quotidien.
+            </p>
+
+            <a href="/contact" class="btn btn-primary mt-3">
+                Parlons de votre activité
+                <i class='bx bx-right-arrow-alt'></i>
+            </a>
+        </div>
+    </section>
 </main>
+
 
 @include('seo.footer')
 </body>

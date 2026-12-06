@@ -690,7 +690,7 @@
                             <div class="bg-success bg-opacity-10 p-2 rounded-circle text-success"><i class='bx bx-trending-up fs-4'></i></div>
                             <div>
                                 <small class="text-muted d-block">Chiffre d'affaire du jour</small>
-                                <span class="fw-bold">1,250DT</span>
+                                <span class="fw-bold">7 250DT</span>
                             </div>
                         </div>
                     </div>
@@ -741,7 +741,7 @@
                 <div class="bg-white p-4 rounded-4 shadow-sm h-100">
                     <div class="mb-3 text-primary fs-1"><i class="bx bx-server"></i></div>
                     <h4 class="fw-bold">Zéro Installation</h4>
-                    <p class="text-secondary small">Aucun materiél à acheter. Aucun technicien à appeler pour une panne. Connectez-vous simplement.</p>
+                    <p class="text-secondary small">Aucun matériel à acheter. Aucun technicien à appeler pour une panne. Connectez-vous simplement.</p>
                 </div>
             </div>
             <div class="col-md-4 text-center">
@@ -1000,7 +1000,7 @@
                         <li>Profit & Perte: Suivi du bénéfice net en temps réel</li>
                         <li>Rapport Caisse: Contrôle des espèces et de la clôture</li>
                         <li>Identifiez vos produits les plus rentables</li>
-                        <li>uivi des ventes et commissions</li>
+                        <li>suivi des ventes et commissions</li>
                     </ul>
                 </div>
             </div>
