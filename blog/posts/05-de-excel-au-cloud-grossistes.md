@@ -1,53 +1,70 @@
 ---
 slug: de-excel-au-cloud-grossistes
-title: "De l’Excel au cloud : pourquoi les grossistes et distributeurs passent à un logiciel de gestion commerciale"
-excerpt: "Plus de 50 fournisseurs et distributeurs tunisiens ont déjà remplacé leurs feuilles Excel. Voici pourquoi."
+title: "Suivre les impayés et les crédits clients au quotidien"
+excerpt: "Méthode simple pour savoir qui vous doit quoi, relancer au bon moment et éviter que les encours ne dérapent."
 date: "2026-12-05"
 author: "Équipe Simplex Gestion"
-category: "Transformation digitale"
+category: "Ventes & Recouvrement"
 image: "/images/blog/excel-to-cloud.jpg"
 ---
 
-# De l’Excel au cloud : pourquoi les grossistes et distributeurs passent à un logiciel de gestion commerciale
+# Suivre les impayés et les crédits clients au quotidien
 
-« Avant, mes commerciaux revenaient le soir avec des bons sur papier que ma secrétaire ressaisissait toute la nuit. Aujourd’hui, dès que la commande est validée chez le client, elle est dans le système. J’ai gagné une journée par semaine. »
+Les impayés sont l’un des plus gros risques pour un grossiste ou un distributeur. Voici une façon simple de les garder sous contrôle.
 
-— Riadh Trabelsi, Distribution alimentaire, Sfax
+## 1. Fixer une limite de crédit par client
 
-## Les limites d’Excel dans la distribution
+Pour chaque client à qui vous accordez du délai :
+- Définissez un plafond d’encours (ex. 5 000 DT, 15 000 DT…)
+- Bloquez ou alertez quand ce plafond est atteint ou dépassé
 
-- Pas de synchronisation temps réel
-- Risque élevé d’erreurs de saisie
-- Difficile de gérer multi-dépôts et multi-commerciaux
-- Pas de contrôle d’encours client fiable
-- Déclarations fiscales chronophages
-- Pas d’historique clair des paiements et retours
+Sans limite claire, les encours grossissent sans que personne ne le remarque.
 
-## Ce que change un logiciel cloud comme Simplex Gestion
+## 2. Voir l’encours en un coup d’œil
 
-| Avant (Excel)              | Après (Simplex Gestion)                  |
-|----------------------------|------------------------------------------|
-| Saisie manuelle le soir    | Commande validée en temps réel           |
-| Stocks approximatifs       | Stock multi-dépôts synchronisé           |
-| Erreurs de prix fréquentes | Grilles tarifaires automatiques          |
-| Encours mal suivis         | Alertes de crédit et relances            |
-| Fin de mois stressante     | Exports comptables + RAS en un clic      |
-| Formation longue           | Interface simple + accompagnement        |
+Chaque jour ou chaque semaine, regardez :
+- Les clients qui approchent de leur limite
+- Les factures échues non réglées
+- Les traites / chèques à échoir prochainement
 
-## Les 4 raisons principales du passage
+Le but n’est pas de tout relancer tous les jours, mais de savoir **où se situent les risques**.
 
-1. **Gagner du temps** — une journée par semaine en moyenne selon nos utilisateurs
-2. **Réduire les erreurs** — facturation, stocks, paiements
-3. **Améliorer le recouvrement** — vision claire des impayés
-4. **Rester conforme** — fiscalité tunisienne intégrée
+## 3. Routine de relance recommandée
 
-## Comment démarrer sans risque
+**Hebdomadaire (15–20 minutes) :**
+1. Liste des factures échues depuis plus de X jours (ex. 7 ou 15 jours)
+2. Relance des clients concernés (appel, WhatsApp ou message)
+3. Notez la date de la relance et la réponse obtenue
 
-- Configuration complète par notre équipe
-- Import de vos clients, fournisseurs et articles via Excel
-- Formation personnalisée
-- Support 7j/7 par téléphone et WhatsApp
-- **Sans engagement** — 3 DT/jour seulement
+**Mensuelle :**
+- Revue des clients avec encours élevé
+- Décision : maintenir, réduire ou suspendre le crédit
 
-**Rejoignez les distributeurs qui ont déjà fait le pas.**  
-[Réservez votre démonstration gratuite](https://wa.me/21693796501)
+## 4. Gérer les paiements partiels et les traites
+
+Beaucoup de clients paient en plusieurs fois (espèces + traite + chèque).  
+Enregistrez chaque règlement dès qu’il arrive et reliez-le à la bonne facture.
+
+Sinon vous ne savez plus ce qui reste vraiment dû.
+
+## 5. Que faire quand un client dépasse sa limite ?
+
+Options possibles (choisissez selon votre politique) :
+- Bloquer les nouvelles factures jusqu’à régularisation
+- Autoriser uniquement le comptant
+- Demander un acompte avant livraison
+- Négocier un plan de paiement
+
+L’important est d’avoir une règle et de l’appliquer de la même façon pour tout le monde.
+
+## 6. Points de vigilance
+
+- Les clients « amis » ou de longue date : ce sont souvent ceux qui accumulent le plus d’impayés
+- Les traites non présentées ou reportées plusieurs fois
+- Les retours de marchandises non déduits de l’encours
+
+## Règle simple à retenir
+
+**Ce qui n’est pas suivi chaque semaine devient un problème le mois suivant.**
+
+15 minutes de revue régulière évitent des heures de recouvrement difficile plus tard.
