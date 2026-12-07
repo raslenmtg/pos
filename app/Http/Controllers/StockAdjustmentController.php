@@ -598,11 +598,18 @@ class StockAdjustmentController extends Controller
 
             // getDetailsFromVariation skips the stock filter when restoring an existing line.
             // Reapply the actual stock for this location for correct display and quantity limits.
-            if ($is_existing_adjustment_line && $product->enable_stock == 1) {
-                $product->qty_available = DB::table('variation_location_details')
-                    ->where('variation_id', $variation_id)
-                    ->where('location_id', $location_id)
-                    ->value('qty_available') ?? 0;
+            if ($is_existing_adjustment_line) {
+                if ($product->product_type == 'combo') {
+                    $product->qty_available = $this->productUtil->calculateComboQuantity(
+                        $location_id,
+                        $product->combo_variations
+                    );
+                } elseif ($product->enable_stock == 1) {
+                    $product->qty_available = DB::table('variation_location_details')
+                        ->where('variation_id', $variation_id)
+                        ->where('location_id', $location_id)
+                        ->value('qty_available') ?? 0;
+                }
             }
 
             $product->formatted_qty_available = $this->productUtil->num_f($product->qty_available);
