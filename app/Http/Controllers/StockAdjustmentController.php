@@ -572,7 +572,39 @@ class StockAdjustmentController extends Controller
             $location_id = $request->input('location_id');
 
             $business_id = $request->session()->get('user.business_id');
-            $product = $this->productUtil->getDetailsFromVariation($variation_id, $business_id, $location_id);
+
+            // Existing adjustment lines must be loadable even when their current stock is zero.
+            // Only allow the quantity-check bypass for a variation already belonging to this
+            // business's adjustment at the same location.
+            $is_existing_adjustment_line = false;
+            $transaction_id = $request->input('transaction_id');
+            if ((int) $request->input('is_edit') === 1 && ! empty($transaction_id)) {
+                $is_existing_adjustment_line = DB::table('transactions as t')
+                    ->join('stock_adjustment_lines as sal', 'sal.transaction_id', '=', 't.id')
+                    ->where('t.id', $transaction_id)
+                    ->where('t.business_id', $business_id)
+                    ->where('t.type', 'stock_adjustment')
+                    ->where('t.location_id', $location_id)
+                    ->where('sal.variation_id', $variation_id)
+                    ->exists();
+            }
+
+            $product = $this->productUtil->getDetailsFromVariation(
+                $variation_id,
+                $business_id,
+                $location_id,
+                ! $is_existing_adjustment_line
+            );
+
+            // getDetailsFromVariation skips the stock filter when restoring an existing line.
+            // Reapply the actual stock for this location for correct display and quantity limits.
+            if ($is_existing_adjustment_line && $product->enable_stock == 1) {
+                $product->qty_available = DB::table('variation_location_details')
+                    ->where('variation_id', $variation_id)
+                    ->where('location_id', $location_id)
+                    ->value('qty_available') ?? 0;
+            }
+
             $product->formatted_qty_available = $this->productUtil->num_f($product->qty_available);
             $type = ! empty($request->input('type')) ? $request->input('type') : 'stock_adjustment';
 
