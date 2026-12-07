@@ -177,7 +177,13 @@
                 $.ajax({
                     method: 'POST',
                     url: '/stock-adjustments/get_product_row',
-                    data: { row_index: row_index, variation_id: l.variation_id, location_id: $('#location_id').val() },
+                    data: {
+                        row_index: row_index,
+                        variation_id: l.variation_id,
+                        location_id: $('#location_id').val(),
+                        transaction_id: {{ (int) $stock_adjustment->id }},
+                        is_edit: 1
+                    },
                     dataType: 'html',
                     success: function (html) {
                         $('table#stock_adjustment_product_table tbody').append(html);
