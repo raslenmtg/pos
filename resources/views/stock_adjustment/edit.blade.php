@@ -87,7 +87,7 @@
             </div>
             <div class="row">
                 <div class="col-sm-10 col-sm-offset-1">
-                    <input type="hidden" id="product_row_index" value="0">
+                    <input type="hidden" id="product_row_index" value="{{ count($edit_lines) }}">
                     <input type="hidden" id="total_amount" name="final_total" value="{{ $stock_adjustment->final_total }}">
                     <div class="table-responsive">
                         <table class="table table-bordered table-striped table-condensed" id="stock_adjustment_product_table">
@@ -109,6 +109,13 @@
                             </tr>
                             </thead>
                             <tbody>
+                                @foreach($edit_lines as $row_index => $edit_line)
+                                    @include('stock_adjustment.partials.product_table_row', [
+                                        'product' => $edit_line['product'],
+                                        'row_index' => $row_index,
+                                        'sub_units' => $edit_line['sub_units'],
+                                    ])
+                                @endforeach
                             </tbody>
                             <tfoot>
                             <tr class="text-center show_price_with_permission">
@@ -162,54 +169,11 @@
     <script type="text/javascript">
         __page_leave_confirmation('#stock_adjustment_form');
 
-        // Recharge les lignes existantes dans le tableau (une par une pour garder row_index correct)
-        var existing_lines = @json($lines);
         $(function () {
             $('#search_product_for_srock_adjustment').removeAttr('disabled');
-            var i = 0;
-            (function next() {
-                if (i >= existing_lines.length) {
-                    if (typeof update_table_total === 'function') { update_table_total(); }
-                    return;
-                }
-                var l = existing_lines[i++];
-                var row_index = parseInt($('#product_row_index').val());
-                $.ajax({
-                    method: 'POST',
-                    url: '/stock-adjustments/get_product_row',
-                    data: {
-                        row_index: row_index,
-                        variation_id: l.variation_id,
-                        location_id: $('#location_id').val(),
-                        transaction_id: {{ (int) $stock_adjustment->id }},
-                        is_edit: 1
-                    },
-                    dataType: 'html',
-                    success: function (html) {
-                        $('table#stock_adjustment_product_table tbody').append(html);
-                        $('#product_row_index').val(row_index + 1);
-                        var tr = $('table#stock_adjustment_product_table tbody tr').last();
-                        var q = tr.find('input.product_quantity');
-
-                        // Le stock disponible actuel ne contient plus l'ancienne quantité : on la rajoute au maximum autorisé
-                        var base = parseFloat(q.data('qty_available')) || 0;
-                        var lot = tr.find('select.lot_number');
-                        if (lot.length && l.lot_no_line_id) {
-                            lot.val(l.lot_no_line_id);
-                            base = parseFloat(lot.find(':selected').data('qty_available')) || base;
-                        }
-                        q.attr('data-rule-max-value', base + l.quantity);
-                        q.removeAttr('data-msg-max-value');
-
-                        // Garder le prix unitaire de l'ajustement d'origine (et non le prix actuel du produit)
-                        __write_number(tr.find('input.product_unit_price'), l.unit_price);
-                        __write_number(q, l.quantity);
-                        q.trigger('change');
-                        next();
-                    },
-                    error: function () { toastr.error('Erreur de chargement des lignes'); },
-                });
-            })();
+            if (typeof update_table_total === 'function') {
+                update_table_total();
+            }
         });
     </script>
 @endsection

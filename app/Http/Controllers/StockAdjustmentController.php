@@ -179,16 +179,28 @@ class StockAdjustmentController extends Controller
         }
 
         try {
-            DB::beginTransaction();
-
             $input_data = $request->only(['location_id', 'transaction_date', 'adjustment_type', 'additional_notes', 'total_amount_recovered', 'final_total', 'ref_no']);
             $business_id = $request->session()->get('user.business_id');
 
-            //Check if subscribed or not
+            //Check subscription before opening a transaction to avoid returning with an open transaction.
             if (! $this->moduleUtil->isSubscribed($business_id)) {
                 return $this->moduleUtil->expiredResponse(action([\App\Http\Controllers\StockAdjustmentController::class, 'index']));
             }
 
+            $permitted_locations = auth()->user()->permitted_locations();
+            $location_query = BusinessLocation::where('business_id', $business_id)
+                ->where('id', $input_data['location_id'] ?? null);
+            if ($permitted_locations != 'all') {
+                $location_query->whereIn('id', $permitted_locations);
+            }
+            if (! $location_query->exists()) {
+                throw new \InvalidArgumentException('Invalid business location for stock adjustment.');
+            }
+
+            $products = $this->normalizeStockAdjustmentProducts($request->input('products'), $business_id);
+            $this->validateStockAdjustmentLots($products, $business_id, $input_data['location_id']);
+
+            DB::beginTransaction();
             $user_id = $request->session()->get('user.id');
 
             $input_data['type'] = 'stock_adjustment';
@@ -204,8 +216,6 @@ class StockAdjustmentController extends Controller
                 $input_data['ref_no'] = $this->productUtil->generateReferenceNumber('stock_adjustment', $ref_count,$business_id,'PS-');
             }
 
-            $products = $request->input('products');
-
             $this->lockStockAdjustmentVariations(collect($products)->pluck('variation_id')->all());
 
             if (! empty($products)) {
@@ -215,8 +225,8 @@ class StockAdjustmentController extends Controller
                     $adjustment_line = [
                         'product_id' => $product['product_id'],
                         'variation_id' => $product['variation_id'],
-                        'quantity' => $this->productUtil->num_uf($product['quantity']),
-                        'unit_price' => $this->productUtil->num_uf($product['unit_price']),
+                        'quantity' => (float) $product['quantity'],
+                        'unit_price' => (float) $product['unit_price'],
                     ];
                     if (! empty($product['lot_no_line_id'])) {
                         //Add lot_no_line_id to stock adjustment line
@@ -229,7 +239,7 @@ class StockAdjustmentController extends Controller
                         $product['product_id'],
                         $product['variation_id'],
                         $input_data['location_id'],
-                        $this->productUtil->num_uf($product['quantity'])
+                        (float) $product['quantity']
                     );
                 }
 
@@ -261,7 +271,7 @@ class StockAdjustmentController extends Controller
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
             $msg = trans('messages.something_went_wrong');
 
-            if ($e instanceof \App\Exceptions\PurchaseSellMismatch || $e instanceof \RuntimeException) {
+            if ($e instanceof \App\Exceptions\PurchaseSellMismatch || $e instanceof \RuntimeException || $e instanceof \InvalidArgumentException) {
                 $msg = $e->getMessage();
             }
 
@@ -329,18 +339,181 @@ class StockAdjustmentController extends Controller
             ->findOrFail($id);
 
         $business_locations = BusinessLocation::forDropdown($business_id);
+        $location_id = $stock_adjustment->location_id;
+        $lines = $stock_adjustment->stock_adjustment_lines->sortBy('id')->values();
+        $variation_ids = $lines->pluck('variation_id')->unique()->values()->all();
+        $existing_quantity_by_variation = [];
+        $restored_quantity_by_lot = [];
 
-        $lines = $stock_adjustment->stock_adjustment_lines->map(function ($l) {
-            return [
-                'variation_id' => $l->variation_id,
-                'quantity' => (float) $l->quantity,
-                'unit_price' => (float) $l->unit_price,
-                'lot_no_line_id' => $l->lot_no_line_id,
+        foreach ($lines as $existing_line) {
+            $existing_quantity_by_variation[$existing_line->variation_id] =
+                ($existing_quantity_by_variation[$existing_line->variation_id] ?? 0) + (float) $existing_line->quantity;
+
+            if (! empty($existing_line->lot_no_line_id)) {
+                $restored_quantity_by_lot[$existing_line->lot_no_line_id] =
+                    ($restored_quantity_by_lot[$existing_line->lot_no_line_id] ?? 0) + (float) $existing_line->quantity;
+            }
+        }
+
+        // Fetch all row data in one query instead of issuing one product lookup per line.
+        $products_by_variation = Variation::join('products AS p', 'variations.product_id', '=', 'p.id')
+            ->join('product_variations AS pv', 'variations.product_variation_id', '=', 'pv.id')
+            ->leftJoin('variation_location_details AS vld', function ($join) use ($location_id) {
+                $join->on('variations.id', '=', 'vld.variation_id')
+                    ->where('vld.location_id', '=', $location_id);
+            })
+            ->leftJoin('units', 'p.unit_id', '=', 'units.id')
+            ->where('p.business_id', $business_id)
+            ->whereIn('variations.id', $variation_ids)
+            ->select(
+                DB::raw("IF(pv.is_dummy = 0, CONCAT(p.name, ' (', pv.name, ':', variations.name, ')'), p.name) AS product_name"),
+                'p.id as product_id',
+                'p.enable_stock',
+                'p.type as product_type',
+                'pv.name as product_variation_name',
+                'pv.is_dummy',
+                'variations.name as variation_name',
+                'variations.sub_sku',
+                DB::raw('COALESCE(vld.qty_available, 0) as qty_available'),
+                'variations.dpp_inc_tax',
+                'variations.id as variation_id',
+                'variations.combo_variations',
+                'units.short_name as unit',
+                'units.id as unit_id',
+                'units.allow_decimal as unit_allow_decimal'
+            )
+            ->get()
+            ->keyBy('variation_id');
+
+        $lot_tracking_enabled = request()->session()->get('business.enable_lot_number') == 1
+            || request()->session()->get('business.enable_product_expiry') == 1;
+        $lot_numbers_by_variation = collect();
+
+        if ($lot_tracking_enabled) {
+            // For rows without an explicit lot, restore the quantities previously allocated
+            // by FIFO/LIFO mapping so each lot's edit limit reflects the full original adjustment.
+            $unassigned_line_ids = $lines->filter(function ($line) {
+                return empty($line->lot_no_line_id);
+            })->pluck('id')->all();
+
+            if (! empty($unassigned_line_ids)) {
+                $mapped_lot_quantities = DB::table('transaction_sell_lines_purchase_lines as tsp')
+                    ->join('stock_adjustment_lines as sal', 'sal.id', '=', 'tsp.stock_adjustment_line_id')
+                    ->whereIn('sal.id', $unassigned_line_ids)
+                    ->where('tsp.purchase_line_id', '>', 0)
+                    ->select('tsp.purchase_line_id', DB::raw('SUM(tsp.quantity) as quantity_to_restore'))
+                    ->groupBy('tsp.purchase_line_id')
+                    ->get();
+
+                foreach ($mapped_lot_quantities as $mapped_lot) {
+                    $restored_quantity_by_lot[$mapped_lot->purchase_line_id] =
+                        ($restored_quantity_by_lot[$mapped_lot->purchase_line_id] ?? 0) + (float) $mapped_lot->quantity_to_restore;
+                }
+            }
+        }
+
+        if ($lot_tracking_enabled && ! empty($variation_ids)) {
+            $lot_query = PurchaseLine::join('transactions as T', 'purchase_lines.transaction_id', '=', 'T.id')
+                ->where('T.business_id', $business_id)
+                ->where('T.location_id', $location_id)
+                ->whereIn('T.type', ['purchase', 'purchase_transfer', 'opening_stock', 'production_purchase'])
+                ->where('T.status', 'received')
+                ->whereIn('purchase_lines.variation_id', $variation_ids);
+
+            if (request()->session()->get('business.enable_product_expiry') == 0) {
+                $lot_query->whereNotNull('purchase_lines.lot_number');
+            }
+
+            $lot_numbers_by_variation = $lot_query
+                ->whereRaw('(purchase_lines.quantity_sold + purchase_lines.quantity_adjusted + purchase_lines.quantity_returned + purchase_lines.mfg_quantity_used) <= purchase_lines.quantity')
+                ->select(
+                    'purchase_lines.id as purchase_line_id',
+                    'purchase_lines.variation_id',
+                    'purchase_lines.lot_number',
+                    'purchase_lines.exp_date',
+                    DB::raw('(purchase_lines.quantity - (purchase_lines.quantity_sold + purchase_lines.quantity_adjusted + purchase_lines.quantity_returned + purchase_lines.mfg_quantity_used)) AS qty_available')
+                )
+                ->get()
+                ->groupBy('variation_id');
+
+            // A fully depleted/over-adjusted selected lot must still be present so the
+            // original adjustment can be edited without silently losing its lot reference.
+            $selected_lot_ids = $lines->pluck('lot_no_line_id')->filter()->unique()->values()->all();
+            $loaded_lot_ids = $lot_numbers_by_variation->flatten(1)->pluck('purchase_line_id')->all();
+            $missing_selected_lot_ids = array_values(array_diff($selected_lot_ids, $loaded_lot_ids));
+
+            if (! empty($missing_selected_lot_ids)) {
+                $missing_lots = PurchaseLine::join('transactions as T', 'purchase_lines.transaction_id', '=', 'T.id')
+                    ->where('T.business_id', $business_id)
+                    ->where('T.location_id', $location_id)
+                    ->whereIn('T.type', ['purchase', 'purchase_transfer', 'opening_stock', 'production_purchase'])
+                    ->where('T.status', 'received')
+                    ->whereIn('purchase_lines.id', $missing_selected_lot_ids)
+                    ->whereIn('purchase_lines.variation_id', $variation_ids)
+                    ->select(
+                        'purchase_lines.id as purchase_line_id',
+                        'purchase_lines.variation_id',
+                        'purchase_lines.lot_number',
+                        'purchase_lines.exp_date',
+                        DB::raw('(purchase_lines.quantity - (purchase_lines.quantity_sold + purchase_lines.quantity_adjusted + purchase_lines.quantity_returned + purchase_lines.mfg_quantity_used)) AS qty_available')
+                    )
+                    ->get()
+                    ->groupBy('variation_id');
+
+                foreach ($missing_lots as $variation_id => $missing_variation_lots) {
+                    $lot_numbers_by_variation[$variation_id] = collect($lot_numbers_by_variation->get($variation_id, []))
+                        ->concat($missing_variation_lots)
+                        ->values();
+                }
+            }
+        }
+
+        $edit_lines = [];
+        foreach ($lines as $row_index => $line) {
+            if (! isset($products_by_variation[$line->variation_id])) {
+                // Do not render a partial row with missing product/variation data.
+                abort(404, 'A product in this stock adjustment is no longer available.');
+            }
+
+            $product = clone $products_by_variation[$line->variation_id];
+            if ($product->product_type == 'combo') {
+                $product->qty_available = $this->productUtil->calculateComboQuantity(
+                    $location_id,
+                    $product->combo_variations
+                );
+            }
+
+            $existing_quantity = (float) $line->quantity;
+            $product->formatted_qty_available = $this->productUtil->num_f($product->qty_available);
+            $product->quantity_ordered = $existing_quantity;
+            $product->dpp_inc_tax = (float) $line->unit_price;
+            $product->lot_no_line_id = $line->lot_no_line_id;
+            // The original adjustment quantity is already deducted from current stock.
+            $product->max_qty_available = max(0, (float) $product->qty_available) + $existing_quantity_by_variation[$line->variation_id];
+            $product->formatted_max_qty_available = $this->productUtil->num_f($product->max_qty_available);
+
+            $row_lots = [];
+            if ($lot_tracking_enabled) {
+                foreach ($lot_numbers_by_variation->get($line->variation_id, collect()) as $lot_number) {
+                    $lot_number = clone $lot_number;
+                    $quantity_to_restore = $restored_quantity_by_lot[$lot_number->purchase_line_id] ?? 0;
+                    if ($quantity_to_restore > 0) {
+                        $lot_number->qty_available = max(0, (float) $lot_number->qty_available) + $quantity_to_restore;
+                    }
+                    $lot_number->qty_formated = $this->productUtil->num_f($lot_number->qty_available);
+                    $row_lots[] = $lot_number;
+                }
+            }
+
+            $product->lot_numbers = $row_lots;
+            $edit_lines[] = [
+                'product' => $product,
+                'sub_units' => [],
             ];
-        })->values();
+        }
 
         return view('stock_adjustment.edit')
-            ->with(compact('stock_adjustment', 'business_locations', 'lines'));
+            ->with(compact('stock_adjustment', 'business_locations', 'edit_lines'));
     }
 
     /**
@@ -361,10 +534,7 @@ class StockAdjustmentController extends Controller
                 return $this->moduleUtil->expiredResponse(action([\App\Http\Controllers\StockAdjustmentController::class, 'index']));
             }
 
-            $products = $request->input('products');
-            if (empty($products)) {
-                throw new \Exception(__('lang_v1.no_products_added'));
-            }
+            $products = $this->normalizeStockAdjustmentProducts($request->input('products'), $business_id);
 
             DB::beginTransaction();
 
@@ -380,6 +550,7 @@ class StockAdjustmentController extends Controller
                 ->with(['stock_adjustment_lines'])
                 ->lockForUpdate()
                 ->findOrFail($id);
+            $this->validateStockAdjustmentLots($products, $business_id, $stock_adjustment->location_id);
             $before = $stock_adjustment->replicate();
 
             // Lock old and replacement variations together before reversing any stock.
@@ -418,8 +589,8 @@ class StockAdjustmentController extends Controller
                 $adjustment_line = [
                     'product_id' => $product['product_id'],
                     'variation_id' => $product['variation_id'],
-                    'quantity' => $this->productUtil->num_uf($product['quantity']),
-                    'unit_price' => $this->productUtil->num_uf($product['unit_price']),
+                    'quantity' => (float) $product['quantity'],
+                    'unit_price' => (float) $product['unit_price'],
                 ];
                 if (! empty($product['lot_no_line_id'])) {
                     $adjustment_line['lot_no_line_id'] = $product['lot_no_line_id'];
@@ -430,7 +601,7 @@ class StockAdjustmentController extends Controller
                     $product['product_id'],
                     $product['variation_id'],
                     $stock_adjustment->location_id,
-                    $this->productUtil->num_uf($product['quantity'])
+                    (float) $product['quantity']
                 );
             }
             $stock_adjustment->stock_adjustment_lines()->createMany($product_data);
@@ -450,11 +621,13 @@ class StockAdjustmentController extends Controller
 
             DB::commit();
         } catch (\Exception $e) {
-            DB::rollBack();
+            if (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
             $msg = trans('messages.something_went_wrong');
 
-            if (get_class($e) == \App\Exceptions\PurchaseSellMismatch::class) {
+            if ($e instanceof \App\Exceptions\PurchaseSellMismatch || $e instanceof \InvalidArgumentException) {
                 $msg = $e->getMessage();
             }
 
@@ -544,6 +717,117 @@ class StockAdjustmentController extends Controller
     }
 
     /**
+     * Normalize and validate stock adjustment rows before changing stock or purchase mappings.
+     *
+     * @param  mixed  $products
+     * @return array
+     */
+    private function normalizeStockAdjustmentProducts($products, $business_id)
+    {
+        if (! is_array($products) || empty($products)) {
+            throw new \InvalidArgumentException(__('lang_v1.no_products_added'));
+        }
+
+        foreach ($products as $index => $product) {
+            if (
+                ! is_array($product)
+                || ! isset($product['product_id'], $product['variation_id'], $product['quantity'])
+                || ! is_numeric($product['product_id'])
+                || ! is_numeric($product['variation_id'])
+                || (int) $product['product_id'] <= 0
+                || (int) $product['variation_id'] <= 0
+            ) {
+                throw new \InvalidArgumentException('Invalid product row in stock adjustment.');
+            }
+
+            $quantity = $this->productUtil->num_uf($product['quantity']);
+            $unit_price = $this->productUtil->num_uf($product['unit_price'] ?? 0);
+
+            if (! is_numeric($quantity) || (float) $quantity <= 0) {
+                throw new \InvalidArgumentException('Stock adjustment quantities must be greater than zero.');
+            }
+
+            if (! is_numeric($unit_price) || (float) $unit_price < 0) {
+                throw new \InvalidArgumentException('Stock adjustment unit prices must be zero or greater.');
+            }
+
+            $products[$index]['product_id'] = (int) $product['product_id'];
+            $products[$index]['variation_id'] = (int) $product['variation_id'];
+            $products[$index]['quantity'] = (float) $quantity;
+            $products[$index]['unit_price'] = (float) $unit_price;
+
+            if (! empty($product['lot_no_line_id'])) {
+                if (! is_numeric($product['lot_no_line_id']) || (int) $product['lot_no_line_id'] <= 0) {
+                    throw new \InvalidArgumentException('Invalid lot selected for stock adjustment.');
+                }
+                $products[$index]['lot_no_line_id'] = (int) $product['lot_no_line_id'];
+            }
+        }
+
+        $products = array_values($products);
+        $variation_ids = array_values(array_unique(array_column($products, 'variation_id')));
+        $variation_details = Variation::join('products as p', 'variations.product_id', '=', 'p.id')
+            ->leftJoin('units', 'p.unit_id', '=', 'units.id')
+            ->where('p.business_id', $business_id)
+            ->whereIn('variations.id', $variation_ids)
+            ->select(
+                'variations.id as variation_id',
+                'p.id as product_id',
+                DB::raw('COALESCE(units.allow_decimal, 0) as unit_allow_decimal')
+            )
+            ->get()
+            ->keyBy('variation_id');
+
+        foreach ($products as $product) {
+            $variation = $variation_details->get($product['variation_id']);
+            if (empty($variation) || (int) $variation->product_id !== (int) $product['product_id']) {
+                throw new \InvalidArgumentException('A product variation does not belong to this business or product.');
+            }
+
+            if ((int) $variation->unit_allow_decimal !== 1 && abs($product['quantity'] - round($product['quantity'])) > 0.0000001) {
+                throw new \InvalidArgumentException('This product unit does not allow decimal quantities.');
+            }
+        }
+
+        return $products;
+    }
+
+    /**
+     * Validate lot ownership against the selected business, location and variation.
+     *
+     * @param  array  $products
+     * @return void
+     */
+    private function validateStockAdjustmentLots($products, $business_id, $location_id)
+    {
+        $lot_ids = array_values(array_unique(array_filter(array_column($products, 'lot_no_line_id'))));
+        if (empty($lot_ids)) {
+            return;
+        }
+
+        $lots = PurchaseLine::join('transactions as T', 'purchase_lines.transaction_id', '=', 'T.id')
+            ->where('T.business_id', $business_id)
+            ->where('T.location_id', $location_id)
+            ->whereIn('T.type', ['purchase', 'purchase_transfer', 'opening_stock', 'production_purchase'])
+            ->where('T.status', 'received')
+            ->whereIn('purchase_lines.id', $lot_ids)
+            ->select('purchase_lines.id', 'purchase_lines.variation_id')
+            ->get()
+            ->keyBy('id');
+
+        foreach ($products as $product) {
+            if (empty($product['lot_no_line_id'])) {
+                continue;
+            }
+
+            $lot = $lots->get($product['lot_no_line_id']);
+            if (empty($lot) || (int) $lot->variation_id !== (int) $product['variation_id']) {
+                throw new \InvalidArgumentException('The selected lot does not belong to this product and location.');
+            }
+        }
+    }
+
+    /**
      * Serialize stock adjustment changes with purchase/sale stock allocation.
      */
     private function lockStockAdjustmentVariations($variation_ids)
@@ -566,12 +850,25 @@ class StockAdjustmentController extends Controller
      */
     public function getProductRow(Request $request)
     {
+        if (! auth()->user()->can('purchase.create') && ! auth()->user()->can('purchase.update')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         if (request()->ajax()) {
             $row_index = $request->input('row_index');
             $variation_id = $request->input('variation_id');
             $location_id = $request->input('location_id');
 
             $business_id = $request->session()->get('user.business_id');
+            $permitted_locations = auth()->user()->permitted_locations();
+            $location_query = BusinessLocation::where('business_id', $business_id)
+                ->where('id', $location_id);
+            if ($permitted_locations != 'all') {
+                $location_query->whereIn('id', $permitted_locations);
+            }
+            if (! $location_query->exists()) {
+                abort(404);
+            }
 
             // Existing adjustment lines must be loadable even when their current stock is zero.
             // Only allow the quantity-check bypass for a variation already belonging to this
