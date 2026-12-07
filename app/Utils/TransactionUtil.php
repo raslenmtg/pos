@@ -3209,13 +3209,25 @@ class TransactionUtil extends Util
                     \Log::emergency($mismatch_error.' Business: '.$business_name.' Location: '.$location_name);
                     throw new PurchaseSellMismatch($mismatch_error);
                 } else {
-                    //Mapping with no purchase line
-                    $purchase_sell_map[] = ['sell_line_id' => $line->id,
-                        'purchase_line_id' => 0,
-                        'quantity' => $qty_selling,
-                        'created_at' => \Carbon::now(),
-                        'updated_at' => \Carbon::now(),
-                    ];
+                    // Preserve the correct mapping type when overselling is enabled.
+                    // Stock adjustment mappings are reversed by stock_adjustment_line_id.
+                    if ($mapping_type == 'stock_adjustment') {
+                        $purchase_adjustment_map[] = [
+                            'stock_adjustment_line_id' => $line->id,
+                            'purchase_line_id' => 0,
+                            'quantity' => $qty_selling,
+                            'created_at' => \Carbon::now(),
+                            'updated_at' => \Carbon::now(),
+                        ];
+                    } else {
+                        $purchase_sell_map[] = [
+                            'sell_line_id' => $line->id,
+                            'purchase_line_id' => 0,
+                            'quantity' => $qty_selling,
+                            'created_at' => \Carbon::now(),
+                            'updated_at' => \Carbon::now(),
+                        ];
+                    }
                 }
             }
 
