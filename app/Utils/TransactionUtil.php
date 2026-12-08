@@ -2949,6 +2949,7 @@ class TransactionUtil extends Util
         return $total_amount;
     }
 
+
     /**
      * Add a mapping between purchase & sell lines.
      * NOTE: Don't use request variable here, request variable don't exist while adding
@@ -3103,7 +3104,9 @@ class TransactionUtil extends Util
                 'transactions.invoice_no'
                     )
                     ->lockForUpdate()
-                    ->get();
+                ->get();
+
+            $total_purchase_quantity_available = (float) $rows->sum('quantity_available');
 
             $purchase_sell_map = [];
 
@@ -3184,7 +3187,7 @@ class TransactionUtil extends Util
                         ->value('qty_available') ?? 0);
                     $surplus_available = max(0, round(
                         $stock_on_hand + (float) $line->quantity - $total_purchase_quantity_available,
-                        4
+                        2
                     ));
 
                     if ($surplus_available > 0) {
@@ -3210,13 +3213,13 @@ class TransactionUtil extends Util
                                     FROM transaction_sell_lines_purchase_lines AS consumer
                                     WHERE consumer.source_stock_adjustment_line_id = sal.id
                                 ), 0)) AS quantity_remaining'
-                            )
+                            ))
                             ->having('quantity_remaining', '>', 0)
                             ->orderBy('sal.id')
                             ->lockForUpdate()
                             ->get();
 
-                        $source_total = (float) $source_lines->sum('quantity_remaining');
+                        $source_total =  $source_lines->sum('quantity_remaining');
                         $source_budget = min($surplus_available, $source_total);
 
                         foreach ($source_lines as $source_line) {
@@ -3309,6 +3312,22 @@ class TransactionUtil extends Util
                     $business_name = optional(Business::find($business['id']))->name;
                     $location_name = optional(BusinessLocation::find($business['location_id']))->name;
                     \Log::emergency($mismatch_error.' Business: '.$business_name.' Location: '.$location_name);
+                    \Log::emergency('STOCK MAPPING DIAGNOSTIC', [
+                        'sku' => $variation->sub_sku ?? null,
+                        'product_id' => $line->product_id,
+                        'variation_id' => $line->variation_id,
+                        'line_id' => $line->id,
+                        'mapping_type' => $mapping_type,
+                        'requested_quantity' => $line->quantity,
+                        'unallocated_quantity' => $qty_selling,
+                        'purchase_rows_count' => $rows->count(),
+                        'purchase_quantity_available' => (float) $rows->sum('quantity_available'),
+                        'stock_on_hand' => (float) (VariationLocationDetails::where('variation_id', $line->variation_id)
+                            ->where('location_id', $business['location_id'])
+                            ->value('qty_available') ?? 0),
+                        'surplus_available' => $surplus_available ?? null,
+                        'source_total' => $source_total ?? null,
+                    ]);
                     throw new PurchaseSellMismatch($mismatch_error);
                 } else {
                     // Preserve the correct mapping type when overselling is enabled.
@@ -3341,19 +3360,8 @@ class TransactionUtil extends Util
                 TransactionSellLinesPurchaseLines::insert($purchase_sell_map);
             }
         }
-    }
 
-    /**
-     * F => D (Delete all mapping lines, decrease the qty sold.)
-     * D => F (Call the mapPurchaseSell function)
-     * F => F (Check for quantity of existing product, call mapPurchase for new products.)
-     *
-     * @param  string  $status_before
-     * @param  object  $transaction
-     * @param  array  $business
-     * @param  array  $deleted_line_ids = [] //deleted sell lines ids.
-     * @return void
-     */
+
     public function adjustMappingPurchaseSell(
         $status_before,
         $transaction,
