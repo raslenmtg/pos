@@ -3199,6 +3199,7 @@ class TransactionUtil extends Util
                             ->where('business_id', $business['id'])
                             ->where('location_id', $business['location_id'])
                             ->where('variation_id', $line->variation_id)
+                            ->where('is_active', 1)
                             ->where('quantity_remaining', '>', 0)
                             ->orderBy('id')
                             ->lockForUpdate()
@@ -3390,6 +3391,7 @@ class TransactionUtil extends Util
                         if ($restored_quantity > 0) {
                             DB::table('stock_surplus_layers')
                                 ->where('id', $row['source_stock_surplus_layer_id'])
+                                ->where('is_active', 1)
                                 ->increment('quantity_remaining', $restored_quantity);
                         }
                     }
@@ -3502,6 +3504,7 @@ class TransactionUtil extends Util
                 if ($quantity_to_restore > 0) {
                     DB::table('stock_surplus_layers')
                         ->where('id', $row->source_stock_surplus_layer_id)
+                        ->where('is_active', 1)
                         ->increment('quantity_remaining', $quantity_to_restore);
                 }
             }
@@ -3587,6 +3590,7 @@ class TransactionUtil extends Util
                 if (! empty($row->source_stock_surplus_layer_id)) {
                     DB::table('stock_surplus_layers')
                         ->where('id', $row->source_stock_surplus_layer_id)
+                        ->where('is_active', 1)
                         ->increment('quantity_remaining', $row->quantity);
                 }
             }
@@ -3595,7 +3599,7 @@ class TransactionUtil extends Util
             // their layer and cost so already-recorded sales and future returns stay valued.
             DB::table('stock_surplus_layers')
                 ->whereIn('source_stock_adjustment_line_id', $line_ids)
-                ->update(['quantity_remaining' => 0, 'updated_at' => now()]);
+                ->update(['quantity_remaining' => 0, 'is_active' => 0, 'updated_at' => now()]);
 
             // Delete the mapping rows only after their purchase counters are reversed.
             TransactionSellLinesPurchaseLines::whereIn('stock_adjustment_line_id', $line_ids)
@@ -4244,6 +4248,7 @@ class TransactionUtil extends Util
                 if (! empty($mapping->source_stock_surplus_layer_id)) {
                     DB::table('stock_surplus_layers')
                         ->where('id', $mapping->source_stock_surplus_layer_id)
+                        ->where('is_active', 1)
                         ->increment('quantity_remaining', $quantity_to_return);
                 }
                 $mapping->save();
@@ -4264,6 +4269,7 @@ class TransactionUtil extends Util
                 if (! empty($mapping->source_stock_surplus_layer_id)) {
                     DB::table('stock_surplus_layers')
                         ->where('id', $mapping->source_stock_surplus_layer_id)
+                        ->where('is_active', 1)
                         ->decrement('quantity_remaining', $quantity_to_unreturn);
                 }
                 $mapping->save();
