@@ -121,45 +121,45 @@ return new class extends Migration
             )
             ->orderBy('tspl.created_at')
             ->orderBy('tspl.id')
-            ->get();
+            ->chunk(1000, function ($legacy_mappings) use (&$layer_buckets) {
+                foreach ($legacy_mappings as $mapping) {
+                    if (empty($mapping->business_id) || empty($mapping->location_id) || empty($mapping->variation_id)) {
+                        continue;
+                    }
 
-        foreach ($legacy_mappings as $mapping) {
-            if (empty($mapping->business_id) || empty($mapping->location_id) || empty($mapping->variation_id)) {
-                continue;
-            }
+                    $key = $mapping->business_id.':'.$mapping->location_id.':'.$mapping->variation_id;
+                    if (empty($layer_buckets[$key])) {
+                        continue;
+                    }
 
-            $key = $mapping->business_id.':'.$mapping->location_id.':'.$mapping->variation_id;
-            if (empty($layer_buckets[$key])) {
-                continue;
-            }
+                    $quantity_to_consume = (float) $mapping->quantity;
+                    if (! empty($mapping->sell_line_id)) {
+                        $quantity_to_consume = max(0, $quantity_to_consume - (float) $mapping->qty_returned);
+                    }
 
-            $quantity_to_consume = (float) $mapping->quantity;
-            if (! empty($mapping->sell_line_id)) {
-                $quantity_to_consume = max(0, $quantity_to_consume - (float) $mapping->qty_returned);
-            }
+                    if ($quantity_to_consume <= 0) {
+                        continue;
+                    }
 
-            if ($quantity_to_consume <= 0) {
-                continue;
-            }
+                    foreach ($layer_buckets[$key] as &$layer) {
+                        if ($quantity_to_consume <= 0) {
+                            break;
+                        }
+                        if ($layer['remaining'] <= 0 || (
+                            ! empty($mapping->created_at) &&
+                            ! empty($layer['created_at']) &&
+                            $layer['created_at'] > $mapping->created_at
+                        )) {
+                            continue;
+                        }
 
-            foreach ($layer_buckets[$key] as &$layer) {
-                if ($quantity_to_consume <= 0) {
-                    break;
+                        $consumed = min($quantity_to_consume, $layer['remaining']);
+                        $layer['remaining'] -= $consumed;
+                        $quantity_to_consume -= $consumed;
+                    }
+                    unset($layer);
                 }
-                if ($layer['remaining'] <= 0 || (
-                    ! empty($mapping->created_at) &&
-                    ! empty($layer['created_at']) &&
-                    $layer['created_at'] > $mapping->created_at
-                )) {
-                    continue;
-                }
-
-                $consumed = min($quantity_to_consume, $layer['remaining']);
-                $layer['remaining'] -= $consumed;
-                $quantity_to_consume -= $consumed;
-            }
-            unset($layer);
-        }
+            });
 
         foreach ($layer_buckets as $bucket) {
             foreach ($bucket as $layer) {
