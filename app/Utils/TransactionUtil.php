@@ -3182,7 +3182,7 @@ class TransactionUtil extends Util
                 // The physical-stock check remains authoritative; ledger quantities are capped
                 // by the actual surplus available at this location.
                 if (
-                    ($mapping_type == 'purchase' || $mapping_type == 'stock_adjustment') &&
+                    ($mapping_type == 'purchase' || $mapping_type == 'stock_adjustment' || $mapping_type == 'production_purchase') &&
                     empty($line->lot_no_line_id) &&
                     empty($purchase_line_id)
                 ) {
@@ -3234,7 +3234,7 @@ class TransactionUtil extends Util
                                 'updated_at' => now(),
                             ];
 
-                            if ($mapping_type == 'purchase') {
+                            if ($mapping_type == 'purchase' || $mapping_type == 'production_purchase') {
                                 $mapping_row['sell_line_id'] = $line->id;
                                 $purchase_sell_map[] = $mapping_row;
                             } else {
@@ -3260,7 +3260,7 @@ class TransactionUtil extends Util
                                 'updated_at' => now(),
                             ];
 
-                            if ($mapping_type == 'purchase') {
+                            if ($mapping_type == 'purchase' || $mapping_type == 'production_purchase') {
                                 $mapping_row['sell_line_id'] = $line->id;
                                 $purchase_sell_map[] = $mapping_row;
                             } else {
