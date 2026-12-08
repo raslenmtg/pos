@@ -3181,24 +3181,38 @@ class TransactionUtil extends Util
             if (! ($qty_selling == 0 || is_null($qty_selling))) {
                 // Allow the remainder only when it is backed by on-hand surplus beyond every
                 // remaining purchase lot. Keep a zero-purchase-line marker for sale edits/returns.
-                if ($mapping_type == 'purchase' && empty($line->lot_no_line_id) && empty($purchase_line_id)) {
-                    $stock_after_sale = (float) (VariationLocationDetails::where('variation_id', $line->variation_id)
+                if (
+                    ($mapping_type == 'purchase' || $mapping_type == 'stock_adjustment') &&
+                    empty($line->lot_no_line_id) &&
+                    empty($purchase_line_id)
+                ) {
+                    $stock_after_adjustment = (float) (VariationLocationDetails::where('variation_id', $line->variation_id)
                         ->where('location_id', $business['location_id'])
                         ->value('qty_available') ?? 0);
                     $surplus_available = max(0, round(
-                        $stock_after_sale + (float) $line->quantity - $total_purchase_quantity_available,
+                        $stock_after_adjustment + (float) $line->quantity - $total_purchase_quantity_available,
                         4
                     ));
 
                     if ($qty_selling <= $surplus_available) {
-                        $purchase_sell_map[] = [
-                            'sell_line_id' => $line->id,
-                            'purchase_line_id' => 0,
-                            'quantity' => $qty_selling,
-                            'unit_cost' => (float) ($variation_costs[$line->variation_id] ?? 0),
-                            'created_at' => now(),
-                            'updated_at' => now(),
-                        ];
+                        if ($mapping_type == 'purchase') {
+                            $purchase_sell_map[] = [
+                                'sell_line_id' => $line->id,
+                                'purchase_line_id' => 0,
+                                'quantity' => $qty_selling,
+                                'unit_cost' => (float) ($variation_costs[$line->variation_id] ?? 0),
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                            ];
+                        } else {
+                            $purchase_adjustment_map[] = [
+                                'stock_adjustment_line_id' => $line->id,
+                                'purchase_line_id' => 0,
+                                'quantity' => $qty_selling,
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                            ];
+                        }
                         $qty_selling = 0;
                     }
                 }
