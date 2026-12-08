@@ -22,10 +22,11 @@ return new class extends Migration
             $table->decimal('quantity_added', 22, 4);
             $table->decimal('quantity_remaining', 22, 4);
             $table->decimal('unit_price', 22, 4)->nullable();
+            $table->boolean('is_active')->default(true)->index();
             $table->timestamps();
 
             $table->index(
-                ['business_id', 'location_id', 'variation_id', 'quantity_remaining'],
+                ['business_id', 'location_id', 'variation_id', 'is_active', 'quantity_remaining'],
                 'stock_surplus_lookup_idx'
             );
         });
