@@ -572,9 +572,9 @@ class SellPosController extends Controller
                     //$whatsapp_link = $this->notificationUtil->autoSendNotification($business_id, 'new_sale', $transaction, $transaction->contact);
                 }
 
-                if (!empty($transaction->sales_order_ids)) {
+             /*   if (!empty($transaction->sales_order_ids)) {
                     $this->transactionUtil->updateSalesOrderStatus($transaction->sales_order_ids);
-                }
+                }*/
 
                 //$this->moduleUtil->getModuleData('after_sale_saved', ['transaction' => $transaction, 'input' => $input]);
 

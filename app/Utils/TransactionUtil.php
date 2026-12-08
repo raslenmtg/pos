@@ -3097,8 +3097,6 @@ class TransactionUtil extends Util
 
             $total_purchase_quantity_available = (float) $rows->sum('quantity_available');
 
-            $total_purchase_quantity_available = (float) $rows->sum('quantity_available');
-
             $purchase_sell_map = [];
 
             //Iterate over the rows, assign the purchase line to sell lines.
