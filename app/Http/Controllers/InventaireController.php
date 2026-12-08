@@ -657,6 +657,37 @@ class InventaireController extends Controller
         }
 
         $created_lines = $stock_adjustment->stock_adjustment_lines()->createMany($adjustment_lines);
+
+        // Negative adjustment quantities add physical stock. Keep their cost and
+        // remaining quantity in a durable layer, independent of the adjustment row's
+        // lifecycle, so deleting/recreating an inventory count cannot rewrite old sales.
+        $surplus_lines = collect($created_lines)->filter(function ($line) {
+            return (float) $line->quantity < 0
+                && empty($line->removed_purchase_line)
+                && empty($line->lot_no_line_id);
+        });
+
+        foreach ($surplus_lines as $surplus_line) {
+            $quantity_added = abs((float) $surplus_line->quantity);
+
+            if ($quantity_added <= 0) {
+                continue;
+            }
+
+            DB::table('stock_surplus_layers')->insert([
+                'source_stock_adjustment_line_id' => $surplus_line->id,
+                'business_id' => $inventory->business_id,
+                'location_id' => $inventory->location_id,
+                'product_id' => $surplus_line->product_id,
+                'variation_id' => $surplus_line->variation_id,
+                'quantity_added' => $quantity_added,
+                'quantity_remaining' => $quantity_added,
+                'unit_price' => $surplus_line->unit_price,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
         $positive_lines = collect($created_lines)->filter(function ($line) {
             return (float) $line->quantity > 0;
         })->values();
