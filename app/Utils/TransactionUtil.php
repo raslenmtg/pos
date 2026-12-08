@@ -3150,6 +3150,7 @@ class TransactionUtil extends Util
                         $purchase_sell_map[] = ['sell_line_id' => $line->id,
                             'purchase_line_id' => $row->purchase_lines_id,
                             'quantity' => $qty_allocated,
+                            'unit_cost' => null,
                             'created_at' => \Carbon::now(),
                             'updated_at' => \Carbon::now(),
                         ];
@@ -3163,6 +3164,7 @@ class TransactionUtil extends Util
                         $purchase_sell_map[] = ['sell_line_id' => $line->id,
                             'purchase_line_id' => $row->purchase_lines_id,
                             'quantity' => $qty_allocated,
+                            'unit_cost' => null,
                             'created_at' => \Carbon::now(),
                             'updated_at' => \Carbon::now(),
                         ];
