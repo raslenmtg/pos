@@ -3178,7 +3178,7 @@ class TransactionUtil extends Util
                         ->value('qty_available') ?? 0);
                     $surplus_available = max(0, round(
                         $stock_on_hand + (float) $line->quantity - $total_purchase_quantity_available,
-                        2
+                        4
                     ));
 
                     if ($surplus_available > 0) {
@@ -3301,7 +3301,6 @@ class TransactionUtil extends Util
 
                     $business_name = optional(Business::find($business['id']))->name;
                     $location_name = optional(BusinessLocation::find($business['location_id']))->name;
-                    \Log::emergency($mismatch_error.' Business: '.$business_name.' Location: '.$location_name);
                     \Log::emergency('STOCK MAPPING DIAGNOSTIC', [
                         'sku' => $variation->sub_sku ?? null,
                         'product_id' => $line->product_id,
