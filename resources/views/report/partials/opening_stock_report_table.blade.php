@@ -10,6 +10,12 @@
         <td>
             <span class="display_currency" data-currency_symbol="true">{{$data['total_adjustment']}}</span>
         </td>
+    </tr>
+    <tr>
+        <th>{{ __('report.inventory_reconciliation') }}:</th>
+        <td>
+            <span class="display_currency" data-currency_symbol="true">{{$data['total_inventory_adjustment']}}</span>
+        </td>
     </tr> 
     <tr>
         <th>{{ __('report.total_expense') }}:</th>

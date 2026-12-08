@@ -49,6 +49,7 @@ return [
     'all_locations' => 'All locations',
     'stock_adjustment_report' => 'Stock Adjustment Report',
     'total_stock_adjustment' => 'Total Stock Adjustment',
+    'inventory_reconciliation' => 'Inventory reconciliation (stock valuation only)',
     'total_recovered' => 'Total Amount Recovered',
     'total_normal' => 'Total Normal',
     'total_abnormal' => 'Total Abnormal',

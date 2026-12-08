@@ -920,7 +920,7 @@ class StockAdjustmentController extends Controller
                     ->where('t.type', 'stock_adjustment')
                     ->where(function ($query) {
                         $query->whereNull('t.adjustment_type')
-                            ->orWhereNotIn('t.adjustment_type', ['inventory', 'Ajustement']);
+                            ->orWhere('t.adjustment_type', '!=', 'inventory');
                     })
                     ->where('t.location_id', $location_id)
                     ->where('sal.variation_id', $variation_id)

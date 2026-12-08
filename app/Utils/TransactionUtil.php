@@ -4504,17 +4504,12 @@ class TransactionUtil extends Util
         }
 
         if (in_array('stock_adjustment', $transaction_types)) {
-            // Inventory reconciliation is a balance correction, not an operational loss.
-            // Keep it out of P&L adjustment/recovery totals and the closing-stock adjustment.
-            $query->where(function ($adjustment_query) {
-                $adjustment_query->where('transactions.type', '!=', 'stock_adjustment')
-                    ->orWhereNull('transactions.adjustment_type')
-                    ->orWhere('transactions.adjustment_type', '!=', 'inventory');
-            });
-
+            // Operational stock losses affect net profit. Inventory reconciliation
+            // is tracked separately and only participates in closing-stock valuation.
             $query->addSelect(
-                DB::raw("SUM(IF(transactions.type='stock_adjustment', final_total, 0)) as total_adjustment"),
-                DB::raw("SUM(IF(transactions.type='stock_adjustment', total_amount_recovered, 0)) as total_recovered")
+                DB::raw("SUM(IF(transactions.type='stock_adjustment' AND (transactions.adjustment_type IS NULL OR transactions.adjustment_type != 'inventory'), final_total, 0)) as total_adjustment"),
+                DB::raw("SUM(IF(transactions.type='stock_adjustment' AND (transactions.adjustment_type IS NULL OR transactions.adjustment_type != 'inventory'), total_amount_recovered, 0)) as total_recovered"),
+                DB::raw("SUM(IF(transactions.type='stock_adjustment' AND transactions.adjustment_type = 'inventory', final_total, 0)) as total_inventory_adjustment")
             );
         }
 
@@ -4586,6 +4581,10 @@ class TransactionUtil extends Util
             $output['total_recovered'] =
                 ! empty($transaction_totals->total_recovered) ?
                 $transaction_totals->total_recovered : 0;
+
+            $output['total_inventory_adjustment'] =
+                ! empty($transaction_totals->total_inventory_adjustment) ?
+                $transaction_totals->total_inventory_adjustment : 0;
         }
 
         if (in_array('purchase', $transaction_types)) {
@@ -5685,7 +5684,8 @@ class TransactionUtil extends Util
         $data['total_adjustment'] = $transaction_totals['total_adjustment'];
         $data['total_recovered'] = $transaction_totals['total_recovered'];
 
-         $data['closing_stock'] = $data['closing_stock'] - $data['total_adjustment'];
+         // Keep inventory reconciliation in stock valuation, but not in the loss expense/net profit.
+         $data['closing_stock'] = $data['closing_stock'] - $data['total_adjustment'] - $data['total_inventory_adjustment'];
 
         $data['total_reward_amount'] = ! empty($total_reward_amount) ? $total_reward_amount : 0;
 
