@@ -41,6 +41,7 @@ return new class extends Migration
         // Their unit_price is the saved price snapshot. No purchase lines are created.
         $source_lines = DB::table('stock_adjustment_lines as sal')
             ->join('transactions as t', 'sal.transaction_id', '=', 't.id')
+            ->join('variations as v', 'sal.variation_id', '=', 'v.id')
             ->where('t.type', 'stock_adjustment')
             ->where('sal.quantity', '<', 0)
             ->whereNull('sal.removed_purchase_line')
@@ -50,7 +51,7 @@ return new class extends Migration
                 'sal.product_id',
                 'sal.variation_id',
                 'sal.quantity',
-                'sal.unit_price',
+                DB::raw('COALESCE(NULLIF(sal.unit_price, 0), v.dpp_inc_tax) as unit_price'),
                 'sal.created_at',
                 'sal.updated_at',
                 't.business_id',
