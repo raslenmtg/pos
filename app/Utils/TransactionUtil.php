@@ -3172,6 +3172,108 @@ class TransactionUtil extends Util
             }
 
             if (! ($qty_selling == 0 || is_null($qty_selling))) {
+                // Inventory-count surplus is sourced from existing negative stock-adjustment
+                // lines. The remaining amount is derived from consuming mapping rows.
+                if (
+                    in_array($mapping_type, ['purchase', 'stock_adjustment', 'production_purchase'], true) &&
+                    empty($line->lot_no_line_id) &&
+                    empty($purchase_line_id)
+                ) {
+                    $stock_on_hand = (float) (VariationLocationDetails::where('variation_id', $line->variation_id)
+                        ->where('location_id', $business['location_id'])
+                        ->value('qty_available') ?? 0);
+                    $surplus_available = max(0, round(
+                        $stock_on_hand + (float) $line->quantity - $total_purchase_quantity_available,
+                        4
+                    ));
+
+                    if ($surplus_available > 0) {
+                        $source_lines = DB::table('stock_adjustment_lines as sal')
+                            ->join('transactions as source_transaction', 'sal.transaction_id', '=', 'source_transaction.id')
+                            ->where('source_transaction.type', 'stock_adjustment')
+                            ->where('source_transaction.business_id', $business['id'])
+                            ->where('source_transaction.location_id', $business['location_id'])
+                            ->where('sal.variation_id', $line->variation_id)
+                            ->where('sal.quantity', '<', 0)
+                            ->whereNull('sal.removed_purchase_line')
+                            ->whereNull('sal.lot_no_line_id')
+                            ->select(
+                                'sal.id',
+                                'sal.quantity',
+                                'sal.unit_price',
+                                DB::raw('(ABS(sal.quantity) - COALESCE((
+                                    SELECT SUM(CASE
+                                        WHEN consumer.sell_line_id IS NOT NULL
+                                            THEN GREATEST(0, consumer.quantity - COALESCE(consumer.qty_returned, 0))
+                                        ELSE consumer.quantity
+                                    END)
+                                    FROM transaction_sell_lines_purchase_lines AS consumer
+                                    WHERE consumer.source_stock_adjustment_line_id = sal.id
+                                ), 0)) AS quantity_remaining'
+                            )
+                            ->having('quantity_remaining', '>', 0)
+                            ->orderBy('sal.id')
+                            ->lockForUpdate()
+                            ->get();
+
+                        $source_total = (float) $source_lines->sum('quantity_remaining');
+                        $source_budget = min($surplus_available, $source_total);
+
+                        foreach ($source_lines as $source_line) {
+                            if ($qty_selling <= 0 || $source_budget <= 0) {
+                                break;
+                            }
+
+                            $allocated = min((float) $qty_selling, (float) $source_line->quantity_remaining, $source_budget);
+                            if ($allocated <= 0) {
+                                continue;
+                            }
+
+                            $mapping_row = [
+                                'purchase_line_id' => 0,
+                                'source_stock_adjustment_line_id' => $source_line->id,
+                                'quantity' => $allocated,
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                            ];
+
+                            if ($mapping_type === 'stock_adjustment') {
+                                $mapping_row['stock_adjustment_line_id'] = $line->id;
+                                $purchase_adjustment_map[] = $mapping_row;
+                            } else {
+                                $mapping_row['sell_line_id'] = $line->id;
+                                $purchase_sell_map[] = $mapping_row;
+                            }
+
+                            $qty_selling -= $allocated;
+                            $source_budget -= $allocated;
+                        }
+
+                        // Older surplus without a source adjustment line remains supported,
+                        // but never beyond the physical-stock surplus calculation above.
+                        $legacy_available = max(0, $surplus_available - $source_total);
+                        $legacy_allocated = min((float) $qty_selling, $legacy_available);
+                        if ($legacy_allocated > 0) {
+                            $mapping_row = [
+                                'purchase_line_id' => 0,
+                                'quantity' => $legacy_allocated,
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                            ];
+                            if ($mapping_type === 'stock_adjustment') {
+                                $mapping_row['stock_adjustment_line_id'] = $line->id;
+                                $purchase_adjustment_map[] = $mapping_row;
+                            } else {
+                                $mapping_row['sell_line_id'] = $line->id;
+                                $purchase_sell_map[] = $mapping_row;
+                            }
+                            $qty_selling -= $legacy_allocated;
+                        }
+                    }
+                }
+            }
+
+
                 //If overselling not allowed through exception else create mapping with blank purchase_line_id
                 if (! $allow_overselling) {
                     $variation = Variation::find($line->variation_id);
