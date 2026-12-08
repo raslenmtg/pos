@@ -2950,18 +2950,7 @@ class TransactionUtil extends Util
     }
 
 
-    /**
-     * Add a mapping between purchase & sell lines.
-     * NOTE: Don't use request variable here, request variable don't exist while adding
-     * dummybusiness via command line
-     *
-     * @param  array  $business
-     * @param  array  $transaction_lines
-     * @param  string  $mapping_type = purchase (purchase or stock_adjustment)
-     * @param  bool  $check_expiry = true
-     * @param  int  $purchase_line_id (default: null)
-     * @return object
-     */
+
     public function mapPurchaseSell($business, $transaction_lines, $mapping_type = 'purchase', $check_expiry = true, $purchase_line_id = null)
     {
         if (empty($transaction_lines)) {
@@ -3360,6 +3349,7 @@ class TransactionUtil extends Util
             if (! empty($purchase_sell_map)) {
                 TransactionSellLinesPurchaseLines::insert($purchase_sell_map);
             }
+        }
         }
 
 
