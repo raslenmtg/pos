@@ -592,6 +592,9 @@ class InventaireController extends Controller
             $difference_qty = round($real_qty - $theoretical_qty, 4);
             $product_details = $this->productUtil->getDetailsFromVariation($variation_id, $business_id, $location_id, false);
             $unit_price = (float) ($product_details->last_purchased_price ?? 0);
+            if ($unit_price <= 0) {
+                $unit_price = (float) ($product_details->dpp_inc_tax ?? 0);
+            }
 
             $line_by_variation[$variation_id] = [
                 'product_id' => $product_id,
