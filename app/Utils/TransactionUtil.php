@@ -3016,13 +3016,14 @@ class TransactionUtil extends Util
                 })
                 ->orderBy('id')
                 ->lockForUpdate()
-                ->get(['id', 'product_id']);
+                ->get(['id', 'product_id', 'dpp_inc_tax']);
 
             if ($locked_variations->count() !== $variation_ids->count()) {
                 throw new PurchaseSellMismatch('One or more product variations do not belong to this business.');
             }
 
             $variation_products = $locked_variations->pluck('product_id', 'id');
+            $variation_costs = $locked_variations->pluck('dpp_inc_tax', 'id');
             foreach ($transaction_lines as $transaction_line) {
                 if (
                     isset($variation_products[$transaction_line->variation_id]) &&
@@ -3065,6 +3066,12 @@ class TransactionUtil extends Util
                 ->whereRaw("( $qty_sum_query ) < PL.quantity")
                 ->where('PL.product_id', $line->product_id)
                 ->where('PL.variation_id', $line->variation_id);
+
+            // Keep all purchase-backed stock separate from expiry/lot filters. Stock that
+            // belongs to an expired or explicitly unselected lot is not inventory surplus.
+            $total_purchase_quantity_available = (float) (clone $query)->sum(
+                DB::raw("(PL.quantity - ( $qty_sum_query ))")
+            );
 
             //If product expiry is enabled then check for on expiry conditions
             if ($stop_selling_expired && empty($purchase_line_id)) {
@@ -3172,8 +3179,31 @@ class TransactionUtil extends Util
             }
 
             if (! ($qty_selling == 0 || is_null($qty_selling))) {
-                //If overselling not allowed through exception else create mapping with blank purchase_line_id
-                if (! $allow_overselling) {
+                // Allow the remainder only when it is backed by on-hand surplus beyond every
+                // remaining purchase lot. Keep a zero-purchase-line marker for sale edits/returns.
+                if ($mapping_type == 'purchase' && empty($line->lot_no_line_id) && empty($purchase_line_id)) {
+                    $stock_after_sale = (float) (VariationLocationDetails::where('variation_id', $line->variation_id)
+                        ->where('location_id', $business['location_id'])
+                        ->value('qty_available') ?? 0);
+                    $surplus_available = max(0, round(
+                        $stock_after_sale + (float) $line->quantity - $total_purchase_quantity_available,
+                        4
+                    ));
+
+                    if ($qty_selling <= $surplus_available) {
+                        $purchase_sell_map[] = [
+                            'sell_line_id' => $line->id,
+                            'purchase_line_id' => 0,
+                            'quantity' => $qty_selling,
+                            'unit_cost' => (float) ($variation_costs[$line->variation_id] ?? 0),
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ];
+                        $qty_selling = 0;
+                    }
+                }
+
+                if (! ($qty_selling == 0 || is_null($qty_selling)) && ! $allow_overselling) {
                     $variation = Variation::find($line->variation_id);
                     $mismatch_name = $product->name;
                     if (! empty($variation->sub_sku)) {
@@ -3224,8 +3254,9 @@ class TransactionUtil extends Util
                             'sell_line_id' => $line->id,
                             'purchase_line_id' => 0,
                             'quantity' => $qty_selling,
-                            'created_at' => \Carbon::now(),
-                            'updated_at' => \Carbon::now(),
+                            'unit_cost' => (float) ($variation_costs[$line->variation_id] ?? 0),
+                            'created_at' => now(),
+                            'updated_at' => now(),
                         ];
                     }
                 }
@@ -3282,8 +3313,10 @@ class TransactionUtil extends Util
             if (! empty($sell_purchases)) {
                 //Decrease the quantity sold of products
                 foreach ($sell_purchases as $row) {
-                    PurchaseLine::where('id', $row['purchase_line_id'])
-                        ->decrement('quantity_sold', $row['quantity']);
+                    if ((int) $row['purchase_line_id'] > 0) {
+                        PurchaseLine::where('id', $row['purchase_line_id'])
+                            ->decrement('quantity_sold', $row['quantity']);
+                    }
 
                     $sell_purchase_ids[] = $row['id'];
                 }
@@ -4517,18 +4550,20 @@ class TransactionUtil extends Util
             ->where('sale.type', 'sell')
             ->where('sale.status', 'final')
             ->join('products as P', 'transaction_sell_lines.product_id', '=', 'P.id')
+            ->leftJoin('variations as V', 'transaction_sell_lines.variation_id', '=', 'V.id')
             ->where('sale.business_id', $business_id)
             ->where('transaction_sell_lines.children_type', '!=', 'combo');
         //If type combo: find childrens, sale price parent - get PP of childrens
         $query->select(DB::raw('SUM(IF (TSPL.id IS NULL AND P.type="combo", ( 
-            SELECT Sum((tspl2.quantity - tspl2.qty_returned) * (tsl.unit_price_inc_tax - pl2.purchase_price_inc_tax)) AS total
+            SELECT Sum((tspl2.quantity - tspl2.qty_returned) * (tsl.unit_price_inc_tax - COALESCE(pl2.purchase_price_inc_tax, tspl2.unit_cost, v2.dpp_inc_tax))) AS total
                 FROM transaction_sell_lines AS tsl
                     JOIN transaction_sell_lines_purchase_lines AS tspl2
                 ON tsl.id=tspl2.sell_line_id 
-                JOIN purchase_lines AS pl2 
-                ON tspl2.purchase_line_id = pl2.id 
+                LEFT JOIN purchase_lines AS pl2 
+                ON tspl2.purchase_line_id = pl2.id
+                    LEFT JOIN variations AS v2 ON v2.id = tsl.variation_id
                 WHERE tsl.parent_sell_line_id = transaction_sell_lines.id), IF(P.enable_stock=0,(transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned) * transaction_sell_lines.unit_price_inc_tax,   
-                (TSPL.quantity - TSPL.qty_returned) * (transaction_sell_lines.unit_price_inc_tax - PL.purchase_price_inc_tax)) )) AS gross_profit')
+                (TSPL.quantity - TSPL.qty_returned) * (transaction_sell_lines.unit_price_inc_tax - COALESCE(PL.purchase_price_inc_tax, TSPL.unit_cost, V.dpp_inc_tax))) )) AS gross_profit')
             );
 
         if (! empty($start_date) && ! empty($end_date) && $start_date != $end_date) {
