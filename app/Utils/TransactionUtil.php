@@ -3178,10 +3178,11 @@ class TransactionUtil extends Util
             }
 
             if (! ($qty_selling == 0 || is_null($qty_selling))) {
-                // Allow the remainder only when it is backed by on-hand surplus beyond every
-                // remaining purchase lot. Keep a zero-purchase-line marker for sale edits/returns.
+                // Consume recorded inventory-surplus layers only after real purchase lots.
+                // The physical-stock check remains authoritative; ledger quantities are capped
+                // by the actual surplus available at this location.
                 if (
-                    ($mapping_type == 'purchase' || $mapping_type == 'stock_adjustment') &&
+                    ($mapping_type == 'purchase' || $mapping_type == 'stock_adjustment' || $mapping_type == 'production_purchase') &&
                     empty($line->lot_no_line_id) &&
                     empty($purchase_line_id)
                 ) {
@@ -3193,25 +3194,83 @@ class TransactionUtil extends Util
                         4
                     ));
 
-                    if ($qty_selling <= $surplus_available) {
-                        if ($mapping_type == 'purchase') {
-                            $purchase_sell_map[] = [
-                                'sell_line_id' => $line->id,
+                    if ($surplus_available > 0) {
+                        $layers = DB::table('stock_surplus_layers')
+                            ->where('business_id', $business['id'])
+                            ->where('location_id', $business['location_id'])
+                            ->where('variation_id', $line->variation_id)
+                            ->where('is_active', 1)
+                            ->where('quantity_remaining', '>', 0)
+                            ->orderBy('id')
+                            ->lockForUpdate()
+                            ->get();
+
+                        $ledger_available = (float) $layers->sum('quantity_remaining');
+                        $layer_budget = min($surplus_available, $ledger_available);
+
+                        foreach ($layers as $layer) {
+                            if ($qty_selling <= 0 || $layer_budget <= 0) {
+                                break;
+                            }
+
+                            $qty_allocated = min(
+                                (float) $qty_selling,
+                                (float) $layer->quantity_remaining,
+                                $layer_budget
+                            );
+
+                            if ($qty_allocated <= 0) {
+                                continue;
+                            }
+
+                            DB::table('stock_surplus_layers')
+                                ->where('id', $layer->id)
+                                ->decrement('quantity_remaining', $qty_allocated);
+
+                            $mapping_row = [
                                 'purchase_line_id' => 0,
-                                'quantity' => $qty_selling,
+                                'source_stock_surplus_layer_id' => $layer->id,
+                                'quantity' => $qty_allocated,
                                 'created_at' => now(),
                                 'updated_at' => now(),
                             ];
-                        } else {
-                            $purchase_adjustment_map[] = [
-                                'stock_adjustment_line_id' => $line->id,
-                                'purchase_line_id' => 0,
-                                'quantity' => $qty_selling,
-                                'created_at' => now(),
-                                'updated_at' => now(),
-                            ];
+
+                            if ($mapping_type == 'purchase' || $mapping_type == 'production_purchase') {
+                                $mapping_row['sell_line_id'] = $line->id;
+                                $purchase_sell_map[] = $mapping_row;
+                            } else {
+                                $mapping_row['stock_adjustment_line_id'] = $line->id;
+                                $purchase_adjustment_map[] = $mapping_row;
+                            }
+
+                            $qty_selling -= $qty_allocated;
+                            $layer_budget -= $qty_allocated;
                         }
-                        $qty_selling = 0;
+
+                        // Keep compatibility with surplus that predates the ledger.
+                        // Such rows deliberately have no source layer and use dpp_inc_tax
+                        // as the historical fallback until their provenance is known.
+                        $untracked_surplus = max(0, $surplus_available - $ledger_available);
+                        $untracked_to_allocate = min((float) $qty_selling, $untracked_surplus);
+
+                        if ($untracked_to_allocate > 0) {
+                            $mapping_row = [
+                                'purchase_line_id' => 0,
+                                'quantity' => $untracked_to_allocate,
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                            ];
+
+                            if ($mapping_type == 'purchase' || $mapping_type == 'production_purchase') {
+                                $mapping_row['sell_line_id'] = $line->id;
+                                $purchase_sell_map[] = $mapping_row;
+                            } else {
+                                $mapping_row['stock_adjustment_line_id'] = $line->id;
+                                $purchase_adjustment_map[] = $mapping_row;
+                            }
+
+                            $qty_selling -= $untracked_to_allocate;
+                        }
                     }
                 }
 
@@ -3252,27 +3311,24 @@ class TransactionUtil extends Util
                         \Log::emergency($mismatch_error.' Business: '.$business_name.' Location: '.$location_name);
                         throw new PurchaseSellMismatch($mismatch_error);
                     } else {
-                        // Preserve the correct mapping type when overselling is enabled.
-                        // Stock adjustment mappings are reversed by stock_adjustment_line_id.
+                        // Overselling remains independent of inventory-surplus layers.
+                        $mapping_row = [
+                            'purchase_line_id' => 0,
+                            'quantity' => $qty_selling,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ];
+
                         if ($mapping_type == 'stock_adjustment') {
-                            $purchase_adjustment_map[] = [
-                                'stock_adjustment_line_id' => $line->id,
-                                'purchase_line_id' => 0,
-                                'quantity' => $qty_selling,
-                                'created_at' => \Carbon::now(),
-                                'updated_at' => \Carbon::now(),
-                            ];
+                            $mapping_row['stock_adjustment_line_id'] = $line->id;
+                            $purchase_adjustment_map[] = $mapping_row;
                         } else {
-                            $purchase_sell_map[] = [
-                                'sell_line_id' => $line->id,
-                                'purchase_line_id' => 0,
-                                'quantity' => $qty_selling,
-                                'created_at' => now(),
-                                'updated_at' => now(),
-                            ];
+                            $mapping_row['sell_line_id'] = $line->id;
+                            $purchase_sell_map[] = $mapping_row;
                         }
                     }
                 }
+            }
 
             //Insert the mapping
             if (! empty($purchase_adjustment_map)) {
@@ -3282,7 +3338,6 @@ class TransactionUtil extends Util
                 TransactionSellLinesPurchaseLines::insert($purchase_sell_map);
             }
         }
-    }
     }
 
     /**
@@ -3307,14 +3362,14 @@ class TransactionUtil extends Util
             $sell_purchases = Transaction::join('transaction_sell_lines AS SL', 'transactions.id', '=', 'SL.transaction_id')
                     ->join('transaction_sell_lines_purchase_lines as TSP', 'SL.id', '=', 'TSP.sell_line_id')
                     ->where('transactions.id', $transaction->id)
-                    ->select('TSP.purchase_line_id', 'TSP.quantity', 'TSP.id')
+                    ->select('TSP.purchase_line_id', 'TSP.quantity', 'TSP.qty_returned', 'TSP.source_stock_surplus_layer_id', 'TSP.id')
                     ->get()
                     ->toArray();
 
             //Included the deleted sell lines
             if (! empty($deleted_line_ids)) {
                 $deleted_sell_purchases = TransactionSellLinesPurchaseLines::whereIn('sell_line_id', $deleted_line_ids)
-                            ->select('purchase_line_id', 'quantity', 'id')
+                            ->select('purchase_line_id', 'quantity', 'qty_returned', 'source_stock_surplus_layer_id', 'id')
                             ->get()
                             ->toArray();
 
@@ -3329,6 +3384,16 @@ class TransactionUtil extends Util
                     if ((int) $row['purchase_line_id'] > 0) {
                         PurchaseLine::where('id', $row['purchase_line_id'])
                             ->decrement('quantity_sold', $row['quantity']);
+                    }
+
+                    if (! empty($row['source_stock_surplus_layer_id'])) {
+                        $restored_quantity = max(0, (float) $row['quantity'] - (float) ($row['qty_returned'] ?? 0));
+                        if ($restored_quantity > 0) {
+                            DB::table('stock_surplus_layers')
+                                ->where('id', $row['source_stock_surplus_layer_id'])
+                                ->where('is_active', 1)
+                                ->increment('quantity_remaining', $restored_quantity);
+                        }
                     }
 
                     $sell_purchase_ids[] = $row['id'];
@@ -3417,8 +3482,9 @@ class TransactionUtil extends Util
     private function mapDecrementPurchaseQuantity($sell_line_id, $decrement_qty)
     {
         $sell_purchase_line = TransactionSellLinesPurchaseLines::where('sell_line_id', $sell_line_id)
-                                ->orderBy('id', 'desc')
-                                ->get();
+            ->orderBy('id', 'desc')
+            ->lockForUpdate()
+            ->get();
 
         foreach ($sell_purchase_line as $row) {
             $quantity_to_remove = min((float) $row->quantity, (float) $decrement_qty);
@@ -3427,12 +3493,20 @@ class TransactionUtil extends Util
                 continue;
             }
 
-            // Overselling mappings use purchase_line_id = 0 and have no purchase
-            // counter to reverse. Real mappings must decrement only their own
-            // allocated quantity, not the outstanding quantity across all rows.
             if ($row->purchase_line_id > 0) {
                 PurchaseLine::where('id', $row->purchase_line_id)
                     ->decrement('quantity_sold', $quantity_to_remove);
+            }
+
+            if (! empty($row->source_stock_surplus_layer_id)) {
+                $already_returned = min($quantity_to_remove, (float) $row->qty_returned);
+                $quantity_to_restore = max(0, $quantity_to_remove - $already_returned);
+                if ($quantity_to_restore > 0) {
+                    DB::table('stock_surplus_layers')
+                        ->where('id', $row->source_stock_surplus_layer_id)
+                        ->where('is_active', 1)
+                        ->increment('quantity_remaining', $quantity_to_restore);
+                }
             }
 
             $remaining_quantity = (float) $row->quantity - $quantity_to_remove;
@@ -3511,7 +3585,21 @@ class TransactionUtil extends Util
                     PurchaseLine::where('id', $row->purchase_line_id)
                         ->decrement('quantity_adjusted', $row->quantity);
                 }
+
+                // A deleted stock-reduction adjustment releases the surplus layer it consumed.
+                if (! empty($row->source_stock_surplus_layer_id)) {
+                    DB::table('stock_surplus_layers')
+                        ->where('id', $row->source_stock_surplus_layer_id)
+                        ->where('is_active', 1)
+                        ->increment('quantity_remaining', $row->quantity);
+                }
             }
+
+            // Retire unconsumed units from additions being deleted/edited, but retain
+            // their layer and cost so already-recorded sales and future returns stay valued.
+            DB::table('stock_surplus_layers')
+                ->whereIn('source_stock_adjustment_line_id', $line_ids)
+                ->update(['quantity_remaining' => 0, 'is_active' => 0, 'updated_at' => now()]);
 
             // Delete the mapping rows only after their purchase counters are reversed.
             TransactionSellLinesPurchaseLines::whereIn('stock_adjustment_line_id', $line_ids)
@@ -4124,69 +4212,68 @@ class TransactionUtil extends Util
         $old_quantity = $uf_number ? $this->num_uf($old_quantity) : $old_quantity;
         $qty_difference = $new_quantity - $old_quantity;
 
-        if ($qty_difference != 0) {
-            $qty_left_to_update = $qty_difference;
-            $sell_line_purchase_lines = TransactionSellLinesPurchaseLines::where('sell_line_id', $sell_line->id)->get();
+        if ($qty_difference == 0) {
+            return;
+        }
 
-            //Return from each purchase line
-            foreach ($sell_line_purchase_lines as $tslpl) {
-                //If differnce is +ve decrease quantity sold
-                if ($qty_difference > 0) {
-                    if ($tslpl->qty_returned < $tslpl->quantity) {
-                        //Quantity that can be returned from sell line purchase line
-                        $tspl_qty_left_to_return = $tslpl->quantity - $tslpl->qty_returned;
+        $qty_left_to_update = $qty_difference;
+        $sell_line_purchase_lines = TransactionSellLinesPurchaseLines::where('sell_line_id', $sell_line->id)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
 
-                        $purchase_line = PurchaseLine::find($tslpl->purchase_line_id);
-                        if ($qty_left_to_update <= $tspl_qty_left_to_return) {
-                            if (! empty($purchase_line)) {
-                                $purchase_line->quantity_sold -= $qty_left_to_update;
-                                $purchase_line->save();
-                            }
+        foreach ($sell_line_purchase_lines as $mapping) {
+            if (abs($qty_left_to_update) < 0.0001) {
+                break;
+            }
 
-                            $tslpl->qty_returned += $qty_left_to_update;
-                            $tslpl->save();
-                            break;
-                        } else {
-                            if (! empty($purchase_line)) {
-                                $purchase_line->quantity_sold -= $tspl_qty_left_to_return;
-                                $purchase_line->save();
-                            }
+            $purchase_line = $mapping->purchase_line_id > 0
+                ? PurchaseLine::where('id', $mapping->purchase_line_id)->lockForUpdate()->first()
+                : null;
 
-                            $tslpl->qty_returned += $tspl_qty_left_to_return;
-                            $tslpl->save();
-                            $qty_left_to_update -= $tspl_qty_left_to_return;
-                        }
-                    }
-                } //If differnce is -ve increase quantity sold
-                elseif ($qty_difference < 0) {
-                    $purchase_line = $tslpl->purchase_line_id > 0
-                        ? PurchaseLine::find($tslpl->purchase_line_id)
-                        : null;
+            if ($qty_left_to_update > 0) {
+                // A larger return releases previously sold units back into stock.
+                $returnable = max(0, (float) $mapping->quantity - (float) $mapping->qty_returned);
+                $quantity_to_return = min($qty_left_to_update, $returnable);
 
-                    // Overselling mappings (purchase_line_id = 0) still track
-                    // returned quantity even though there is no purchase counter.
-                    $tspl_qty_to_return = $tslpl->qty_returned + $qty_left_to_update;
-
-                    if ($tspl_qty_to_return >= 0) {
-                        if (! empty($purchase_line)) {
-                            $purchase_line->quantity_sold -= $qty_left_to_update;
-                            $purchase_line->save();
-                        }
-
-                        $tslpl->qty_returned += $qty_left_to_update;
-                        $tslpl->save();
-                        break;
-                    } else {
-                        if (! empty($purchase_line)) {
-                            $purchase_line->quantity_sold += $tslpl->quantity;
-                            $purchase_line->save();
-                        }
-
-                        $tslpl->qty_returned = 0;
-                        $tslpl->save();
-                        $qty_left_to_update += $tslpl->quantity;
-                    }
+                if ($quantity_to_return <= 0) {
+                    continue;
                 }
+
+                if (! empty($purchase_line)) {
+                    $purchase_line->decrement('quantity_sold', $quantity_to_return);
+                }
+
+                $mapping->qty_returned += $quantity_to_return;
+                if (! empty($mapping->source_stock_surplus_layer_id)) {
+                    DB::table('stock_surplus_layers')
+                        ->where('id', $mapping->source_stock_surplus_layer_id)
+                        ->where('is_active', 1)
+                        ->increment('quantity_remaining', $quantity_to_return);
+                }
+                $mapping->save();
+                $qty_left_to_update -= $quantity_to_return;
+            } else {
+                // Reducing a return puts the previously returned units back into sold stock.
+                $quantity_to_unreturn = min(abs($qty_left_to_update), (float) $mapping->qty_returned);
+
+                if ($quantity_to_unreturn <= 0) {
+                    continue;
+                }
+
+                if (! empty($purchase_line)) {
+                    $purchase_line->increment('quantity_sold', $quantity_to_unreturn);
+                }
+
+                $mapping->qty_returned -= $quantity_to_unreturn;
+                if (! empty($mapping->source_stock_surplus_layer_id)) {
+                    DB::table('stock_surplus_layers')
+                        ->where('id', $mapping->source_stock_surplus_layer_id)
+                        ->where('is_active', 1)
+                        ->decrement('quantity_remaining', $quantity_to_unreturn);
+                }
+                $mapping->save();
+                $qty_left_to_update += $quantity_to_unreturn;
             }
         }
     }
@@ -4564,19 +4651,21 @@ class TransactionUtil extends Util
             ->where('sale.status', 'final')
             ->join('products as P', 'transaction_sell_lines.product_id', '=', 'P.id')
             ->leftJoin('variations as V', 'transaction_sell_lines.variation_id', '=', 'V.id')
+            ->leftJoin('stock_surplus_layers as SSL', 'TSPL.source_stock_surplus_layer_id', '=', 'SSL.id')
             ->where('sale.business_id', $business_id)
             ->where('transaction_sell_lines.children_type', '!=', 'combo');
         //If type combo: find childrens, sale price parent - get PP of childrens
         $query->select(DB::raw('SUM(IF (TSPL.id IS NULL AND P.type="combo", ( 
-            SELECT Sum((tspl2.quantity - tspl2.qty_returned) * (tsl.unit_price_inc_tax - COALESCE(pl2.purchase_price_inc_tax, v2.dpp_inc_tax))) AS total
+            SELECT SUM((tspl2.quantity - tspl2.qty_returned) * (tsl.unit_price_inc_tax - COALESCE(pl2.purchase_price_inc_tax, NULLIF(ssl2.unit_price, 0), v2.dpp_inc_tax))) AS total
                 FROM transaction_sell_lines AS tsl
                     JOIN transaction_sell_lines_purchase_lines AS tspl2
                 ON tsl.id=tspl2.sell_line_id 
                 LEFT JOIN purchase_lines AS pl2 
                 ON tspl2.purchase_line_id = pl2.id
+                    LEFT JOIN stock_surplus_layers AS ssl2 ON tspl2.source_stock_surplus_layer_id = ssl2.id
                     LEFT JOIN variations AS v2 ON v2.id = tsl.variation_id
                 WHERE tsl.parent_sell_line_id = transaction_sell_lines.id), IF(P.enable_stock=0,(transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned) * transaction_sell_lines.unit_price_inc_tax,   
-                (TSPL.quantity - TSPL.qty_returned) * (transaction_sell_lines.unit_price_inc_tax - COALESCE(PL.purchase_price_inc_tax, V.dpp_inc_tax))) )) AS gross_profit')
+                (TSPL.quantity - TSPL.qty_returned) * (transaction_sell_lines.unit_price_inc_tax - COALESCE(PL.purchase_price_inc_tax, NULLIF(SSL.unit_price, 0), V.dpp_inc_tax))) )) AS gross_profit')
             );
 
         if (! empty($start_date) && ! empty($end_date) && $start_date != $end_date) {

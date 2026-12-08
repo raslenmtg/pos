@@ -206,12 +206,25 @@ class ManufacturingService
                 '=',
                 'pl.id'
             )
+                ->leftJoin(
+                    'stock_surplus_layers as ssl',
+                    'transaction_sell_lines_purchase_lines.source_stock_surplus_layer_id',
+                    '=',
+                    'ssl.id'
+                )
+                ->leftJoin(
+                    'transaction_sell_lines as tsl',
+                    'transaction_sell_lines_purchase_lines.sell_line_id',
+                    '=',
+                    'tsl.id'
+                )
+                ->leftJoin('variations as v', 'tsl.variation_id', '=', 'v.id')
                 ->whereIn('transaction_sell_lines_purchase_lines.sell_line_id', $sell_line_ids)
                 ->groupBy('transaction_sell_lines_purchase_lines.sell_line_id')
                 ->select(
                     'transaction_sell_lines_purchase_lines.sell_line_id',
-                    DB::raw('SUM(CASE WHEN transaction_sell_lines_purchase_lines.purchase_line_id > 0 THEN transaction_sell_lines_purchase_lines.quantity ELSE 0 END) as mapped_quantity'),
-                    DB::raw('SUM(CASE WHEN transaction_sell_lines_purchase_lines.purchase_line_id > 0 THEN transaction_sell_lines_purchase_lines.quantity * pl.purchase_price_inc_tax ELSE 0 END) as mapped_cost')
+                    DB::raw('SUM(CASE WHEN transaction_sell_lines_purchase_lines.purchase_line_id > 0 OR transaction_sell_lines_purchase_lines.source_stock_surplus_layer_id IS NOT NULL THEN transaction_sell_lines_purchase_lines.quantity ELSE 0 END) as mapped_quantity'),
+                    DB::raw('SUM(CASE WHEN transaction_sell_lines_purchase_lines.purchase_line_id > 0 THEN transaction_sell_lines_purchase_lines.quantity * pl.purchase_price_inc_tax WHEN transaction_sell_lines_purchase_lines.source_stock_surplus_layer_id IS NOT NULL THEN transaction_sell_lines_purchase_lines.quantity * COALESCE(NULLIF(ssl.unit_price, 0), v.dpp_inc_tax) ELSE 0 END) as mapped_cost')
                 )
                 ->get()
                 ->keyBy('sell_line_id');

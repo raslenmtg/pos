@@ -3593,18 +3593,22 @@ class ReportController extends Controller
             ->where('sale.type', 'sell')
             ->where('sale.status', 'final')
             ->join('products as P', 'transaction_sell_lines.product_id', '=', 'P.id')
+            ->leftJoin('variations as Vcost', 'transaction_sell_lines.variation_id', '=', 'Vcost.id')
+            ->leftJoin('stock_surplus_layers as SSL', 'TSPL.source_stock_surplus_layer_id', '=', 'SSL.id')
             ->where('sale.business_id', $business_id)
             ->where('transaction_sell_lines.children_type', '!=', 'combo');
         //If type combo: find childrens, sale price parent - get PP of childrens
         $query->select(DB::raw('SUM(IF (TSPL.id IS NULL AND P.type="combo", ( 
-            SELECT Sum((tspl2.quantity - tspl2.qty_returned) * (tsl.unit_price_inc_tax - pl2.purchase_price_inc_tax)) AS total
+            SELECT SUM((tspl2.quantity - tspl2.qty_returned) * (tsl.unit_price_inc_tax - COALESCE(pl2.purchase_price_inc_tax, NULLIF(ssl2.unit_price, 0), v2.dpp_inc_tax))) AS total
                 FROM transaction_sell_lines AS tsl
                     JOIN transaction_sell_lines_purchase_lines AS tspl2
                 ON tsl.id=tspl2.sell_line_id 
-                JOIN purchase_lines AS pl2 
-                ON tspl2.purchase_line_id = pl2.id 
+                LEFT JOIN purchase_lines AS pl2 
+                ON tspl2.purchase_line_id = pl2.id
+                LEFT JOIN stock_surplus_layers AS ssl2 ON tspl2.source_stock_surplus_layer_id = ssl2.id
+                LEFT JOIN variations AS v2 ON v2.id = tsl.variation_id
                 WHERE tsl.parent_sell_line_id = transaction_sell_lines.id), IF(P.enable_stock=0,(transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned) * transaction_sell_lines.unit_price_inc_tax,   
-                (TSPL.quantity - TSPL.qty_returned) * (transaction_sell_lines.unit_price_inc_tax - PL.purchase_price_inc_tax)) )) AS gross_profit')
+                (TSPL.quantity - TSPL.qty_returned) * (transaction_sell_lines.unit_price_inc_tax - COALESCE(PL.purchase_price_inc_tax, NULLIF(SSL.unit_price, 0), Vcost.dpp_inc_tax))) )) AS gross_profit')
             );
 
         $permitted_locations = auth()->user()->permitted_locations();

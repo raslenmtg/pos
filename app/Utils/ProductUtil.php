@@ -1667,6 +1667,7 @@ class ProductUtil extends Util
             }
 
             $mapping_ids = TransactionSellLinesPurchaseLines::where('purchase_line_id', 0)
+                ->whereNull('source_stock_surplus_layer_id')
                 ->join('transaction_sell_lines as tsl', 'tsl.id', '=', 'transaction_sell_lines_purchase_lines.sell_line_id')
                 ->join('transactions as t', 'tsl.transaction_id', '=', 't.id')
                 ->where('t.business_id', $transaction->business_id)
