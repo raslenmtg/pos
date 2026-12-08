@@ -627,7 +627,7 @@ class InventaireController extends Controller
             'business_id' => $inventory->business_id,
             'created_by' => $inventory->updated_by ?: $inventory->created_by,
             'location_id' => $inventory->location_id,
-            'adjustment_type' => 'Ajustement',
+            'adjustment_type' => 'inventory',
             'additional_notes' => $inventory->notes,
             'total_amount_recovered' => 0,
             'transaction_date' => $inventory->inventory_date,

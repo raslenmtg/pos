@@ -63,7 +63,7 @@ class StockAdjustmentController extends Controller
                 ->leftJoin('users as u', 'transactions.created_by', '=', 'u.id')
                     ->where('transactions.business_id', $business_id)
                     ->where('transactions.type', 'stock_adjustment')
-                    ->whereNot('transactions.adjustment_type', 'Ajustement')
+                    ->whereNot('transactions.adjustment_type', 'inventory')
                     ->select(
                         'transactions.id',
                         'transaction_date',
