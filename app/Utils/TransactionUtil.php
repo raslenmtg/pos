@@ -3253,7 +3253,7 @@ class TransactionUtil extends Util
 
                         $business_name = optional(Business::find($business['id']))->name;
                         $location_name = optional(BusinessLocation::find($business['location_id']))->name;
-                        \\Log::emergency($mismatch_error.' Business: '.$business_name.' Location: '.$location_name);
+                        \Log::emergency($mismatch_error.' Business: '.$business_name.' Location: '.$location_name);
                         throw new PurchaseSellMismatch($mismatch_error);
                     } else {
                         // Preserve the correct mapping type when overselling is enabled.
@@ -3263,8 +3263,8 @@ class TransactionUtil extends Util
                                 'stock_adjustment_line_id' => $line->id,
                                 'purchase_line_id' => 0,
                                 'quantity' => $qty_selling,
-                                'created_at' => \\Carbon::now(),
-                                'updated_at' => \\Carbon::now(),
+                                'created_at' => \Carbon::now(),
+                                'updated_at' => \Carbon::now(),
                             ];
                         } else {
                             $purchase_sell_map[] = [
