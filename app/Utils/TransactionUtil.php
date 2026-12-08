@@ -3105,6 +3105,8 @@ class TransactionUtil extends Util
                     ->lockForUpdate()
                     ->get();
 
+            $total_purchase_quantity_available = (float) $rows->sum('quantity_available');
+
             $purchase_sell_map = [];
 
             //Iterate over the rows, assign the purchase line to sell lines.
