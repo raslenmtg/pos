@@ -567,6 +567,7 @@ class StockTransferController extends Controller
                                 if ($restored_quantity > 0) {
                                     DB::table('stock_surplus_layers')
                                         ->where('id', $purchase_sell_line->source_stock_surplus_layer_id)
+                                        ->where('is_active', 1)
                                         ->increment('quantity_remaining', $restored_quantity);
                                 }
                             }
