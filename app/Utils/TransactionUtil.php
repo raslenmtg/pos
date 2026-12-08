@@ -4650,7 +4650,7 @@ class TransactionUtil extends Util
             ->where('transaction_sell_lines.children_type', '!=', 'combo');
         //If type combo: find childrens, sale price parent - get PP of childrens
         $query->select(DB::raw('SUM(IF (TSPL.id IS NULL AND P.type="combo", ( 
-            SELECT SUM((tspl2.quantity - tspl2.qty_returned) * (tsl.unit_price_inc_tax - COALESCE(pl2.purchase_price_inc_tax, ssl2.unit_price, v2.dpp_inc_tax))) AS total
+            SELECT SUM((tspl2.quantity - tspl2.qty_returned) * (tsl.unit_price_inc_tax - COALESCE(pl2.purchase_price_inc_tax, NULLIF(ssl2.unit_price, 0), v2.dpp_inc_tax))) AS total
                 FROM transaction_sell_lines AS tsl
                     JOIN transaction_sell_lines_purchase_lines AS tspl2
                 ON tsl.id=tspl2.sell_line_id 
@@ -4659,7 +4659,7 @@ class TransactionUtil extends Util
                     LEFT JOIN stock_surplus_layers AS ssl2 ON tspl2.source_stock_surplus_layer_id = ssl2.id
                     LEFT JOIN variations AS v2 ON v2.id = tsl.variation_id
                 WHERE tsl.parent_sell_line_id = transaction_sell_lines.id), IF(P.enable_stock=0,(transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned) * transaction_sell_lines.unit_price_inc_tax,   
-                (TSPL.quantity - TSPL.qty_returned) * (transaction_sell_lines.unit_price_inc_tax - COALESCE(PL.purchase_price_inc_tax, SSL.unit_price, V.dpp_inc_tax))) )) AS gross_profit')
+                (TSPL.quantity - TSPL.qty_returned) * (transaction_sell_lines.unit_price_inc_tax - COALESCE(PL.purchase_price_inc_tax, NULLIF(SSL.unit_price, 0), V.dpp_inc_tax))) )) AS gross_profit')
             );
 
         if (! empty($start_date) && ! empty($end_date) && $start_date != $end_date) {
