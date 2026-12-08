@@ -43,6 +43,8 @@ return new class extends Migration
             ->join('transactions as t', 'sal.transaction_id', '=', 't.id')
             ->where('t.type', 'stock_adjustment')
             ->where('sal.quantity', '<', 0)
+            ->whereNull('sal.removed_purchase_line')
+            ->whereNull('sal.lot_no_line_id')
             ->select(
                 'sal.id',
                 'sal.product_id',
