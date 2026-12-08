@@ -3016,14 +3016,13 @@ class TransactionUtil extends Util
                 })
                 ->orderBy('id')
                 ->lockForUpdate()
-                ->get(['id', 'product_id', 'dpp_inc_tax']);
+                ->get(['id', 'product_id']);
 
             if ($locked_variations->count() !== $variation_ids->count()) {
                 throw new PurchaseSellMismatch('One or more product variations do not belong to this business.');
             }
 
             $variation_products = $locked_variations->pluck('product_id', 'id');
-            $variation_costs = $locked_variations->pluck('dpp_inc_tax', 'id');
             foreach ($transaction_lines as $transaction_line) {
                 if (
                     isset($variation_products[$transaction_line->variation_id]) &&
@@ -3150,7 +3149,6 @@ class TransactionUtil extends Util
                         $purchase_sell_map[] = ['sell_line_id' => $line->id,
                             'purchase_line_id' => $row->purchase_lines_id,
                             'quantity' => $qty_allocated,
-                            'unit_cost' => null,
                             'created_at' => \Carbon::now(),
                             'updated_at' => \Carbon::now(),
                         ];
@@ -3164,7 +3162,6 @@ class TransactionUtil extends Util
                         $purchase_sell_map[] = ['sell_line_id' => $line->id,
                             'purchase_line_id' => $row->purchase_lines_id,
                             'quantity' => $qty_allocated,
-                            'unit_cost' => null,
                             'created_at' => \Carbon::now(),
                             'updated_at' => \Carbon::now(),
                         ];
@@ -3202,7 +3199,6 @@ class TransactionUtil extends Util
                                 'sell_line_id' => $line->id,
                                 'purchase_line_id' => 0,
                                 'quantity' => $qty_selling,
-                                'unit_cost' => (float) ($variation_costs[$line->variation_id] ?? 0),
                                 'created_at' => now(),
                                 'updated_at' => now(),
                             ];
@@ -3271,7 +3267,6 @@ class TransactionUtil extends Util
                                 'sell_line_id' => $line->id,
                                 'purchase_line_id' => 0,
                                 'quantity' => $qty_selling,
-                                'unit_cost' => (float) ($variation_costs[$line->variation_id] ?? 0),
                                 'created_at' => now(),
                                 'updated_at' => now(),
                             ];
@@ -4572,7 +4567,7 @@ class TransactionUtil extends Util
             ->where('transaction_sell_lines.children_type', '!=', 'combo');
         //If type combo: find childrens, sale price parent - get PP of childrens
         $query->select(DB::raw('SUM(IF (TSPL.id IS NULL AND P.type="combo", ( 
-            SELECT Sum((tspl2.quantity - tspl2.qty_returned) * (tsl.unit_price_inc_tax - COALESCE(pl2.purchase_price_inc_tax, tspl2.unit_cost, v2.dpp_inc_tax))) AS total
+            SELECT Sum((tspl2.quantity - tspl2.qty_returned) * (tsl.unit_price_inc_tax - COALESCE(pl2.purchase_price_inc_tax, v2.dpp_inc_tax))) AS total
                 FROM transaction_sell_lines AS tsl
                     JOIN transaction_sell_lines_purchase_lines AS tspl2
                 ON tsl.id=tspl2.sell_line_id 
@@ -4580,7 +4575,7 @@ class TransactionUtil extends Util
                 ON tspl2.purchase_line_id = pl2.id
                     LEFT JOIN variations AS v2 ON v2.id = tsl.variation_id
                 WHERE tsl.parent_sell_line_id = transaction_sell_lines.id), IF(P.enable_stock=0,(transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned) * transaction_sell_lines.unit_price_inc_tax,   
-                (TSPL.quantity - TSPL.qty_returned) * (transaction_sell_lines.unit_price_inc_tax - COALESCE(PL.purchase_price_inc_tax, TSPL.unit_cost, V.dpp_inc_tax))) )) AS gross_profit')
+                (TSPL.quantity - TSPL.qty_returned) * (transaction_sell_lines.unit_price_inc_tax - COALESCE(PL.purchase_price_inc_tax, V.dpp_inc_tax))) )) AS gross_profit')
             );
 
         if (! empty($start_date) && ! empty($end_date) && $start_date != $end_date) {
