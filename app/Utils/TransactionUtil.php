@@ -3338,7 +3338,6 @@ class TransactionUtil extends Util
             }
         }
     }
-    }
 
     /**
      * F => D (Delete all mapping lines, decrease the qty sold.)
