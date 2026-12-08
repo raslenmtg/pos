@@ -3607,7 +3607,7 @@ class ReportController extends Controller
                 LEFT JOIN variations AS v2 ON tsl.variation_id = v2.id
                 WHERE tsl.parent_sell_line_id = transaction_sell_lines.id
             ), IF(P.enable_stock=0,(transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned) * transaction_sell_lines.unit_price_inc_tax,
-                (TSPL.quantity - TSPL.qty_returned) * (transaction_sell_lines.unit_price_inc_tax - COALESCE(PL.purchase_price_inc_tax, NULLIF(SAL.unit_price, 0), Vcost.dpp_inc_tax)) )) AS gross_profit')
+                (TSPL.quantity - TSPL.qty_returned) * (transaction_sell_lines.unit_price_inc_tax - COALESCE(PL.purchase_price_inc_tax, NULLIF(SAL.unit_price, 0), Vcost.dpp_inc_tax)) ))) AS gross_profit')
             );
 
         $permitted_locations = auth()->user()->permitted_locations();
