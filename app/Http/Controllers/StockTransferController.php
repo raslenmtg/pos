@@ -559,6 +559,18 @@ class StockTransferController extends Controller
                                     ->decrement('quantity_sold', $purchase_sell_line->quantity);
                             }
 
+                            if (! empty($purchase_sell_line->source_stock_surplus_layer_id)) {
+                                $restored_quantity = max(
+                                    0,
+                                    (float) $purchase_sell_line->quantity - (float) $purchase_sell_line->qty_returned
+                                );
+                                if ($restored_quantity > 0) {
+                                    DB::table('stock_surplus_layers')
+                                        ->where('id', $purchase_sell_line->source_stock_surplus_layer_id)
+                                        ->increment('quantity_remaining', $restored_quantity);
+                                }
+                            }
+
                             $deleted_sell_purchase_ids[] = $purchase_sell_line->id;
                         }
 
