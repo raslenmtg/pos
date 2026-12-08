@@ -2214,6 +2214,7 @@ class ProductUtil extends Util
                                     'al.quantity as stock_adjusted',
                                     'pl.quantity_returned as combined_purchase_return',
                                     'transactions.return_parent_id',
+                                    'transactions.inventory_id',
                                     'transactions.transaction_date',
                                     'transactions.status',
                                     'transactions.invoice_no',
@@ -2282,6 +2283,12 @@ class ProductUtil extends Util
                     'stock_in_second_unit' => $this->roundQuantity($stock_in_second_unit),
                 ]);
             } elseif ($stock_line->transaction_type == 'opening_stock') {
+                // The lot created for an inventory surplus only gives sales a purchase line to draw from.
+                // The surplus is already counted by the inventory's stock adjustment line above.
+                if (! empty($stock_line->inventory_id)) {
+                    continue;
+                }
+
                 $quantity_change = $stock_line->purchase_line_quantity;
                 $stock += $quantity_change;
                 $stock_in_second_unit += $stock_line->purchase_secondary_unit_quantity;
@@ -2434,6 +2441,7 @@ class ProductUtil extends Util
             DB::raw("(SELECT SUM(COALESCE(PL.quantity, 0)) FROM transactions 
                     LEFT JOIN purchase_lines AS PL ON transactions.id=PL.transaction_id
                     WHERE transactions.type='opening_stock' AND transactions.status='received' AND transactions.location_id=$location_id
+                    AND transactions.inventory_id IS NULL
                     AND PL.variation_id=variations.id) as total_opening_stock"),
             DB::raw("(SELECT SUM(COALESCE(PL.quantity, 0)) FROM transactions 
                     LEFT JOIN purchase_lines AS PL ON transactions.id=PL.transaction_id

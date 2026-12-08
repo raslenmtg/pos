@@ -20,5 +20,7 @@ return [
     'export_excel' => 'Exporter Excel',
     'export_pdf' => 'Exporter PDF',
     'no_products_selected_for_export' => 'Aucun produit sélectionné pour l’export',
+    'surplus_lot_note' => 'Surplus constaté à l’inventaire :ref (lot permettant la vente de ces quantités)',
+    'surplus_lot_used' => 'Impossible de modifier ou supprimer cet inventaire : le surplus de « :product » a déjà été utilisé (:quantity vendue/ajustée). Créez un nouvel inventaire pour corriger l’écart.',
 ];
 
