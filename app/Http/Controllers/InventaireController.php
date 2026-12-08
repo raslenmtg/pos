@@ -275,7 +275,7 @@ class InventaireController extends Controller
                     ->where('business_id', $business_id)
                     ->where('location_id', $inventory->location_id)
                     ->where('type', 'stock_adjustment')
-                    ->whereIn('adjustment_type', ['inventory', 'Ajustement'])
+                    ->where('adjustment_type', 'inventory')
                     ->with('stock_adjustment_lines')
                     ->first()
                 : null;
@@ -693,7 +693,7 @@ class InventaireController extends Controller
             ->where('business_id', $business_id)
             ->where('location_id', $location_id)
             ->where('type', 'stock_adjustment')
-            ->whereIn('adjustment_type', ['inventory', 'Ajustement'])
+            ->where('adjustment_type', 'inventory')
             ->with('stock_adjustment_lines')
             ->firstOrFail();
         $this->lockInventoryVariations($transaction->stock_adjustment_lines->pluck('variation_id')->all());

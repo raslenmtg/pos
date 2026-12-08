@@ -65,7 +65,7 @@ class StockAdjustmentController extends Controller
                     ->where('transactions.type', 'stock_adjustment')
                     ->where(function ($query) {
                         $query->whereNull('transactions.adjustment_type')
-                            ->orWhereNotIn('transactions.adjustment_type', ['inventory', 'Ajustement']);
+                            ->orWhere('transactions.adjustment_type', '!=', 'inventory');
                     })
                     ->select(
                         'transactions.id',
@@ -304,7 +304,7 @@ class StockAdjustmentController extends Controller
                     ->where('transactions.type', 'stock_adjustment')
                     ->where(function ($query) {
                         $query->whereNull('transactions.adjustment_type')
-                            ->orWhereNotIn('transactions.adjustment_type', ['inventory', 'Ajustement']);
+                            ->orWhere('transactions.adjustment_type', '!=', 'inventory');
                     })
                     ->with(['stock_adjustment_lines', 'location', 'business', 'stock_adjustment_lines.variation', 'stock_adjustment_lines.variation.product', 'stock_adjustment_lines.variation.product_variation', 'stock_adjustment_lines.lot_details'])
                     ->firstOrFail();
@@ -338,7 +338,7 @@ class StockAdjustmentController extends Controller
             ->where('type', 'stock_adjustment')
             ->where(function ($query) {
                 $query->whereNull('adjustment_type')
-                    ->orWhereNotIn('adjustment_type', ['inventory', 'Ajustement']);
+                    ->orWhere('adjustment_type', '!=', 'inventory');
             });
 
         $permitted_locations = auth()->user()->permitted_locations();
@@ -555,7 +555,7 @@ class StockAdjustmentController extends Controller
                 ->where('type', 'stock_adjustment')
                 ->where(function ($query) {
                     $query->whereNull('adjustment_type')
-                        ->orWhereNotIn('adjustment_type', ['inventory', 'Ajustement']);
+                        ->orWhere('adjustment_type', '!=', 'inventory');
                 });
 
             $permitted_locations = auth()->user()->permitted_locations();
@@ -680,7 +680,7 @@ class StockAdjustmentController extends Controller
                     ->where('type', 'stock_adjustment')
                     ->where(function ($query) {
                         $query->whereNull('adjustment_type')
-                            ->orWhereNotIn('adjustment_type', ['inventory', 'Ajustement']);
+                            ->orWhere('adjustment_type', '!=', 'inventory');
                     });
 
                 $permitted_locations = auth()->user()->permitted_locations();

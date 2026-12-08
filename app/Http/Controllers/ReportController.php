@@ -1217,7 +1217,7 @@ class ReportController extends Controller
                             ->where('type', 'stock_adjustment')
                             ->where(function ($query) {
                                 $query->whereNull('adjustment_type')
-                                    ->orWhereNotIn('adjustment_type', ['inventory', 'Ajustement']);
+                                    ->orWhere('adjustment_type', '!=', 'inventory');
                             });
 
             //Check for permitted locations of a user

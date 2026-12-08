@@ -3183,7 +3183,7 @@ class TransactionUtil extends Util
                         $source_lines = DB::table('stock_adjustment_lines as sal')
                             ->join('transactions as source_transaction', 'sal.transaction_id', '=', 'source_transaction.id')
                             ->where('source_transaction.type', 'stock_adjustment')
-                            ->whereIn('source_transaction.adjustment_type', ['inventory', 'Ajustement'])
+                            ->where('source_transaction.adjustment_type', 'inventory')
                             ->where('source_transaction.business_id', $business['id'])
                             ->where('source_transaction.location_id', $business['location_id'])
                             ->where('sal.variation_id', $line->variation_id)
@@ -4504,6 +4504,14 @@ class TransactionUtil extends Util
         }
 
         if (in_array('stock_adjustment', $transaction_types)) {
+            // Inventory reconciliation is a balance correction, not an operational loss.
+            // Keep it out of P&L adjustment/recovery totals and the closing-stock adjustment.
+            $query->where(function ($adjustment_query) {
+                $adjustment_query->where('transactions.type', '!=', 'stock_adjustment')
+                    ->orWhereNull('transactions.adjustment_type')
+                    ->orWhere('transactions.adjustment_type', '!=', 'inventory');
+            });
+
             $query->addSelect(
                 DB::raw("SUM(IF(transactions.type='stock_adjustment', final_total, 0)) as total_adjustment"),
                 DB::raw("SUM(IF(transactions.type='stock_adjustment', total_amount_recovered, 0)) as total_recovered")
