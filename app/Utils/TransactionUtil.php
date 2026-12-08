@@ -3275,8 +3275,8 @@ class TransactionUtil extends Util
                 }
 
 
-                //If overselling not allowed through exception else create mapping with blank purchase_line_id
-                if (! $allow_overselling) {
+                // Only reject or create an overselling mapping when quantity remains unallocated.
+                if (! $allow_overselling && (float) $qty_selling > 0) {
                     $variation = Variation::find($line->variation_id);
                     $mismatch_name = $product->name;
                     if (! empty($variation->sub_sku)) {
@@ -3311,7 +3311,7 @@ class TransactionUtil extends Util
                     $location_name = optional(BusinessLocation::find($business['location_id']))->name;
                     \Log::emergency($mismatch_error.' Business: '.$business_name.' Location: '.$location_name);
                     throw new PurchaseSellMismatch($mismatch_error);
-                } else {
+                } elseif ($allow_overselling && (float) $qty_selling > 0) {
                     // Preserve the correct mapping type when overselling is enabled.
                     // Stock adjustment mappings are reversed by stock_adjustment_line_id.
                     if ($mapping_type == 'stock_adjustment') {
