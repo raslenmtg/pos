@@ -5686,7 +5686,7 @@ class TransactionUtil extends Util
         $data['total_inventory_adjustment'] = $transaction_totals['total_inventory_adjustment'] ?? 0;
 
          // Keep inventory reconciliation in stock valuation, but not in the loss expense/net profit.
-         $data['closing_stock'] = $data['closing_stock'] - $data['total_adjustment'] - ($transaction_totals['total_inventory_adjustment'] ?? 0);
+         $data['closing_stock'] = $data['closing_stock'] - $data['total_adjustment'] - $data['total_inventory_adjustment'];
 
         $data['total_reward_amount'] = ! empty($total_reward_amount) ? $total_reward_amount : 0;
 
