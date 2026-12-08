@@ -3271,7 +3271,6 @@ class TransactionUtil extends Util
                         }
                     }
                 }
-            }
 
 
                 //If overselling not allowed through exception else create mapping with blank purchase_line_id
