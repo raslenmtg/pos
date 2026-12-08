@@ -10,7 +10,6 @@ use App\InventoryLine;
 use App\Transaction;
 use App\Variation;
 use App\VariationLocationDetails;
-use App\Utils\InventorySurplusUtil;
 use App\Utils\ModuleUtil;
 use App\Utils\ProductUtil;
 use App\Utils\TransactionUtil;
@@ -27,18 +26,11 @@ class InventaireController extends Controller
 
     protected $moduleUtil;
 
-    protected $inventorySurplusUtil;
-
-    public function __construct(
-        ProductUtil $productUtil,
-        TransactionUtil $transactionUtil,
-        ModuleUtil $moduleUtil,
-        InventorySurplusUtil $inventorySurplusUtil
-    ) {
+    public function __construct(ProductUtil $productUtil, TransactionUtil $transactionUtil, ModuleUtil $moduleUtil)
+    {
         $this->productUtil = $productUtil;
         $this->transactionUtil = $transactionUtil;
         $this->moduleUtil = $moduleUtil;
-        $this->inventorySurplusUtil = $inventorySurplusUtil;
     }
 
     public function index(Request $request)
@@ -295,8 +287,7 @@ class InventaireController extends Controller
 
             $this->reverseAndDeleteLinkedAdjustment(
                 $inventory->stock_adjustment_transaction_id,
-                $inventory->location_id,
-                $inventory->id
+                $inventory->location_id
             );
 
             $inventory_date = ! empty($request->input('inventory_date')) ?
@@ -333,17 +324,12 @@ class InventaireController extends Controller
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
-            $msg = __('messages.something_went_wrong');
-            if (get_class($e) == \App\Exceptions\PurchaseSellMismatch::class) {
-                $msg = $e->getMessage();
-            }
-
             return redirect()
                 ->back()
                 ->withInput()
                 ->with('status', [
                     'success' => 0,
-                    'msg' => $msg,
+                    'msg' => __('messages.something_went_wrong'),
                 ]);
         }
     }
@@ -362,8 +348,7 @@ class InventaireController extends Controller
                 DB::beginTransaction();
                 $this->reverseAndDeleteLinkedAdjustment(
                     $inventory->stock_adjustment_transaction_id,
-                    $inventory->location_id,
-                    $inventory->id
+                    $inventory->location_id
                 );
                 $inventory->delete();
                 DB::commit();
@@ -376,13 +361,6 @@ class InventaireController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
-
-            if (get_class($e) == \App\Exceptions\PurchaseSellMismatch::class) {
-                return [
-                    'success' => 0,
-                    'msg' => $e->getMessage(),
-                ];
-            }
         }
 
         return [
@@ -692,38 +670,13 @@ class InventaireController extends Controller
             $this->transactionUtil->mapPurchaseSell($business, $positive_lines, 'stock_adjustment');
         }
 
-        // A surplus (negative adjustment line) already increased the stock quantity above, but
-        // sales allocate from purchase lines. Give the extra units a purchase line so they can be sold.
-        $surplus_lines = collect($created_lines)->filter(function ($line) {
-            return (float) $line->quantity < 0;
-        })->map(function ($line) {
-            return [
-                'product_id' => $line->product_id,
-                'variation_id' => $line->variation_id,
-                'quantity' => abs((float) $line->quantity),
-                'unit_price' => $line->unit_price,
-            ];
-        })->values();
-
-        if ($surplus_lines->isNotEmpty()) {
-            $this->inventorySurplusUtil->createLot(
-                $inventory,
-                $surplus_lines,
-                $inventory->updated_by ?: $inventory->created_by
-            );
-        }
-
         $this->transactionUtil->activityLog($stock_adjustment, 'added', null, [], false);
 
         return $stock_adjustment->id;
     }
 
-    protected function reverseAndDeleteLinkedAdjustment($transaction_id, $location_id, $inventory_id = null)
+    protected function reverseAndDeleteLinkedAdjustment($transaction_id, $location_id)
     {
-        // Remove the purchase lines created for the surplus first: this refuses (before anything
-        // is changed) when those units were already sold.
-        $this->inventorySurplusUtil->deleteLots($inventory_id);
-
         if (empty($transaction_id)) {
             return;
         }
