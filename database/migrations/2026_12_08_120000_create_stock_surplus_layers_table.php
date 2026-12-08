@@ -58,27 +58,33 @@ return new class extends Migration
                 't.created_at as transaction_created_at'
             )
             ->orderBy('sal.id')
-            ->get();
+            ->chunk(1000, function ($source_lines) {
+                $layer_rows = [];
 
-        foreach ($source_lines as $line) {
-            $quantity = abs((float) $line->quantity);
-            if ($quantity <= 0) {
-                continue;
-            }
+                foreach ($source_lines as $line) {
+                    $quantity = abs((float) $line->quantity);
+                    if ($quantity <= 0) {
+                        continue;
+                    }
 
-            DB::table('stock_surplus_layers')->insert([
-                'source_stock_adjustment_line_id' => $line->id,
-                'business_id' => $line->business_id,
-                'location_id' => $line->location_id,
-                'product_id' => $line->product_id,
-                'variation_id' => $line->variation_id,
-                'quantity_added' => $quantity,
-                'quantity_remaining' => $quantity,
-                'unit_price' => $line->unit_price,
-                'created_at' => $line->created_at ?: $line->transaction_created_at,
-                'updated_at' => $line->updated_at ?: $line->transaction_created_at,
-            ]);
-        }
+                    $layer_rows[] = [
+                        'source_stock_adjustment_line_id' => $line->id,
+                        'business_id' => $line->business_id,
+                        'location_id' => $line->location_id,
+                        'product_id' => $line->product_id,
+                        'variation_id' => $line->variation_id,
+                        'quantity_added' => $quantity,
+                        'quantity_remaining' => $quantity,
+                        'unit_price' => $line->unit_price,
+                        'created_at' => $line->created_at ?: $line->transaction_created_at,
+                        'updated_at' => $line->updated_at ?: $line->transaction_created_at,
+                    ];
+                }
+
+                if (! empty($layer_rows)) {
+                    DB::table('stock_surplus_layers')->insert($layer_rows);
+                }
+            });
 
         // Existing zero-purchase-line mappings predate source-layer references.
         // Consume their net quantities from the oldest eligible layers so those
