@@ -1214,7 +1214,8 @@ class ReportController extends Controller
         //Return the details in ajax call
         if ($request->ajax()) {
             $query = Transaction::where('business_id', $business_id)
-                            ->where('type', 'stock_adjustment');
+                            ->where('type', 'stock_adjustment')
+                            ->whereNot('adjustment_type', 'inventory');
 
             //Check for permitted locations of a user
             $permitted_locations = auth()->user()->permitted_locations();
