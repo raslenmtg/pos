@@ -3066,6 +3066,12 @@ class TransactionUtil extends Util
                 ->where('PL.product_id', $line->product_id)
                 ->where('PL.variation_id', $line->variation_id);
 
+            // Keep all purchase-backed stock separate from expiry/lot filters. Stock that
+            // belongs to an expired or explicitly unselected lot is not inventory surplus.
+            $total_purchase_quantity_available = (float) (clone $query)->sum(
+                DB::raw("(PL.quantity - ( $qty_sum_query ))")
+            );
+
             //If product expiry is enabled then check for on expiry conditions
             if ($stop_selling_expired && empty($purchase_line_id)) {
                 $stop_before = request()->session()->get('business')['stop_selling_before'];
@@ -3172,64 +3178,101 @@ class TransactionUtil extends Util
             }
 
             if (! ($qty_selling == 0 || is_null($qty_selling))) {
-                //If overselling not allowed through exception else create mapping with blank purchase_line_id
-                if (! $allow_overselling) {
-                    $variation = Variation::find($line->variation_id);
-                    $mismatch_name = $product->name;
-                    if (! empty($variation->sub_sku)) {
-                        $mismatch_name .= ' '.'SKU: '.$variation->sub_sku;
-                    }
-                    if (! empty($qty_selling)) {
-                        $mismatch_name .= ' '.'Quantity: '.abs($qty_selling);
-                    }
+                // Allow the remainder only when it is backed by on-hand surplus beyond every
+                // remaining purchase lot. Keep a zero-purchase-line marker for sale edits/returns.
+                if (
+                    ($mapping_type == 'purchase' || $mapping_type == 'stock_adjustment') &&
+                    empty($line->lot_no_line_id) &&
+                    empty($purchase_line_id)
+                ) {
+                    $stock_after_adjustment = (float) (VariationLocationDetails::where('variation_id', $line->variation_id)
+                        ->where('location_id', $business['location_id'])
+                        ->value('qty_available') ?? 0);
+                    $surplus_available = max(0, round(
+                        $stock_after_adjustment + (float) $line->quantity - $total_purchase_quantity_available,
+                        4
+                    ));
 
-                    if ($mapping_type == 'purchase') {
-                        $mismatch_error = trans(
-                            'messages.purchase_sell_mismatch_exception',
-                            ['product' => $mismatch_name]
-                        );
-
-                        if ($stop_selling_expired) {
-                            $mismatch_error .= __('lang_v1.available_stock_expired');
+                    if ($qty_selling <= $surplus_available) {
+                        if ($mapping_type == 'purchase') {
+                            $purchase_sell_map[] = [
+                                'sell_line_id' => $line->id,
+                                'purchase_line_id' => 0,
+                                'quantity' => $qty_selling,
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                            ];
+                        } else {
+                            $purchase_adjustment_map[] = [
+                                'stock_adjustment_line_id' => $line->id,
+                                'purchase_line_id' => 0,
+                                'quantity' => $qty_selling,
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                            ];
                         }
-                    } elseif ($mapping_type == 'stock_adjustment') {
-                        $mismatch_error = trans(
-                            'messages.purchase_stock_adjustment_mismatch_exception',
-                            ['product' => $mismatch_name]
-                        );
-                    } else {
-                        $mismatch_error = trans(
-                            'lang_v1.quantity_mismatch_exception',
-                            ['product' => $mismatch_name]
-                        );
-                    }
-
-                    $business_name = optional(Business::find($business['id']))->name;
-                    $location_name = optional(BusinessLocation::find($business['location_id']))->name;
-                    \Log::emergency($mismatch_error.' Business: '.$business_name.' Location: '.$location_name);
-                    throw new PurchaseSellMismatch($mismatch_error);
-                } else {
-                    // Preserve the correct mapping type when overselling is enabled.
-                    // Stock adjustment mappings are reversed by stock_adjustment_line_id.
-                    if ($mapping_type == 'stock_adjustment') {
-                        $purchase_adjustment_map[] = [
-                            'stock_adjustment_line_id' => $line->id,
-                            'purchase_line_id' => 0,
-                            'quantity' => $qty_selling,
-                            'created_at' => \Carbon::now(),
-                            'updated_at' => \Carbon::now(),
-                        ];
-                    } else {
-                        $purchase_sell_map[] = [
-                            'sell_line_id' => $line->id,
-                            'purchase_line_id' => 0,
-                            'quantity' => $qty_selling,
-                            'created_at' => \Carbon::now(),
-                            'updated_at' => \Carbon::now(),
-                        ];
+                        $qty_selling = 0;
                     }
                 }
-            }
+
+                if (! ($qty_selling == 0 || is_null($qty_selling))) {
+                    if (! $allow_overselling) {
+                        $variation = Variation::find($line->variation_id);
+                        $mismatch_name = $product->name;
+                        if (! empty($variation->sub_sku)) {
+                            $mismatch_name .= ' '.'SKU: '.$variation->sub_sku;
+                        }
+                        if (! empty($qty_selling)) {
+                            $mismatch_name .= ' '.'Quantity: '.abs($qty_selling);
+                        }
+
+                        if ($mapping_type == 'purchase') {
+                            $mismatch_error = trans(
+                                'messages.purchase_sell_mismatch_exception',
+                                ['product' => $mismatch_name]
+                            );
+
+                            if ($stop_selling_expired) {
+                                $mismatch_error .= __('lang_v1.available_stock_expired');
+                            }
+                        } elseif ($mapping_type == 'stock_adjustment') {
+                            $mismatch_error = trans(
+                                'messages.purchase_stock_adjustment_mismatch_exception',
+                                ['product' => $mismatch_name]
+                            );
+                        } else {
+                            $mismatch_error = trans(
+                                'lang_v1.quantity_mismatch_exception',
+                                ['product' => $mismatch_name]
+                            );
+                        }
+
+                        $business_name = optional(Business::find($business['id']))->name;
+                        $location_name = optional(BusinessLocation::find($business['location_id']))->name;
+                        \Log::emergency($mismatch_error.' Business: '.$business_name.' Location: '.$location_name);
+                        throw new PurchaseSellMismatch($mismatch_error);
+                    } else {
+                        // Preserve the correct mapping type when overselling is enabled.
+                        // Stock adjustment mappings are reversed by stock_adjustment_line_id.
+                        if ($mapping_type == 'stock_adjustment') {
+                            $purchase_adjustment_map[] = [
+                                'stock_adjustment_line_id' => $line->id,
+                                'purchase_line_id' => 0,
+                                'quantity' => $qty_selling,
+                                'created_at' => \Carbon::now(),
+                                'updated_at' => \Carbon::now(),
+                            ];
+                        } else {
+                            $purchase_sell_map[] = [
+                                'sell_line_id' => $line->id,
+                                'purchase_line_id' => 0,
+                                'quantity' => $qty_selling,
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                            ];
+                        }
+                    }
+                }
 
             //Insert the mapping
             if (! empty($purchase_adjustment_map)) {
@@ -3282,8 +3325,10 @@ class TransactionUtil extends Util
             if (! empty($sell_purchases)) {
                 //Decrease the quantity sold of products
                 foreach ($sell_purchases as $row) {
-                    PurchaseLine::where('id', $row['purchase_line_id'])
-                        ->decrement('quantity_sold', $row['quantity']);
+                    if ((int) $row['purchase_line_id'] > 0) {
+                        PurchaseLine::where('id', $row['purchase_line_id'])
+                            ->decrement('quantity_sold', $row['quantity']);
+                    }
 
                     $sell_purchase_ids[] = $row['id'];
                 }
@@ -4517,18 +4562,20 @@ class TransactionUtil extends Util
             ->where('sale.type', 'sell')
             ->where('sale.status', 'final')
             ->join('products as P', 'transaction_sell_lines.product_id', '=', 'P.id')
+            ->leftJoin('variations as V', 'transaction_sell_lines.variation_id', '=', 'V.id')
             ->where('sale.business_id', $business_id)
             ->where('transaction_sell_lines.children_type', '!=', 'combo');
         //If type combo: find childrens, sale price parent - get PP of childrens
         $query->select(DB::raw('SUM(IF (TSPL.id IS NULL AND P.type="combo", ( 
-            SELECT Sum((tspl2.quantity - tspl2.qty_returned) * (tsl.unit_price_inc_tax - pl2.purchase_price_inc_tax)) AS total
+            SELECT Sum((tspl2.quantity - tspl2.qty_returned) * (tsl.unit_price_inc_tax - COALESCE(pl2.purchase_price_inc_tax, v2.dpp_inc_tax))) AS total
                 FROM transaction_sell_lines AS tsl
                     JOIN transaction_sell_lines_purchase_lines AS tspl2
                 ON tsl.id=tspl2.sell_line_id 
-                JOIN purchase_lines AS pl2 
-                ON tspl2.purchase_line_id = pl2.id 
+                LEFT JOIN purchase_lines AS pl2 
+                ON tspl2.purchase_line_id = pl2.id
+                    LEFT JOIN variations AS v2 ON v2.id = tsl.variation_id
                 WHERE tsl.parent_sell_line_id = transaction_sell_lines.id), IF(P.enable_stock=0,(transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned) * transaction_sell_lines.unit_price_inc_tax,   
-                (TSPL.quantity - TSPL.qty_returned) * (transaction_sell_lines.unit_price_inc_tax - PL.purchase_price_inc_tax)) )) AS gross_profit')
+                (TSPL.quantity - TSPL.qty_returned) * (transaction_sell_lines.unit_price_inc_tax - COALESCE(PL.purchase_price_inc_tax, V.dpp_inc_tax))) )) AS gross_profit')
             );
 
         if (! empty($start_date) && ! empty($end_date) && $start_date != $end_date) {
