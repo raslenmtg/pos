@@ -206,6 +206,7 @@ class ManufacturingService
                 '=',
                 'pl.id'
             )
+                ->leftJoin('transaction_sell_lines as tsl', 'transaction_sell_lines_purchase_lines.sell_line_id', '=', 'tsl.id')
                 ->leftJoin('stock_adjustment_lines as sal', 'transaction_sell_lines_purchase_lines.source_stock_adjustment_line_id', '=', 'sal.id')
                 ->leftJoin('variations as v', 'tsl.variation_id', '=', 'v.id')
                 ->whereIn('transaction_sell_lines_purchase_lines.sell_line_id', $sell_line_ids)
