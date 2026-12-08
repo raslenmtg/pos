@@ -20,7 +20,5 @@ return [
     'export_excel' => 'Export Excel',
     'export_pdf' => 'Export PDF',
     'no_products_selected_for_export' => 'No selected products to export',
-    'surplus_lot_note' => 'Surplus found in inventory :ref (lot that lets these quantities be sold)',
-    'surplus_lot_used' => 'This inventory cannot be edited or deleted: the surplus of ":product" has already been used (:quantity sold/adjusted). Create a new inventory to correct the difference.',
 ];
 
