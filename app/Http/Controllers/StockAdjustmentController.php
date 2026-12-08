@@ -63,7 +63,10 @@ class StockAdjustmentController extends Controller
                 ->leftJoin('users as u', 'transactions.created_by', '=', 'u.id')
                     ->where('transactions.business_id', $business_id)
                     ->where('transactions.type', 'stock_adjustment')
-                    ->whereNot('transactions.adjustment_type', 'inventory')
+                    ->where(function ($query) {
+                        $query->whereNull('transactions.adjustment_type')
+                            ->orWhere('transactions.adjustment_type', '!=', 'inventory');
+                    })
                     ->select(
                         'transactions.id',
                         'transaction_date',
@@ -180,6 +183,7 @@ class StockAdjustmentController extends Controller
 
         try {
             $input_data = $request->only(['location_id', 'transaction_date', 'adjustment_type', 'additional_notes', 'total_amount_recovered', 'final_total', 'ref_no']);
+            $this->validateLossAdjustmentType($input_data['adjustment_type'] ?? null);
             $business_id = $request->session()->get('user.business_id');
 
             //Check subscription before opening a transaction to avoid returning with an open transaction.
@@ -298,8 +302,12 @@ class StockAdjustmentController extends Controller
         $stock_adjustment = Transaction::where('transactions.business_id', $business_id)
                     ->where('transactions.id', $id)
                     ->where('transactions.type', 'stock_adjustment')
+                    ->where(function ($query) {
+                        $query->whereNull('transactions.adjustment_type')
+                            ->orWhere('transactions.adjustment_type', '!=', 'inventory');
+                    })
                     ->with(['stock_adjustment_lines', 'location', 'business', 'stock_adjustment_lines.variation', 'stock_adjustment_lines.variation.product', 'stock_adjustment_lines.variation.product_variation', 'stock_adjustment_lines.lot_details'])
-                    ->first();
+                    ->firstOrFail();
 
         $lot_n_exp_enabled = false;
         if (request()->session()->get('business.enable_lot_number') == 1 || request()->session()->get('business.enable_product_expiry') == 1) {
@@ -327,7 +335,11 @@ class StockAdjustmentController extends Controller
         $business_id = request()->session()->get('user.business_id');
 
         $stock_adjustment_query = Transaction::where('business_id', $business_id)
-            ->where('type', 'stock_adjustment');
+            ->where('type', 'stock_adjustment')
+            ->where(function ($query) {
+                $query->whereNull('adjustment_type')
+                    ->orWhere('adjustment_type', '!=', 'inventory');
+            });
 
         $permitted_locations = auth()->user()->permitted_locations();
         if ($permitted_locations != 'all') {
@@ -528,6 +540,7 @@ class StockAdjustmentController extends Controller
 
         try {
             $business_id = $request->session()->get('user.business_id');
+            $this->validateLossAdjustmentType($request->input('adjustment_type'));
 
             //Check if subscribed or not
             if (! $this->moduleUtil->isSubscribed($business_id)) {
@@ -539,7 +552,11 @@ class StockAdjustmentController extends Controller
             DB::beginTransaction();
 
             $stock_adjustment_query = Transaction::where('business_id', $business_id)
-                ->where('type', 'stock_adjustment');
+                ->where('type', 'stock_adjustment')
+                ->where(function ($query) {
+                    $query->whereNull('adjustment_type')
+                        ->orWhere('adjustment_type', '!=', 'inventory');
+                });
 
             $permitted_locations = auth()->user()->permitted_locations();
             if ($permitted_locations != 'all') {
@@ -660,7 +677,11 @@ class StockAdjustmentController extends Controller
                 $business_id = request()->session()->get('user.business_id');
                 $stock_adjustment_query = Transaction::where('business_id', $business_id)
                     ->where('id', $id)
-                    ->where('type', 'stock_adjustment');
+                    ->where('type', 'stock_adjustment')
+                    ->where(function ($query) {
+                        $query->whereNull('adjustment_type')
+                            ->orWhere('adjustment_type', '!=', 'inventory');
+                    });
 
                 $permitted_locations = auth()->user()->permitted_locations();
                 if ($permitted_locations != 'all') {
@@ -714,6 +735,22 @@ class StockAdjustmentController extends Controller
         }
 
         return $output;
+    }
+
+    /**
+     * Only operational loss reasons may be submitted through the loss-adjustment workflow.
+     * Inventory reconciliation transactions are created exclusively by InventaireController.
+     */
+    private function validateLossAdjustmentType($type)
+    {
+        $allowed_types = [
+            'normal', 'abnormal', 'theft', 'expired', 'damaged',
+            'transport_damage', 'unknown', 'other',
+        ];
+
+        if (! is_string($type) || ! in_array($type, $allowed_types, true)) {
+            throw new \InvalidArgumentException('Invalid stock loss reason.');
+        }
     }
 
     /**
@@ -881,6 +918,10 @@ class StockAdjustmentController extends Controller
                     ->where('t.id', $transaction_id)
                     ->where('t.business_id', $business_id)
                     ->where('t.type', 'stock_adjustment')
+                    ->where(function ($query) {
+                        $query->whereNull('t.adjustment_type')
+                            ->orWhere('t.adjustment_type', '!=', 'inventory');
+                    })
                     ->where('t.location_id', $location_id)
                     ->where('sal.variation_id', $variation_id)
                     ->exists();
@@ -998,7 +1039,7 @@ class StockAdjustmentController extends Controller
                 'transaction_date' => \Carbon::now()->format('Y-m-d'),
                 'total_amount_recovered' => 0,
                 'location_id' => $purchase_line->transaction->location_id,
-                'adjustment_type' => 'normal',
+                'adjustment_type' => 'expired',
                 'final_total' => $final_total,
                 'ref_no' => $this->productUtil->generateReferenceNumber('stock_adjustment', $ref_count),
             ];

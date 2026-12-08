@@ -3183,6 +3183,7 @@ class TransactionUtil extends Util
                         $source_lines = DB::table('stock_adjustment_lines as sal')
                             ->join('transactions as source_transaction', 'sal.transaction_id', '=', 'source_transaction.id')
                             ->where('source_transaction.type', 'stock_adjustment')
+                            ->where('source_transaction.adjustment_type', 'inventory')
                             ->where('source_transaction.business_id', $business['id'])
                             ->where('source_transaction.location_id', $business['location_id'])
                             ->where('sal.variation_id', $line->variation_id)
