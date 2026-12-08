@@ -4616,23 +4616,25 @@ class TransactionUtil extends Util
                 '=',
                 'PL.id'
             )
+            ->leftJoin('stock_adjustment_lines as SAL', 'TSPL.source_stock_adjustment_line_id', '=', 'SAL.id')
+            ->leftJoin('variations as Vcost', 'transaction_sell_lines.variation_id', '=', 'Vcost.id')
             ->where('sale.type', 'sell')
             ->where('sale.status', 'final')
             ->join('products as P', 'transaction_sell_lines.product_id', '=', 'P.id')
             ->where('sale.business_id', $business_id)
             ->where('transaction_sell_lines.children_type', '!=', 'combo');
         //If type combo: find childrens, sale price parent - get PP of childrens
-        $query->select(DB::raw('SUM(IF (TSPL.id IS NULL AND P.type="combo", ( 
-            SELECT Sum((tspl2.quantity - tspl2.qty_returned) * (tsl.unit_price_inc_tax - pl2.purchase_price_inc_tax)) AS total
+        $query->select(DB::raw('SUM(IF (TSPL.id IS NULL AND P.type="combo", (
+            SELECT SUM((tspl2.quantity - tspl2.qty_returned) * (tsl.unit_price_inc_tax - COALESCE(pl2.purchase_price_inc_tax, NULLIF(sal2.unit_price, 0), v2.dpp_inc_tax)))
                 FROM transaction_sell_lines AS tsl
-                    JOIN transaction_sell_lines_purchase_lines AS tspl2
-                ON tsl.id=tspl2.sell_line_id 
-                JOIN purchase_lines AS pl2 
-                ON tspl2.purchase_line_id = pl2.id 
-                WHERE tsl.parent_sell_line_id = transaction_sell_lines.id), IF(P.enable_stock=0,(transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned) * transaction_sell_lines.unit_price_inc_tax,   
-                (TSPL.quantity - TSPL.qty_returned) * (transaction_sell_lines.unit_price_inc_tax - PL.purchase_price_inc_tax)) )) AS gross_profit')
+                LEFT JOIN transaction_sell_lines_purchase_lines AS tspl2 ON tsl.id = tspl2.sell_line_id
+                LEFT JOIN purchase_lines AS pl2 ON tspl2.purchase_line_id = pl2.id
+                LEFT JOIN stock_adjustment_lines AS sal2 ON tspl2.source_stock_adjustment_line_id = sal2.id
+                LEFT JOIN variations AS v2 ON tsl.variation_id = v2.id
+                WHERE tsl.parent_sell_line_id = transaction_sell_lines.id
+            ), IF(P.enable_stock=0,(transaction_sell_lines.quantity - transaction_sell_lines.quantity_returned) * transaction_sell_lines.unit_price_inc_tax,
+                (TSPL.quantity - TSPL.qty_returned) * (transaction_sell_lines.unit_price_inc_tax - COALESCE(PL.purchase_price_inc_tax, NULLIF(SAL.unit_price, 0), Vcost.dpp_inc_tax)) )) AS gross_profit')
             );
-
         if (! empty($start_date) && ! empty($end_date) && $start_date != $end_date) {
             $query->whereDate('sale.transaction_date', '>=', $start_date)
                 ->whereDate('sale.transaction_date', '<=', $end_date);
