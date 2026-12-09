@@ -758,6 +758,10 @@ function get_purchase_entry_row(product_id, variation_id) {
         if ($('#is_purchase_order').length) {
             data.is_purchase_order = true;
         }
+        // edit purchase table has no selling price column: keep new rows aligned with it
+        if ($('#purchase_entry_table').data('hide-sell-price')) {
+            data.hide_sell_price = 1;
+        }
         $.ajax({
             method: 'POST',
             url: '/purchases/get_purchase_entry_row',

@@ -8,7 +8,7 @@
 @endphp
 <div class="table-responsive">
     <table class="table table-condensed table-bordered table-th-green text-center table-striped" 
-    id="purchase_entry_table">
+    id="purchase_entry_table" data-hide-sell-price="1">
         <thead>
               <tr>
                 <th>#</th>

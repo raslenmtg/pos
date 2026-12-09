@@ -1134,6 +1134,7 @@ class PurchaseController extends Controller
             $business_id = request()->session()->get('user.business_id');
             $location_id = $request->input('location_id');
             $is_purchase_order = $request->has('is_purchase_order');
+            $hide_sell_price = $request->has('hide_sell_price');
             $supplier_id = $request->input('supplier_id');
 
             $hide_tax = 'hide';
@@ -1180,6 +1181,7 @@ class PurchaseController extends Controller
                         'hide_tax',
                         'sub_units',
                         'is_purchase_order',
+                        'hide_sell_price',
                         'last_purchase_line'
                     ));
             }

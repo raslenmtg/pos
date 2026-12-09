@@ -165,6 +165,7 @@
             {!! Form::text('purchases[' . $row_count . '][profit_percent]', number_format($variation->profit_percent, $currency_precision, $currency_details->decimal_separator, $currency_details->thousand_separator), ['class' => 'form-control input-sm input_number profit_percent', 'required']); !!}
         </td>--}}
         @if(empty($is_purchase_order))
+        @if(empty($hide_sell_price))
         <td>
 {{--            @if(session('business.enable_editing_product_from_purchase'))--}}
 {{--                {!! Form::text('purchases[' . $row_count . '][default_sell_price]', number_format($variation->sell_price_inc_tax, $currency_precision, $currency_details->decimal_separator, $currency_details->thousand_separator), ['class' => 'form-control input-sm input_number default_sell_price', 'required']); !!}--}}
@@ -172,6 +173,7 @@
                 {{ number_format($variation->sell_price_inc_tax, $currency_precision, $currency_details->decimal_separator, $currency_details->thousand_separator)}}
 {{--            @endif--}}
         </td>
+        @endif
 
         @if(session('business.enable_product_expiry'))
             <td style="text-align: left;">
