@@ -26,6 +26,19 @@
 			Mousetrap.bind('{{$shortcuts["pos"]["cancel"]}}', function(e) {
 				e.preventDefault();
 				$('#pos-cancel').trigger('click');
+
+				//The confirmation dialog (SweetAlert danger mode) focuses "Cancel" by default, so pressing
+				//Enter would only dismiss it. Move focus to the confirm button so shortcut + Enter cancels the sale.
+				var focus_tries = 0;
+				var focus_confirm = setInterval(function() {
+					var $confirm_btn = $('.swal-overlay--show-modal .swal-button--confirm');
+					if ($confirm_btn.length) {
+						$confirm_btn.focus();
+					}
+					if ($confirm_btn.length || ++focus_tries > 20) {
+						clearInterval(focus_confirm);
+					}
+				}, 25);
 			});
 		@endif
 
