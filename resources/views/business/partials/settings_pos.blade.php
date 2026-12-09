@@ -20,33 +20,9 @@
                     </td>
                 </tr>
                 <tr>
-                    <td>@lang('sale.finalize'):</td>
-                    <td>
-                        {!! Form::text('shortcuts[pos][pay_n_ckeckout]', !empty($shortcuts["pos"]["pay_n_ckeckout"]) ? $shortcuts["pos"]["pay_n_ckeckout"] : null, ['class' => 'form-control']); !!}
-                    </td>
-                </tr>
-                <tr>
-                    <td>@lang('sale.draft'):</td>
-                    <td>
-                        {!! Form::text('shortcuts[pos][draft]', !empty($shortcuts["pos"]["draft"]) ? $shortcuts["pos"]["draft"] : null, ['class' => 'form-control']); !!}
-                    </td>
-                </tr>
-                <tr>
                     <td>@lang('messages.cancel'):</td>
                     <td>
                         {!! Form::text('shortcuts[pos][cancel]', !empty($shortcuts["pos"]["cancel"]) ? $shortcuts["pos"]["cancel"] : null, ['class' => 'form-control']); !!}
-                    </td>
-                </tr>
-                <tr>
-                    <td>@lang('lang_v1.recent_product_quantity'):</td>
-                    <td>
-                        {!! Form::text('shortcuts[pos][recent_product_quantity]', !empty($shortcuts["pos"]["recent_product_quantity"]) ? $shortcuts["pos"]["recent_product_quantity"] : null, ['class' => 'form-control']); !!}
-                    </td>
-                </tr>
-                <tr>
-                    <td>@lang('lang_v1.weighing_scale'):</td>
-                    <td>
-                        {!! Form::text('shortcuts[pos][weighing_scale]', !empty($shortcuts["pos"]["weighing_scale"]) ? $shortcuts["pos"]["weighing_scale"] : null, ['class' => 'form-control']); !!}
                     </td>
                 </tr>
             </table>
@@ -58,33 +34,15 @@
                     <th>@lang('business.keyboard_shortcut')</th>
                 </tr>
                 <tr>
-                    <td>@lang('sale.edit_discount'):</td>
-                    <td>
-                        {!! Form::text('shortcuts[pos][edit_discount]', !empty($shortcuts["pos"]["edit_discount"]) ? $shortcuts["pos"]["edit_discount"] : null, ['class' => 'form-control']); !!}
-                    </td>
-                </tr>
-                <tr>
-                    <td>@lang('sale.edit_order_tax'):</td>
-                    <td>
-                        {!! Form::text('shortcuts[pos][edit_order_tax]', !empty($shortcuts["pos"]["edit_order_tax"]) ? $shortcuts["pos"]["edit_order_tax"] : null, ['class' => 'form-control']); !!}
-                    </td>
-                </tr>
-                <tr>
-                    <td>@lang('sale.add_payment_row'):</td>
-                    <td>
-                        {!! Form::text('shortcuts[pos][add_payment_row]', !empty($shortcuts["pos"]["add_payment_row"]) ? $shortcuts["pos"]["add_payment_row"] : null, ['class' => 'form-control']); !!}
-                    </td>
-                </tr>
-                <tr>
-                    <td>@lang('sale.finalize_payment'):</td>
-                    <td>
-                        {!! Form::text('shortcuts[pos][finalize_payment]', !empty($shortcuts["pos"]["finalize_payment"]) ? $shortcuts["pos"]["finalize_payment"] : null, ['class' => 'form-control']); !!}
-                    </td>
-                </tr>
-                <tr>
                     <td>@lang('lang_v1.add_new_product'):</td>
                     <td>
                         {!! Form::text('shortcuts[pos][add_new_product]', !empty($shortcuts["pos"]["add_new_product"]) ? $shortcuts["pos"]["add_new_product"] : null, ['class' => 'form-control']); !!}
+                    </td>
+                </tr>
+                <tr>
+                    <td>@lang('lang_v1.recent_product_quantity'):</td>
+                    <td>
+                        {!! Form::text('shortcuts[pos][recent_product_quantity]', !empty($shortcuts["pos"]["recent_product_quantity"]) ? $shortcuts["pos"]["recent_product_quantity"] : null, ['class' => 'form-control']); !!}
                     </td>
                 </tr>
             </table>
