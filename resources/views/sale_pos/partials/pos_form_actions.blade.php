@@ -47,7 +47,7 @@
                     <button type="button"
                         class="tw-font-bold tw-text-gray-700 tw-text-xs md:tw-text-sm tw-flex tw-flex-col tw-items-center tw-justify-center tw-gap-1 @if ($pos_settings['disable_draft'] != 0) hide @endif"
                         id="pos-draft" @if (!empty($only_payment)) disabled @endif><i
-                            class="fas fa-edit tw-text-[#009ce4]"></i> @lang('sale.draft')</button>
+                            class="fas fa-edit tw-text-[#009ce4]"></i> {{ucfirst(__('sale.draft'))}}</button>
                 @endif
 
                 @if (!Gate::check('disable_quotation') || auth()->user()->can('superadmin') || auth()->user()->can('admin'))
@@ -80,7 +80,7 @@
                         </button>
                     @endif
                 @endif
-                @if (!Gate::check('disable_card') || auth()->user()->can('superadmin') || auth()->user()->can('admin'))
+                @if (!Gate::check('disable_card') )
                     <button type="button"
                         class="tw-font-bold tw-text-gray-700 tw-cursor-pointer tw-text-xs md:tw-text-sm tw-flex tw-flex-col tw-items-center tw-justify-center tw-gap-1  no-print @if (!empty($pos_settings['disable_suspend']))  @endif pos-express-finalize @if (!array_key_exists('card', $payment_types)) hide @endif @if ($is_mobile) col-xs-6 @endif"
                         data-pay_method="card" title="@lang('lang_v1.tooltip_express_checkout_card')">

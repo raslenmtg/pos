@@ -374,7 +374,7 @@ return [
     'detailed' => 'Détaillé',
     'detailed_with_purchase' => 'Détaillé (avec achat)',
     'disable' => 'Désactiver',
-    'disable_card' => 'Désactiver la carte',
+    'disable_card' => 'Désactiver paiement par carte',
     'disable_credit_sale_button' => 'Désactiver le bouton de vente à crédit',
     'disable_discount' => 'Désactiver la remise',
     'disable_draft' => 'Désactiver commande client',
