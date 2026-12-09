@@ -1,12 +1,29 @@
 <script type="text/javascript">
 	$(document).ready( function() {
+		//Let Alt+key shortcuts work while an input (e.g. the product search box) has focus.
+		//Plain keys and Shift+letter stay ignored there, so typing and barcode scanners are unaffected.
+		if (typeof Mousetrap !== 'undefined' && Mousetrap.prototype && !Mousetrap.prototype.altStopCallbackPatched) {
+			var originalStopCallback = Mousetrap.prototype.stopCallback;
+			Mousetrap.prototype.stopCallback = function(e, element, combo) {
+				if (e && e.altKey) {
+					return false;
+				}
+				return originalStopCallback.apply(this, arguments);
+			};
+			Mousetrap.prototype.altStopCallbackPatched = true;
+		}
+
 		//Shortcuts to go recent product quantity
 		@if(!empty($shortcuts["pos"]["recent_product_quantity"]))
 			shortcut_length_prev = 0;
 			shortcut_position_now = null;
 
 			Mousetrap.bind('{{$shortcuts["pos"]["recent_product_quantity"]}}', function(e, combo) {
-				
+				//e is a plain object when fired through Mousetrap.trigger() below
+				if (e && e.preventDefault) {
+					e.preventDefault();
+				}
+
 				var length_now = $('table#purchase_entry_table tr').length;
 
 				if(length_now != shortcut_length_prev){
@@ -49,6 +66,7 @@
 		//shortcut to go to add new products
 		@if(!empty($shortcuts["pos"]["add_new_product"]))
 			Mousetrap.bind('{{$shortcuts["pos"]["add_new_product"]}}', function(e) {
+				e.preventDefault();
 				$('input#search_product').focus().select();
 			});
 		@endif
