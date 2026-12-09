@@ -43,7 +43,7 @@ class DummyBusinessSeeder extends Seeder
 
         DB::statement('SET FOREIGN_KEY_CHECKS = 0');
 
-        $shortcuts = '{"pos":{"express_checkout":"shift+e","pay_n_ckeckout":"shift+p","draft":"shift+d","cancel":"shift+c","edit_discount":"shift+i","edit_order_tax":"shift+t","add_payment_row":"shift+r","finalize_payment":"shift+f","recent_product_quantity":"f2","add_new_product":"f4"}}';
+        $shortcuts = '{"pos":{"express_checkout":"alt+x","pay_n_ckeckout":"alt+p","draft":"alt+b","cancel":"alt+c","edit_discount":"alt+i","edit_order_tax":"alt+t","add_payment_row":"alt+r","finalize_payment":"alt+enter","recent_product_quantity":"alt+q","add_new_product":"alt+s"}}';
 
         $prefixes = '{"purchase":"PO","stock_transfer":"ST","stock_adjustment":"SA","sell_return":"CN","expense":"EP","contacts":"CO","purchase_payment":"PP","sell_payment":"SP","business_location":"BL"}';
 
