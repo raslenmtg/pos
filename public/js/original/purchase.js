@@ -331,6 +331,15 @@ $(document).ready(function() {
             row.find('input.purchase_unit_cost_without_discount'),
             true
         );
+        if (!purchase_before_discount) {
+            // base price missing (product default purchase price is 0): use the current unit cost
+            purchase_before_discount = __read_number(row.find('input.purchase_unit_cost'), true);
+            __write_number(
+                row.find('input.purchase_unit_cost_without_discount'),
+                purchase_before_discount,
+                true
+            );
+        }
 
         //Calculations.
         var purchase_before_tax =
