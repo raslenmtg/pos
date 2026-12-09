@@ -943,7 +943,7 @@ function update_table_total() {
             total_subtotal += __read_number($(this).find('.row_subtotal_after_tax_hidden'), true);
         });
 
-    $('#total_quantity').text(__number_f(total_quantity, false));
+    $('#total_quantity').text(__number_f(total_quantity, false,false,0));
     $('#total_st_before_tax').text(__currency_trans_from_en(total_st_before_tax, true, true));
     __write_number($('input#st_before_tax_input'), total_st_before_tax, true);
 

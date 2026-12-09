@@ -1,1 +1,1771 @@
-function get_purchase_entry_row(t,e){if(t){var a=$("#row_count").val(),n=$("#location_id").val(),_=$("#supplier_id").val(),r={product_id:t,row_count:a,variation_id:e,location_id:n,supplier_id:_};$("#is_purchase_order").length&&(r.is_purchase_order=!0),$.ajax({method:"POST",url:"/purchases/get_purchase_entry_row",dataType:"html",data:r,success:function(t){append_purchase_lines(t,a)}})}}function append_purchase_lines(t,e,a=!1){$(t).find(".purchase_quantity").each((function(){row=$(this).closest("tr"),$("#purchase_entry_table tbody").append(update_purchase_entry_row_values(row)),update_row_price_for_exchange_rate(row),update_inline_profit_percentage(row),update_table_total(),update_grand_total(),update_table_sr_number(),__getUnitMultiplier(row)>1&&row.find("select.sub_unit").trigger("change"),a&&row.find(".purchase_unit_cost_without_discount").length&&row.find(".purchase_unit_cost_without_discount").trigger("change")})),$(t).find(".purchase_quantity").length&&$("#row_count").val($(t).find(".purchase_quantity").length+parseInt(e))}function update_purchase_entry_row_values(t){if(void 0!==t){var e=__read_number(t.find(".purchase_quantity"),!0),a=__read_number(t.find(".purchase_unit_cost"),!0),n=e*a,_=parseFloat($("option:selected",t.find(".purchase_line_tax_id")).attr("data-tax_amount")),r=__calculate_amount("percentage",_,a),i=a+r,o=e*i;return t.find(".row_subtotal_before_tax").text(__currency_trans_from_en(n,!1,!0)),__write_number(t.find(".row_subtotal_before_tax_hidden"),n,!0),__write_number(t.find(".purchase_product_unit_tax"),r,!0),t.find(".purchase_product_unit_tax_text").text(__currency_trans_from_en(r,!1,!0)),t.find(".purchase_unit_cost_after_tax").text(__currency_trans_from_en(i,!0)),t.find(".row_subtotal_after_tax").text(__currency_trans_from_en(o,!1,!0)),__write_number(t.find(".row_subtotal_after_tax_hidden"),o,!0),t.find(".expiry_datepicker").each((function(){$(this).datepicker({autoclose:!0,format:datepicker_date_format})})),t}}function update_row_price_for_exchange_rate(t){var e=$("input#exchange_rate").val();if(1==e)return!0;var a=__read_number(t.find(".purchase_unit_cost_without_discount"),!0)/e;__write_number(t.find(".purchase_unit_cost_without_discount"),a,!0);var n=__read_number(t.find(".purchase_unit_cost"),!0)/e;__write_number(t.find(".purchase_unit_cost"),n,!0);var _=__read_number(t.find(".row_subtotal_before_tax_hidden"),!0)/e;t.find(".row_subtotal_before_tax").text(__currency_trans_from_en(_,!1,!0)),__write_number(t.find("input.row_subtotal_before_tax_hidden"),_,!0);var r=__read_number(t.find(".purchase_product_unit_tax"),!0)/e;__write_number(t.find("input.purchase_product_unit_tax"),r,!0),t.find(".purchase_product_unit_tax_text").text(__currency_trans_from_en(r,!1,!0));var i=__read_number(t.find(".purchase_unit_cost_after_tax"),!0)/e;__write_number(t.find("input.purchase_unit_cost_after_tax"),i,!0);var o=__read_number(t.find(".row_subtotal_after_tax_hidden"),!0)/e;__write_number(t.find("input.row_subtotal_after_tax_hidden"),o,!0),t.find(".row_subtotal_after_tax").text(__currency_trans_from_en(o,!1,!0))}function iraqi_dinnar_selling_price_adjustment(t){var e=__read_number(t.find("input.default_sell_price"),!0),a=e%250;a>=125?e+=250-a:e-=a,__write_number(t.find("input.default_sell_price"),e,!0),update_inline_profit_percentage(t)}function update_inline_profit_percentage(t){var e=__read_number(t.find("input.default_sell_price"),!0),a=$("input#exchange_rate").val();default_sell_price_in_base_currency=e/parseFloat(a);var n=__read_number(t.find("input.purchase_unit_cost_after_tax"),!0),_=__get_rate(n,default_sell_price_in_base_currency);__write_number(t.find("input.profit_percent"),_,!0)}function update_table_total(){var t=0,e=0,a=0;$("#purchase_entry_table tbody").find("tr").each((function(){t+=__read_number($(this).find(".purchase_quantity"),!0),e+=__read_number($(this).find(".row_subtotal_before_tax_hidden"),!0),a+=__read_number($(this).find(".row_subtotal_after_tax_hidden"),!0)})),$("#total_quantity").text(__number_f(t,!1)),$("#total_st_before_tax").text(__currency_trans_from_en(e,!0,!0)),__write_number($("input#st_before_tax_input"),e,!0),$("#total_subtotal").text(__currency_trans_from_en(a,!0,!0)),__write_number($("input#total_subtotal_input"),a,!0)}function update_grand_total(){__read_number($("input#st_before_tax_input"),!0);var t=__read_number($("input#total_subtotal_input"),!0),e=$("select#discount_type").val(),a=__read_number($("input#discount_amount"),!0),n=__calculate_amount(e,a,t);$("#discount_calculated_amount").text(__currency_trans_from_en(n,!0,!0));var _=parseFloat($("option:selected",$("#tax_id")).data("tax_amount")),r=__calculate_amount("percentage",_,t-n);__write_number($("input#tax_amount"),r),$("#tax_calculated_amount").text(__currency_trans_from_en(r,!0,!0));var i=__read_number($("input#shipping_charges"),!0),o=__read_number($("input#additional_expense_value_1"),!0),u=__read_number($("input#additional_expense_value_2"),!0),s=__read_number($("input#additional_expense_value_3"),!0),d=__read_number($("input#additional_expense_value_4"),!0),c=0;$("input#timbre_value").length&&(c=parseFloat($("input#timbre_value").val())||0),grand_total=t-n+r+i+o+u+s+d+c,__write_number($("input#grand_total_hidden"),grand_total,!0);var l=0;$("#payment_rows_div").find("input.payment-amount").each((function(){l+=__read_number($(this),!0)})),0===$("#payment_rows_div").length&&(l=__read_number($("input.payment-amount"),!0));var p=grand_total-l;$("#grand_total").text(__currency_trans_from_en(grand_total,!0,!0)),$("#payment_due").text(__currency_trans_from_en(p,!0,!0))}function update_table_sr_number(){var t=1;$("table#purchase_entry_table tbody").find(".sr_number").each((function(){$(this).text(t),t++}))}function toggle_search(){$("#location_id").val()?($("#search_product").removeAttr("disabled"),$("#search_product").focus()):$("#search_product").attr("disabled",!0)}function set_supplier_address(t){var e=[];t.supplier_business_name&&e.push(t.supplier_business_name),t.business_name&&e.push(t.business_name),t.name&&e.push("<br>"+t.name),t.text&&e.push("<br>"+t.text),t.address_line_1&&e.push("<br>"+t.address_line_1),t.address_line_2&&e.push("<br>"+t.address_line_2),t.city&&e.push("<br>"+t.city),t.state&&e.push(t.state),t.country&&e.push(t.country),t.zip_code&&e.push("<br>"+t.zip_code);var a=e.join(", ");$("#supplier_address_div").html(a)}function set_po_values(t){$("#shipping_details").val(t.shipping_details),$("#shipping_charges").val(__number_f(t.shipping_charges)),$("#shipping_custom_field_1").length&&$("#shipping_custom_field_1").val(t.shipping_custom_field_1),$("#shipping_custom_field_2").length&&$("#shipping_custom_field_2").val(t.shipping_custom_field_2),$("#shipping_custom_field_3").length&&$("#shipping_custom_field_3").val(t.shipping_custom_field_3),$("#shipping_custom_field_4").length&&$("#shipping_custom_field_4").val(t.shipping_custom_field_4),$("#shipping_custom_field_5").length&&$("#shipping_custom_field_5").val(t.shipping_custom_field_5),$("#additional_expense_key_1").val(t.additional_expense_key_1),$("#additional_expense_key_2").val(t.additional_expense_key_2),$("#additional_expense_key_3").val(t.additional_expense_key_3),$("#additional_expense_key_4").val(t.additional_expense_key_4),$("#additional_expense_value_1").val(__number_f(t.additional_expense_value_1)),$("#additional_expense_value_2").val(__number_f(t.additional_expense_value_2)),$("#additional_expense_value_3").val(__number_f(t.additional_expense_value_3)),$("#additional_expense_value_4").val(__number_f(t.additional_expense_value_4))}function submitQuickAddPurchaseContactForm(t){var e=$(t).serialize();$.ajax({method:"POST",url:$(t).attr("action"),dataType:"json",data:e,beforeSend:function(e){__disable_submit_button($(t).find('button[type="submit"]'))},success:function(t){if(1==t.success){var e=t.data.name;t.data.supplier_business_name&&(e+=t.data.supplier_business_name),$("select#supplier_id").append($("<option>",{value:t.data.id,text:e})),$("select#supplier_id").val(t.data.id).trigger("change"),$("div.contact_modal").modal("hide"),set_supplier_address(t.data),toastr.success(t.msg)}else toastr.error(t.msg)}})}function get_purchase_requisitions(){var t=$("#location_id").val();$("#purchase_requisition_ids").length&&""!==t&&$.ajax({url:"/get-purchase-requisitions/"+t,dataType:"json",success:function(t){$("#purchase_requisition_ids").select2("destroy").empty().select2({data:t}),$("#purchase_entry_table tbody").find("tr").each((function(){void 0!==$(this).data("purchase_requisition_id")&&$(this).remove()}))}})}$(document).ready((function(){$("input#iraqi_selling_price_adjustment").length>0?iraqi_selling_price_adjustment=!0:iraqi_selling_price_adjustment=!1,$("#transaction_date").datetimepicker({format:moment_date_format+" "+moment_time_format,ignoreReadonly:!0}),$("#delivery_date").datetimepicker({format:moment_date_format+" "+moment_time_format,ignoreReadonly:!0}),$("#supplier_id").select2({ajax:{url:"/purchases/get_suppliers",dataType:"json",delay:250,data:function(t){return{q:t.term,page:t.page}},processResults:function(t){return{results:t}}},minimumInputLength:1,escapeMarkup:function(t){return t},templateResult:function(t){return t.id?t.text+" - "+t.business_name+" ("+t.contact_id+")":t.text},language:{noResults:function(){var t=$("#supplier_id").data("select2").dropdown.$search.val();return'<button type="button" data-name="'+t+'" class="btn btn-link add_new_supplier"><i class="fa fa-plus-circle fa-lg" aria-hidden="true"></i>&nbsp; '+__translate("add_name_as_new_supplier",{name:t})+"</button>"}}}).on("select2:select",(function(t){var e=t.params.data;$("#pay_term_number").val(e.pay_term_number),$("#pay_term_type").val(e.pay_term_type),$("#advance_balance_text").text(__currency_trans_from_en(e.balance),!0),$("#advance_balance").val(e.balance),set_supplier_address(e)})),$(document).on("click",".add_new_supplier",(function(){$("#supplier_id").select2("close");var t=$(this).data("name");$(".contact_modal").find("input#name").val(t),$(".contact_modal").find("select#contact_type").val("supplier").closest("div.contact_type_div").addClass("hide"),$(".contact_modal").modal("show")})),$(document).on("shown.bs.modal",".contact_modal",(function(){$(this).css({"overflow-y":"auto","z-index":1650}),$(".modal-backdrop").last().css("z-index",1640)})),$("form#quick_add_contact").submit((function(t){t.preventDefault()})).validate({rules:{contact_id:{remote:{url:"/contacts/check-contacts-id",type:"post",data:{contact_id:function(){return $("#contact_id").val()},hidden_id:function(){return $("#hidden_id").length?$("#hidden_id").val():""}}}}},messages:{contact_id:{remote:LANG.contact_id_already_exists}},submitHandler:function(t){$.ajax({method:"POST",url:base_path+"/check-mobile",dataType:"json",data:{contact_id:function(){return $("#hidden_id").val()},mobile_number:function(){return $("#mobile").val()}},beforeSend:function(e){__disable_submit_button($(t).find('button[type="submit"]'))},success:function(e){1==e.is_mobile_exists?swal({title:LANG.sure,text:e.msg,icon:"warning",buttons:!0,dangerMode:!0}).then((e=>{e?submitQuickAddPurchaseContactForm(t):$("#mobile").select()})):submitQuickAddPurchaseContactForm(t)}})}}),$(".contact_modal").on("hidden.bs.modal",(function(){$("form#quick_add_contact").find('button[type="submit"]').removeAttr("disabled"),$("form#quick_add_contact")[0].reset()})),$("#search_product").length>0&&($("#search_product").autocomplete({source:function(t,e){$.getJSON("/purchases/get_products",{location_id:$("#location_id").val(),term:t.term},e)},minLength:2,response:function(t,e){if(1==e.content.length)e.item=e.content[0],$(this).data("ui-autocomplete")._trigger("select","autocompleteselect",e),$(this).autocomplete("close");else if(0==e.content.length){var a=$(this).data("ui-autocomplete").term;swal({title:LANG.no_products_found,text:__translate("add_name_as_new_product",{term:a}),buttons:[LANG.cancel,LANG.ok]}).then((t=>{if(t){var e=$(".quick_add_product_modal");$.ajax({url:"/products/quick_add?product_name="+a,dataType:"html",success:function(t){$(e).html(t).modal("show")}})}}))}},select:function(t,e){$(this).val(null),get_purchase_entry_row(e.item.product_id,e.item.variation_id)}}).autocomplete("instance")._renderItem=function(t,e){return $("<li>").append("<div>"+e.text+"</div>").appendTo(t)}),$(document).on("click",".remove_purchase_entry_row",(function(){swal({title:LANG.sure,icon:"warning",buttons:!0,dangerMode:!0}).then((t=>{t&&($(this).closest("tr").remove(),update_table_total(),update_grand_total(),update_table_sr_number())}))})),$(document).on("change",".purchase_quantity",(function(){var t=$(this).closest("tr"),e=__read_number($(this),!0),a=e*__read_number(t.find("input.purchase_unit_cost"),!0),n=e*__read_number(t.find("input.purchase_unit_cost"),!0);t.find(".row_subtotal_before_tax").text(__currency_trans_from_en(a,!1,!0)),__write_number(t.find("input.row_subtotal_before_tax_hidden"),a,!0),t.find(".row_subtotal_after_tax").text(__currency_trans_from_en(n,!1,!0)),__write_number(t.find("input.row_subtotal_after_tax_hidden"),n,!0),update_table_total(),update_grand_total()})),$(document).on("change",".purchase_unit_cost_without_discount",(function(){var t=__read_number($(this),!0),e=$(this).closest("tr"),a=__read_number(e.find("input.inline_discounts"),!0),n=__read_number(e.find("input.purchase_quantity"),!0),_=parseFloat(t)-__calculate_amount("percentage",a,t);__write_number(e.find("input.purchase_unit_cost"),_,!0);var r=n*_,i=parseFloat(e.find("select.purchase_line_tax_id").find(":selected").data("tax_amount")),o=__calculate_amount("percentage",i,_),u=_+o,s=n*u;e.find(".row_subtotal_before_tax").text(__currency_trans_from_en(r,!1,!0)),__write_number(e.find("input.row_subtotal_before_tax_hidden"),r,!0),__write_number(e.find("input.purchase_unit_cost_after_tax"),u,!0),e.find(".row_subtotal_after_tax").text(__currency_trans_from_en(s,!1,!0)),__write_number(e.find("input.row_subtotal_after_tax_hidden"),s,!0),e.find(".purchase_product_unit_tax_text").text(__currency_trans_from_en(o,!1,!0)),__write_number(e.find("input.purchase_product_unit_tax"),o,!0),update_inline_profit_percentage(e),update_table_total(),update_grand_total()})),$(document).on("change",".inline_discounts",(function(){var t=$(this).closest("tr"),e=__read_number($(this),!0),a=__read_number(t.find("input.purchase_quantity"),!0),n=__read_number(t.find("input.purchase_unit_cost_without_discount"),!0);n||(n=__read_number(t.find("input.purchase_unit_cost"),!0),__write_number(t.find("input.purchase_unit_cost_without_discount"),n,!0));var _=parseFloat(n)-__calculate_amount("percentage",e,n);__write_number(t.find("input.purchase_unit_cost"),_,!0);var r=a*_,i=parseFloat(t.find("select.purchase_line_tax_id").find(":selected").data("tax_amount")),o=__calculate_amount("percentage",i,_),u=_+o,s=a*u;t.find(".row_subtotal_before_tax").text(__currency_trans_from_en(r,!1,!0)),__write_number(t.find("input.row_subtotal_before_tax_hidden"),r,!0),__write_number(t.find("input.purchase_unit_cost_after_tax"),u,!0),t.find(".row_subtotal_after_tax").text(__currency_trans_from_en(s,!1,!0)),__write_number(t.find("input.row_subtotal_after_tax_hidden"),s,!0),t.find(".purchase_product_unit_tax_text").text(__currency_trans_from_en(o,!1,!0)),__write_number(t.find("input.purchase_product_unit_tax"),o,!0),update_inline_profit_percentage(t),update_table_total(),update_grand_total()})),$(document).on("change",".purchase_unit_cost",(function(){var t=$(this).closest("tr"),e=__read_number(t.find("input.purchase_quantity"),!0),a=__read_number($(this),!0),n=e*a,_=__read_number(t.find("input.inline_discounts"),!0),r=__get_principle(a,_,!0);__write_number(t.find("input.purchase_unit_cost_without_discount"),r,!0);var i=parseFloat(t.find("select.purchase_line_tax_id").find(":selected").data("tax_amount")),o=__calculate_amount("percentage",i,a),u=a+o,s=e*u;t.find(".row_subtotal_before_tax").text(__currency_trans_from_en(n,!1,!0)),__write_number(t.find("input.row_subtotal_before_tax_hidden"),n,!0),t.find(".purchase_product_unit_tax_text").text(__currency_trans_from_en(o,!1,!0)),__write_number(t.find("input.purchase_product_unit_tax"),o,!0),__write_number(t.find("input.purchase_unit_cost_after_tax"),u,!0),t.find(".row_subtotal_after_tax").text(__currency_trans_from_en(s,!1,!0)),__write_number(t.find("input.row_subtotal_after_tax_hidden"),s,!0),update_inline_profit_percentage(t),update_table_total(),update_grand_total()})),$(document).on("change","select.purchase_line_tax_id",(function(){var t=$(this).closest("tr"),e=__read_number(t.find(".purchase_unit_cost"),!0),a=__read_number(t.find("input.purchase_quantity"),!0),n=parseFloat($(this).find(":selected").data("tax_amount")),_=__calculate_amount("percentage",n,e),r=e+_,i=a*r;t.find(".purchase_product_unit_tax_text").text(__currency_trans_from_en(_,!1,!0)),__write_number(t.find("input.purchase_product_unit_tax"),_,!0),__write_number(t.find("input.purchase_unit_cost_after_tax"),r,!0),t.find(".row_subtotal_after_tax").text(__currency_trans_from_en(i,!1,!0)),__write_number(t.find("input.row_subtotal_after_tax_hidden"),i,!0),update_table_total(),update_grand_total()})),$(document).on("change",".purchase_unit_cost_after_tax",(function(){var t=$(this).closest("tr"),e=__read_number($(this),!0),a=__read_number(t.find("input.purchase_quantity"),!0),n=e*a,_=parseFloat(t.find("select.purchase_line_tax_id").find(":selected").data("tax_amount")),r=__get_principle(e,_),i=a*r,o=__calculate_amount("percentage",_,r),u=__read_number(t.find("input.inline_discounts"),!0),s=__get_principle(r,u,!0);__write_number(t.find("input.purchase_unit_cost_without_discount"),s,!0),t.find(".row_subtotal_after_tax").text(__currency_trans_from_en(n,!1,!0)),__write_number(t.find("input.row_subtotal_after_tax_hidden"),n,!0),__write_number(t.find(".purchase_unit_cost"),r,!0),t.find(".row_subtotal_before_tax").text(__currency_trans_from_en(i,!1,!0)),__write_number(t.find("input.row_subtotal_before_tax_hidden"),i,!0),t.find(".purchase_product_unit_tax_text").text(__currency_trans_from_en(o,!0,!0)),__write_number(t.find("input.purchase_product_unit_tax"),o),update_table_total(),update_grand_total()})),$("#tax_id, #discount_type, #discount_amount, input#shipping_charges,         #additional_expense_value_1, #additional_expense_value_2,         #additional_expense_value_3, #additional_expense_value_4").change((function(){update_grand_total()})),purchase_table=$("#purchase_table").DataTable({processing:!0,serverSide:!0,fixedHeader:!1,scrollY:"75vh",scrollX:!0,scrollCollapse:!0,ajax:{url:"/purchases",data:function(t){$("#purchase_list_filter_location_id").length&&(t.location_id=$("#purchase_list_filter_location_id").val()),$("#purchase_list_filter_supplier_id").length&&(t.supplier_id=$("#purchase_list_filter_supplier_id").val()),$("#purchase_list_filter_payment_status").length&&(t.payment_status=$("#purchase_list_filter_payment_status").val()),$("#purchase_list_filter_status").length&&(t.status=$("#purchase_list_filter_status").val());var e="",a="";$("#purchase_list_filter_date_range").val()&&(e=$("input#purchase_list_filter_date_range").data("daterangepicker").startDate.format("YYYY-MM-DD"),a=$("input#purchase_list_filter_date_range").data("daterangepicker").endDate.format("YYYY-MM-DD")),t.start_date=e,t.end_date=a,t=__datatable_ajax_callback(t)}},aaSorting:[[1,"desc"]],columns:[{data:"action",name:"action",orderable:!1,searchable:!1},{data:"transaction_date",name:"transaction_date"},{data:"ref_no",name:"ref_no"},{data:"location_name",name:"BS.name"},{data:"name",name:"contacts.name"},{data:"status",name:"status"},{data:"payment_status",name:"payment_status"},{data:"final_total",name:"final_total"},{data:"payment_due",name:"payment_due",orderable:!1,searchable:!1},{data:"added_by",name:"u.first_name"}],fnDrawCallback:function(t){__currency_convert_recursively($("#purchase_table"))},footerCallback:function(t,e,a,n,_){var r=0,i=0,o=0;for(var u in e){r+=$(e[u].final_total).data("orig-value")?parseFloat($(e[u].final_total).data("orig-value")):0;var s=$("<div>"+e[u].payment_due+"</div>");i+=s.find(".payment_due").data("orig-value")?parseFloat(s.find(".payment_due").data("orig-value")):0,o+=s.find(".purchase_return").data("orig-value")?parseFloat(s.find(".purchase_return").data("orig-value")):0}$(".footer_purchase_total").html(__currency_trans_from_en(r)),$(".footer_total_due").html(__currency_trans_from_en(i)),$(".footer_total_purchase_return_due").html(__currency_trans_from_en(o)),$(".footer_status_count").html(__count_status(e,"status")),$(".footer_payment_status_count").html(__count_status(e,"payment_status"))},createdRow:function(t,e,a){$(t).find("td:eq(5)").attr("class","clickable_td")}}),$(document).on("change","#purchase_list_filter_location_id,                     #purchase_list_filter_supplier_id, #purchase_list_filter_payment_status,                     #purchase_list_filter_status",(function(){purchase_table.ajax.reload()})),update_table_sr_number(),$(document).on("change",".mfg_date",(function(){var t=$(this).val(),e=moment(t,moment_date_format),a=parseFloat($(this).closest("td").find(".row_product_expiry").val()),n=$(this).closest("td").find(".row_product_expiry_type").val();t&&a&&n?(exp_date=e.add(a,n).format(moment_date_format),$(this).closest("td").find(".exp_date").datepicker("update",exp_date)):$(this).closest("td").find(".exp_date").datepicker("update","")})),$("#purchase_entry_table tbody").find(".expiry_datepicker").each((function(){$(this).datepicker({autoclose:!0,format:datepicker_date_format})})),$(document).on("change",".profit_percent",(function(){var t=$(this).closest("tr"),e=__read_number($(this),!0),a=__read_number(t.find("input.purchase_unit_cost_after_tax"),!0),n=parseFloat(a)+__calculate_amount("percentage",e,a),_=$("input#exchange_rate").val();__write_number(t.find("input.default_sell_price"),n*_,!0)})),$(document).on("change",".default_sell_price",(function(){update_inline_profit_percentage($(this).closest("tr"))})),$(document).on("click","a.delete-purchase",(function(t){t.preventDefault(),swal({title:LANG.sure,icon:"warning",buttons:!0,dangerMode:!0}).then((t=>{if(t){var e=$(this).attr("href");$.ajax({method:"DELETE",url:e,dataType:"json",success:function(t){1==t.success?(toastr.success(t.msg),purchase_table.ajax.reload()):toastr.error(t.msg)}})}}))})),$("table#purchase_entry_table").on("change","select.sub_unit",(function(){var t=$(this).closest("tr"),e=t.find("input.base_unit_cost").val(),a=t.find("input.base_unit_selling_price").val(),n=parseFloat($(this).find(":selected").data("multiplier")),_=a*n,r=e*n,i=t.find("input.default_sell_price");__write_number(i,_);var o=t.find("input.purchase_unit_cost_without_discount");__write_number(o,r),o.change()})),toggle_search()})),$(document).on("change","input.payment-amount",(function(){var t=__read_number($("input#grand_total_hidden"),!0),e=0;$("#payment_rows_div").find("input.payment-amount").each((function(){e+=__read_number($(this),!0)})),0===$("#payment_rows_div").length&&(e=__read_number($("input.payment-amount"),!0));var a=t-e;$("#payment_due").text(__currency_trans_from_en(a,!0,!0))})),$(document).on("click","button#submit_purchase_form",(function(t){if(t.preventDefault(),$("table#purchase_entry_table tbody tr").length<=0)return toastr.warning(LANG.no_products_added),$("input#search_product").select(),!1;$("form#add_purchase_form").validate({rules:{ref_no:{remote:{url:"/purchases/check_ref_number",type:"post",data:{ref_no:function(){return $("#ref_no").val()},contact_id:function(){return $("#supplier_id").val()},purchase_id:function(){return $("#purchase_id").length>0?$("#purchase_id").val():""}}}}},messages:{ref_no:{remote:LANG.ref_no_already_exists}}});var e=$(".payment_types_dropdown"),a=e.val(),n=e.closest(".payment_row");if(amount_element=n.find(".payment-amount"),account_dropdown=n.find(".account-dropdown"),"advance"==a?(max_value=$("#advance_balance").val(),msg=$("#advance_balance").data("error-msg"),amount_element.rules("add",{"max-value":max_value,messages:{"max-value":msg}}),account_dropdown&&account_dropdown.prop("disabled",!0)):(amount_element.rules("remove","max-value"),account_dropdown&&account_dropdown.prop("disabled",!1)),$(".enable_cash_denomination_for_payment_methods").length){var _=!0;a=(n=$(".enable_cash_denomination_for_payment_methods").closest(".payment_row")).find(".payment_types_dropdown").val();if(JSON.parse($(".enable_cash_denomination_for_payment_methods").val()).includes(a)&&n.find(".is_strict").length&&"1"===n.find(".is_strict").val())__read_number(n.find(".payment-amount"))!=n.find("input.denomination_total_amount").val()&&(_=!1);if(!_)return n.find(".cash_denomination_error").removeClass("hide"),toastr.error(n.find(".cash_denomination_error").text()),t.preventDefault(),!1;n.find(".cash_denomination_error").addClass("hide")}$("form#add_purchase_form").valid()&&($(this).attr("disabled",!0),$("form#add_purchase_form").submit())})),$(document).on("change","#location_id",(function(){get_purchase_requisitions(),toggle_search(),0===$("#is_purchase_order").length&&$("#purchase_entry_table tbody").html(""),update_table_total(),update_grand_total(),update_table_sr_number()})),$(document).on("shown.bs.modal",".quick_add_product_modal",(function(){var t=$("#location_id").val();t&&$(".quick_add_product_modal").find("#product_locations").val([t]).trigger("change")})),$(document).on("change","#supplier_id",(function(){$("#purchase_order_ids").length&&(contact_id=$(this).val(),$.ajax({url:"/get-purchase-orders/"+contact_id,dataType:"json",success:function(t){$("#purchase_order_ids").select2("destroy").empty().select2({data:t}),$("#purchase_entry_table tbody").find("tr").each((function(){void 0!==$(this).data("purchase_order_id")&&$(this).remove()}))}}))})),$("#purchase_order_ids").on("select2:select",(function(t){var e=t.params.data.id,a=$("#row_count").val();$.ajax({url:"/get-purchase-order-lines/"+e+"?row_count="+a,dataType:"json",success:function(t){set_po_values(t.po),append_purchase_lines(t.html,a)}})})),$("#purchase_order_ids").on("select2:unselect",(function(t){var e=t.params.data.id;$("#purchase_entry_table tbody").find("tr").each((function(){void 0!==$(this).data("purchase_order_id")&&$(this).data("purchase_order_id")==e&&$(this).remove()}))})),$("div#import_product_dz").length&&$("div#import_product_dz").dropzone({url:base_path+"/import-purchase-products",paramName:"file",autoProcessQueue:!1,addRemoveLinks:!0,uploadMultiple:!1,maxFiles:1,init:function(){this.on("addedfile",(function(t){""==$("#location_id").val()&&(this.removeFile(t),toastr.error("select location first"))})),this.on("maxfilesexceeded",(function(t){this.removeAllFiles(),this.addFile(t)})),this.on("sending",(function(t,e,a){a.append("location_id",$("#location_id").val()),a.append("row_count",$("#row_count").val())}))},acceptedFiles:".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel",headers:{"X-CSRF-TOKEN":$('meta[name="csrf-token"]').attr("content")},success:function(t,e){if(e.success){toastr.success(e.msg);var a=$("#row_count").val();append_purchase_lines(e.html,a,!0),this.removeAllFiles(),$("#import_purchase_products_modal").modal("hide")}else toastr.error(e.msg)}}),$(document).on("click","#import_purchase_products",(function(){Dropzone.forElement("#import_product_dz").processQueue()})),$("#purchase_requisition_ids").on("select2:select",(function(t){var e=t.params.data.id,a=$("#row_count").val();$.ajax({url:"/get-purchase-requisition-lines/"+e+"?row_count="+a,dataType:"json",success:function(t){append_purchase_lines(t.html,a)}})})),$("#purchase_requisition_ids").on("select2:unselect",(function(t){var e=t.params.data.id;$("#purchase_entry_table tbody").find("tr").each((function(){void 0!==$(this).data("purchase_requisition_id")&&$(this).data("purchase_requisition_id")==e&&$(this).remove()}))})),$(document).ready((function(){var t=[];$(document).on("change","#location_id",(function(){$("#location_id").val()?$("#invoice_scan_btn").prop("disabled",!1):$("#invoice_scan_btn").prop("disabled",!0)}));var e="Importer une facture.",a="Aucun produit trouvé",n="messages.something_went_wrong",_="Produits ajoutés",r="Veuillez sélectionner";$("#invoice_scan_modal").on("show.bs.modal",(function(){$("#ocr_step_upload").show(),$("#ocr_step_review").hide(),$("#ocr_confirm_btn").hide(),$("#ocr_invoice_file").val(""),$("#ocr_review_tbody").empty(),t=[]})),$("#ocr_upload_btn").on("click",(function(){var _=document.getElementById("ocr_invoice_file");if(_.files.length){var i=$("#supplier_id").val(),u=new FormData;u.append("invoice_file",_.files[0]),i&&u.append("supplier_id",i),$("#ocr_upload_btn").prop("disabled",!0),$("#ocr_upload_spinner").show(),fetch("/invoice-scans/upload",{method:"POST",body:u,headers:{"X-CSRF-TOKEN":$('meta[name="csrf-token"]').attr("content"),"X-Requested-With":"XMLHttpRequest"}}).then((function(t){return t.json().then((function(e){return{ok:t.ok,data:e}}))})).then((function(e){if($("#ocr_upload_btn").prop("disabled",!1),$("#ocr_upload_spinner").hide(),e.ok&&e.data.success&&e.data.items.length>0){var n=e.data;if(t=n.items,n.invoice_date&&$("#transaction_date").data("DateTimePicker").date(moment(n.invoice_date)),n.ref_no&&$("#ref_no").val(n.ref_no),!$("#supplier_id").val())if(n.matched_supplier_id){var _=$("#supplier_id"),i=n.matched_supplier_id.toString();if(_.find("option[value='"+i+"']").length)_.val(i).trigger("change");else{var u=new Option(n.matched_supplier_name,i,!0,!0);_.append(u).trigger("change")}_.trigger({type:"select2:select",params:{data:{id:i,text:n.matched_supplier_name}}}),toastr.success("Fournisseur identifié: "+n.matched_supplier_name)}else n.supplier&&(n.supplier.name||n.supplier.tax_number)&&(toastr.info("Fournisseur non trouvé. Ouverture de la création..."),$(document).one("shown.bs.modal",".contact_modal",(function(){$(this).css({"overflow-y":"auto","z-index":1650}),$(".modal-backdrop").last().css("z-index",1640);var t=$(this).find("form"),e=n.supplier;t.find('input[name="contact_type_radio"][value="business"]').prop("checked",!0).trigger("change"),e.name&&t.find('input[name="supplier_business_name"]').val(e.name),e.tax_number&&t.find('input[name="tax_number"]').val(e.tax_number),e.mobile&&t.find('input[name="mobile"]').val(e.mobile),e.email&&t.find('input[name="email"]').val(e.email),e.city&&t.find('input[name="city"]').val(e.city),e.address_line_1&&t.find('input[name="address_line_1"]').val(e.address_line_1),e.zip_code&&t.find('input[name="zip_code"]').val(e.zip_code),e.state&&t.find('input[name="state"]').val(e.state),e.country&&t.find('input[name="country"]').val(e.country)})),$(".add_new_supplier").trigger("click"));d=t,(c=$("#ocr_review_tbody")).empty(),$.each(d,(function(t,e){var a=e.confidence?Math.round(100*e.confidence)+"%":"0%",n=e.confidence>=.8?"success":e.confidence>=.5?"warning":"danger",_='<div class="input-group" style="width:100%"><select class="form-control ocr-product-select" data-index="'+t+'">';_+='<option value="">-- '+r+" --</option>",e.product_id&&(_+='<option value="'+e.product_id+'" data-variation-id="'+(e.variation_id||"")+'" selected>'+o(e.product_name||"")+"</option>"),_+="</select>",e.product_id||(_+='<span class="input-group-btn">',_+='<button type="button" class="btn btn-primary btn-flat ocr-quick-add" data-name="'+o(e.ocr_text||"")+'" title="Ajouter le produit"><i class="fa fa-plus"></i></button>',_+="</span>"),_+="</div>";var i='<tr data-index="'+t+'"><td>'+o(e.ocr_text||"")+"</td><td>"+_+'</td><td><input type="number" class="form-control ocr-qty-input" value="'+(e.quantity||1)+'" min="0.01" step="0.01"></td><td><input type="number" class="form-control ocr-price-input" value="'+(e.unit_price||0)+'" min="0" step="0.01"></td><td><input type="number" class="form-control ocr-discount-input" value="'+(e.line_discount||0)+'" min="0" step="0.01"></td><td><span class="label label-'+n+'">'+a+"</span></td></tr>";c.append(i)})),$("#ocr_step_upload").hide(),$("#ocr_step_review").show(),$("#ocr_confirm_btn").show()}else{var s=e.data.message||a;toastr.warning(s)}var d,c})).catch((function(){$("#ocr_upload_btn").prop("disabled",!1),$("#ocr_upload_spinner").hide(),toastr.error(n)}))}else toastr.error(e)}));var i=null;function o(t){return $("<div>").text(t).html()}$(document).on("click",".ocr-quick-add",(function(){var e=$(this).closest("tr");i=e.data("index");var a=e.data("index"),n=t[a]||{},_=$(this).data("name"),r=n.sku||"",o=n.unit_price||"",u=n.tax_rate||"",s=$(".quick_add_product_modal"),d="/products/quick_add?product_name="+encodeURIComponent(_);$.ajax({url:d,dataType:"html",success:function(t){s.html(t).modal("show"),s.one("shown.bs.modal",(function(){if(s.css("z-index",1600),s.css("overflow-y","auto"),$(".modal-backdrop").last().css("z-index",1590),r&&s.find('input[name="sku"]').val(r),u){var t=parseInt(u);s.find("select#tax option").each((function(){if(-1!==$(this).text().indexOf(t))return s.find("select#tax").val($(this).val()).trigger("change"),!0,!1}))}if(o){var e=parseFloat(o),a=s.find("input#single_dpp_inc_tax");a.length>0&&(a.val(e),a.trigger("change"))}})),s.find("form#quick_add_product_form").on("submit",(function(t){t.preventDefault(),t.stopImmediatePropagation();var e=$(this).serialize();$.ajax({method:"POST",url:$(this).attr("action"),dataType:"json",data:e,success:function(t){if(t.success){if(toastr.success(t.msg),s.modal("hide"),null!==i){var e=$('#ocr_review_tbody tr[data-index="'+i+'"]'),a=e.find(".ocr-product-select"),n=t.product.name+" - "+(t.product.sku||""),_=t.product.id,r="";t.product.variations&&t.product.variations.length>0&&(r=t.product.variations[0].id);var o=new Option(n,_,!0,!0);$(o).attr("data-variation-id",r),a.append(o).trigger("change"),e.find(".ocr-quick-add").closest(".input-group-btn").remove()}}else toastr.error(t.msg)}})}))}})})),$("#ocr_confirm_btn").on("click",(function(){var e=$(this);e.prop("disabled",!0);var a=[];$("#ocr_review_tbody tr").each((function(){var e=$(this).data("index"),n=t[e]||{},_=$(this).find(".ocr-product-select"),r=_.val()?parseInt(_.val()):null,i=_.find(":selected").data("variation-id")||null,o=parseFloat($(this).find(".ocr-qty-input").val())||1,u=parseFloat($(this).find(".ocr-price-input").val())||0,s=parseFloat($(this).find(".ocr-discount-input").val())||0;a.push({ocr_text:n.ocr_text||"",product_id:r,variation_id:i,quantity:o,unit_price:u,line_discount:s})}));var r={_token:$('meta[name="csrf-token"]').attr("content"),supplier_id:$("#supplier_id").val(),items:a};$.ajax({url:"/invoice-scans/confirm",type:"POST",data:r,headers:{"X-CSRF-TOKEN":$('meta[name="csrf-token"]').attr("content")},success:function(t){var a;e.prop("disabled",!1),t.success&&($("#invoice_scan_modal").modal("hide"),a=t.items,$.each(a,(function(t,e){if(e.product_id){var a=$("#row_count").val(),n=$("#location_id").val(),_=$("#supplier_id").val(),r={product_id:e.product_id,variation_id:e.variation_id||0,row_count:a,location_id:n,supplier_id:_,_token:$('meta[name="csrf-token"]').attr("content")};$.ajax({method:"POST",url:"/purchases/get_purchase_entry_row",dataType:"html",data:r,success:function(t){var a=$("#row_count").val(),n=$(t);e.unit_price&&n.find(".purchase_unit_cost_without_discount").val(e.unit_price),e.quantity&&n.find(".purchase_quantity").val(e.quantity),e.line_discount&&n.find("input.inline_discounts").val(e.line_discount),append_purchase_lines(n,a,!0)}})}})),toastr.success(_))},error:function(t){e.prop("disabled",!1),toastr.error(n)}})}))}));
+$(document).ready(function() {
+    if ($('input#iraqi_selling_price_adjustment').length > 0) {
+        iraqi_selling_price_adjustment = true;
+    } else {
+        iraqi_selling_price_adjustment = false;
+    }
+
+    //Date picker
+    $('#transaction_date').datetimepicker({
+        format: moment_date_format + ' ' + moment_time_format,
+        ignoreReadonly: true,
+    });
+
+    $('#delivery_date').datetimepicker({
+        format: moment_date_format + ' ' + moment_time_format,
+        ignoreReadonly: true,
+    });
+
+    //get suppliers
+    $('#supplier_id').select2({
+        ajax: {
+            url: '/purchases/get_suppliers',
+            dataType: 'json',
+            delay: 250,
+            data: function(params) {
+                return {
+                    q: params.term, // search term
+                    page: params.page,
+                };
+            },
+            processResults: function(data) {
+                return {
+                    results: data,
+                };
+            },
+        },
+        minimumInputLength: 1,
+        escapeMarkup: function(m) {
+            return m;
+        },
+        templateResult: function(data) {
+            if (!data.id) {
+                return data.text;
+            }
+            var html = data.text + ' - ' + data.business_name + ' (' + data.contact_id + ')';
+            return html;
+        },
+        language: {
+            noResults: function() {
+                var name = $('#supplier_id')
+                    .data('select2')
+                    .dropdown.$search.val();
+                return (
+                    '<button type="button" data-name="' +
+                    name +
+                    '" class="btn btn-link add_new_supplier"><i class="fa fa-plus-circle fa-lg" aria-hidden="true"></i>&nbsp; ' +
+                    __translate('add_name_as_new_supplier', { name: name }) +
+                    '</button>'
+                );
+            },
+        },
+    }).on('select2:select', function (e) {
+        var data = e.params.data;
+        $('#pay_term_number').val(data.pay_term_number);
+        $('#pay_term_type').val(data.pay_term_type);
+        $('#advance_balance_text').text(__currency_trans_from_en(data.balance), true);
+        $('#advance_balance').val(data.balance);
+        set_supplier_address(data);
+    });
+
+    //Quick add supplier
+    $(document).on('click', '.add_new_supplier', function() {
+        $('#supplier_id').select2('close');
+        var name = $(this).data('name');
+        $('.contact_modal')
+            .find('input#name')
+            .val(name);
+        $('.contact_modal')
+            .find('select#contact_type')
+            .val('supplier')
+            .closest('div.contact_type_div')
+            .addClass('hide');
+        $('.contact_modal').modal('show');
+    });
+
+    // Fix scroll & z-index whenever contact_modal is stacked on top of another modal
+    $(document).on('shown.bs.modal', '.contact_modal', function() {
+        $(this).css({ 'overflow-y': 'auto', 'z-index': 1650 });
+        $('.modal-backdrop').last().css('z-index', 1640);
+    });
+
+    $('form#quick_add_contact')
+        .submit(function(e) {
+            e.preventDefault();
+        })
+        .validate({
+            rules: {
+                contact_id: {
+                    remote: {
+                        url: '/contacts/check-contacts-id',
+                        type: 'post',
+                        data: {
+                            contact_id: function() {
+                                return $('#contact_id').val();
+                            },
+                            hidden_id: function() {
+                                if ($('#hidden_id').length) {
+                                    return $('#hidden_id').val();
+                                } else {
+                                    return '';
+                                }
+                            },
+                        },
+                    },
+                },
+            },
+            messages: {
+                contact_id: {
+                    remote: LANG.contact_id_already_exists,
+                },
+            },
+            submitHandler: function(form) {
+                $.ajax({
+                    method: 'POST',
+                    url: base_path + '/check-mobile',
+                    dataType: 'json',
+                    data: {
+                        contact_id: function() {
+                            return $('#hidden_id').val();
+                        },
+                        mobile_number: function() {
+                            return $('#mobile').val();
+                        },
+                    },
+                    beforeSend: function(xhr) {
+                        __disable_submit_button($(form).find('button[type="submit"]'));
+                    },
+                    success: function(result) {
+                        if (result.is_mobile_exists == true) {
+                            swal({
+                                title: LANG.sure,
+                                text: result.msg,
+                                icon: 'warning',
+                                buttons: true,
+                                dangerMode: true,
+                            }).then(willContinue => {
+                                if (willContinue) {
+                                    submitQuickAddPurchaseContactForm(form);
+                                } else {
+                                    $('#mobile').select();
+                                }
+                            });
+
+                        } else {
+                            submitQuickAddPurchaseContactForm(form);
+                        }
+                    },
+                });
+            },
+        });
+    $('.contact_modal').on('hidden.bs.modal', function() {
+        $('form#quick_add_contact')
+            .find('button[type="submit"]')
+            .removeAttr('disabled');
+        $('form#quick_add_contact')[0].reset();
+    });
+
+    //Add products
+    if ($('#search_product').length > 0) {
+        $('#search_product')
+            .autocomplete({
+                source: function(request, response) {
+                    $.getJSON(
+                        '/purchases/get_products',
+                        { location_id: $('#location_id').val(), term: request.term },
+                        response
+                    );
+                },
+                minLength: 2,
+                response: function(event, ui) {
+                    if (ui.content.length == 1) {
+                        ui.item = ui.content[0];
+                        $(this)
+                            .data('ui-autocomplete')
+                            ._trigger('select', 'autocompleteselect', ui);
+                        $(this).autocomplete('close');
+                    } else if (ui.content.length == 0) {
+                        var term = $(this).data('ui-autocomplete').term;
+                        swal({
+                            title: LANG.no_products_found,
+                            text: __translate('add_name_as_new_product', { term: term }),
+                            buttons: [LANG.cancel, LANG.ok],
+                        }).then(value => {
+                            if (value) {
+                                var container = $('.quick_add_product_modal');
+                                $.ajax({
+                                    url: '/products/quick_add?product_name=' + term,
+                                    dataType: 'html',
+                                    success: function(result) {
+                                        $(container)
+                                            .html(result)
+                                            .modal('show');
+                                    },
+                                });
+                            }
+                        });
+                    }
+                },
+                select: function(event, ui) {
+                    $(this).val(null);
+                    get_purchase_entry_row(ui.item.product_id, ui.item.variation_id);
+                },
+            })
+            .autocomplete('instance')._renderItem = function(ul, item) {
+            return $('<li>')
+                .append('<div>' + item.text + '</div>')
+                .appendTo(ul);
+        };
+    }
+
+    $(document).on('click', '.remove_purchase_entry_row', function() {
+        swal({
+            title: LANG.sure,
+            icon: 'warning',
+            buttons: true,
+            dangerMode: true,
+        }).then(value => {
+            if (value) {
+                $(this)
+                    .closest('tr')
+                    .remove();
+                update_table_total();
+                update_grand_total();
+                update_table_sr_number();
+            }
+        });
+    });
+
+    //On Change of quantity
+    $(document).on('change', '.purchase_quantity', function() {
+        var row = $(this).closest('tr');
+        var quantity = __read_number($(this), true);
+        var purchase_before_tax = __read_number(row.find('input.purchase_unit_cost'), true);
+        var purchase_after_tax = __read_number(
+            row.find('input.purchase_unit_cost'),
+            true
+        );
+
+        //Calculate sub totals
+        var sub_total_before_tax = quantity * purchase_before_tax;
+        var sub_total_after_tax = quantity * purchase_after_tax;
+
+        row.find('.row_subtotal_before_tax').text(
+            __currency_trans_from_en(sub_total_before_tax, false, true)
+        );
+        __write_number(
+            row.find('input.row_subtotal_before_tax_hidden'),
+            sub_total_before_tax,
+            true
+        );
+
+        row.find('.row_subtotal_after_tax').text(
+            __currency_trans_from_en(sub_total_after_tax, false, true)
+        );
+        __write_number(row.find('input.row_subtotal_after_tax_hidden'), sub_total_after_tax, true);
+
+        update_table_total();
+        update_grand_total();
+    });
+
+    $(document).on('change', '.purchase_unit_cost_without_discount', function() {
+        var purchase_before_discount = __read_number($(this), true);
+
+        var row = $(this).closest('tr');
+        var discount_percent = __read_number(row.find('input.inline_discounts'), true);
+        var quantity = __read_number(row.find('input.purchase_quantity'), true);
+
+        //Calculations.
+        var purchase_before_tax =
+            parseFloat(purchase_before_discount) -
+            __calculate_amount('percentage', discount_percent, purchase_before_discount);
+
+        __write_number(row.find('input.purchase_unit_cost'), purchase_before_tax, true);
+
+        var sub_total_before_tax = quantity * purchase_before_tax;
+
+        //Tax
+        var tax_rate = parseFloat(
+            row
+                .find('select.purchase_line_tax_id')
+                .find(':selected')
+                .data('tax_amount')
+        );
+        var tax = __calculate_amount('percentage', tax_rate, purchase_before_tax);
+
+        var purchase_after_tax = purchase_before_tax + tax;
+        var sub_total_after_tax = quantity * purchase_after_tax;
+
+        row.find('.row_subtotal_before_tax').text(
+            __currency_trans_from_en(sub_total_before_tax, false, true)
+        );
+        __write_number(
+            row.find('input.row_subtotal_before_tax_hidden'),
+            sub_total_before_tax,
+            true
+        );
+
+        __write_number(row.find('input.purchase_unit_cost_after_tax'), purchase_after_tax, true);
+        row.find('.row_subtotal_after_tax').text(
+            __currency_trans_from_en(sub_total_after_tax, false, true)
+        );
+        __write_number(row.find('input.row_subtotal_after_tax_hidden'), sub_total_after_tax, true);
+
+        row.find('.purchase_product_unit_tax_text').text(
+            __currency_trans_from_en(tax, false, true)
+        );
+        __write_number(row.find('input.purchase_product_unit_tax'), tax, true);
+
+        update_inline_profit_percentage(row);
+        update_table_total();
+        update_grand_total();
+    });
+
+    $(document).on('change', '.inline_discounts', function() {
+        var row = $(this).closest('tr');
+
+        var discount_percent = __read_number($(this), true);
+
+        var quantity = __read_number(row.find('input.purchase_quantity'), true);
+        var purchase_before_discount = __read_number(
+            row.find('input.purchase_unit_cost_without_discount'),
+            true
+        );
+        if (!purchase_before_discount) {
+            // base price missing (product default purchase price is 0): use the current unit cost
+            purchase_before_discount = __read_number(row.find('input.purchase_unit_cost'), true);
+            __write_number(
+                row.find('input.purchase_unit_cost_without_discount'),
+                purchase_before_discount,
+                true
+            );
+        }
+
+        //Calculations.
+        var purchase_before_tax =
+            parseFloat(purchase_before_discount) -
+            __calculate_amount('percentage', discount_percent, purchase_before_discount);
+
+        __write_number(row.find('input.purchase_unit_cost'), purchase_before_tax, true);
+
+        var sub_total_before_tax = quantity * purchase_before_tax;
+
+        //Tax
+        var tax_rate = parseFloat(
+            row
+                .find('select.purchase_line_tax_id')
+                .find(':selected')
+                .data('tax_amount')
+        );
+        var tax = __calculate_amount('percentage', tax_rate, purchase_before_tax);
+
+        var purchase_after_tax = purchase_before_tax + tax;
+        var sub_total_after_tax = quantity * purchase_after_tax;
+
+        row.find('.row_subtotal_before_tax').text(
+            __currency_trans_from_en(sub_total_before_tax, false, true)
+        );
+        __write_number(
+            row.find('input.row_subtotal_before_tax_hidden'),
+            sub_total_before_tax,
+            true
+        );
+
+        __write_number(row.find('input.purchase_unit_cost_after_tax'), purchase_after_tax, true);
+        row.find('.row_subtotal_after_tax').text(
+            __currency_trans_from_en(sub_total_after_tax, false, true)
+        );
+        __write_number(row.find('input.row_subtotal_after_tax_hidden'), sub_total_after_tax, true);
+        row.find('.purchase_product_unit_tax_text').text(
+            __currency_trans_from_en(tax, false, true)
+        );
+        __write_number(row.find('input.purchase_product_unit_tax'), tax, true);
+
+        update_inline_profit_percentage(row);
+        update_table_total();
+        update_grand_total();
+    });
+
+    $(document).on('change', '.purchase_unit_cost', function() {
+        var row = $(this).closest('tr');
+        var quantity = __read_number(row.find('input.purchase_quantity'), true);
+        var purchase_before_tax = __read_number($(this), true);
+
+        var sub_total_before_tax = quantity * purchase_before_tax;
+
+        //Update unit cost price before discount
+        var discount_percent = __read_number(row.find('input.inline_discounts'), true);
+        var purchase_before_discount = __get_principle(purchase_before_tax, discount_percent, true);
+        __write_number(
+            row.find('input.purchase_unit_cost_without_discount'),
+            purchase_before_discount,
+            true
+        );
+
+        //Tax
+        var tax_rate = parseFloat(
+            row
+                .find('select.purchase_line_tax_id')
+                .find(':selected')
+                .data('tax_amount')
+        );
+        var tax = __calculate_amount('percentage', tax_rate, purchase_before_tax);
+
+        var purchase_after_tax = purchase_before_tax + tax;
+        var sub_total_after_tax = quantity * purchase_after_tax;
+
+        row.find('.row_subtotal_before_tax').text(
+            __currency_trans_from_en(sub_total_before_tax, false, true)
+        );
+        __write_number(
+            row.find('input.row_subtotal_before_tax_hidden'),
+            sub_total_before_tax,
+            true
+        );
+
+        row.find('.purchase_product_unit_tax_text').text(
+            __currency_trans_from_en(tax, false, true)
+        );
+        __write_number(row.find('input.purchase_product_unit_tax'), tax, true);
+
+        //row.find('.purchase_product_unit_tax_text').text( tax );
+        __write_number(row.find('input.purchase_unit_cost_after_tax'), purchase_after_tax, true);
+        row.find('.row_subtotal_after_tax').text(
+            __currency_trans_from_en(sub_total_after_tax, false, true)
+        );
+        __write_number(row.find('input.row_subtotal_after_tax_hidden'), sub_total_after_tax, true);
+
+        update_inline_profit_percentage(row);
+        update_table_total();
+        update_grand_total();
+    });
+
+    $(document).on('change', 'select.purchase_line_tax_id', function() {
+        var row = $(this).closest('tr');
+        var purchase_before_tax = __read_number(row.find('.purchase_unit_cost'), true);
+        var quantity = __read_number(row.find('input.purchase_quantity'), true);
+
+        //Tax
+        var tax_rate = parseFloat(
+            $(this)
+                .find(':selected')
+                .data('tax_amount')
+        );
+        var tax = __calculate_amount('percentage', tax_rate, purchase_before_tax);
+
+        //Purchase price
+        var purchase_after_tax = purchase_before_tax + tax;
+        var sub_total_after_tax = quantity * purchase_after_tax;
+
+        row.find('.purchase_product_unit_tax_text').text(
+            __currency_trans_from_en(tax, false, true)
+        );
+        __write_number(row.find('input.purchase_product_unit_tax'), tax, true);
+
+        __write_number(row.find('input.purchase_unit_cost_after_tax'), purchase_after_tax, true);
+
+        row.find('.row_subtotal_after_tax').text(
+            __currency_trans_from_en(sub_total_after_tax, false, true)
+        );
+        __write_number(row.find('input.row_subtotal_after_tax_hidden'), sub_total_after_tax, true);
+
+        update_table_total();
+        update_grand_total();
+    });
+
+    $(document).on('change', '.purchase_unit_cost_after_tax', function() {
+        var row = $(this).closest('tr');
+        var purchase_after_tax = __read_number($(this), true);
+        var quantity = __read_number(row.find('input.purchase_quantity'), true);
+
+        var sub_total_after_tax = purchase_after_tax * quantity;
+
+        //Tax
+        var tax_rate = parseFloat(
+            row
+                .find('select.purchase_line_tax_id')
+                .find(':selected')
+                .data('tax_amount')
+        );
+        var purchase_before_tax = __get_principle(purchase_after_tax, tax_rate);
+        var sub_total_before_tax = quantity * purchase_before_tax;
+        var tax = __calculate_amount('percentage', tax_rate, purchase_before_tax);
+
+        //Update unit cost price before discount
+        var discount_percent = __read_number(row.find('input.inline_discounts'), true);
+        var purchase_before_discount = __get_principle(purchase_before_tax, discount_percent, true);
+        __write_number(
+            row.find('input.purchase_unit_cost_without_discount'),
+            purchase_before_discount,
+            true
+        );
+
+        row.find('.row_subtotal_after_tax').text(
+            __currency_trans_from_en(sub_total_after_tax, false, true)
+        );
+        __write_number(row.find('input.row_subtotal_after_tax_hidden'), sub_total_after_tax, true);
+
+        __write_number(row.find('.purchase_unit_cost'), purchase_before_tax, true);
+
+        row.find('.row_subtotal_before_tax').text(
+            __currency_trans_from_en(sub_total_before_tax, false, true)
+        );
+        __write_number(
+            row.find('input.row_subtotal_before_tax_hidden'),
+            sub_total_before_tax,
+            true
+        );
+
+        row.find('.purchase_product_unit_tax_text').text(__currency_trans_from_en(tax, true, true));
+        __write_number(row.find('input.purchase_product_unit_tax'), tax);
+
+        update_table_total();
+        update_grand_total();
+    });
+
+    $('#tax_id, #discount_type, #discount_amount, input#shipping_charges, \
+        #additional_expense_value_1, #additional_expense_value_2, \
+        #additional_expense_value_3, #additional_expense_value_4').change(function() {
+        update_grand_total();
+    });
+
+    //Purchase table
+    purchase_table = $('#purchase_table').DataTable({
+        processing: true,
+        serverSide: true,
+        fixedHeader:false,
+        scrollY: "75vh",
+        scrollX:        true,
+        scrollCollapse: true,
+        ajax: {
+            url: '/purchases',
+            data: function(d) {
+                if ($('#purchase_list_filter_location_id').length) {
+                    d.location_id = $('#purchase_list_filter_location_id').val();
+                }
+                if ($('#purchase_list_filter_supplier_id').length) {
+                    d.supplier_id = $('#purchase_list_filter_supplier_id').val();
+                }
+                if ($('#purchase_list_filter_payment_status').length) {
+                    d.payment_status = $('#purchase_list_filter_payment_status').val();
+                }
+                if ($('#purchase_list_filter_status').length) {
+                    d.status = $('#purchase_list_filter_status').val();
+                }
+
+                var start = '';
+                var end = '';
+                if ($('#purchase_list_filter_date_range').val()) {
+                    start = $('input#purchase_list_filter_date_range')
+                        .data('daterangepicker')
+                        .startDate.format('YYYY-MM-DD');
+                    end = $('input#purchase_list_filter_date_range')
+                        .data('daterangepicker')
+                        .endDate.format('YYYY-MM-DD');
+                }
+                d.start_date = start;
+                d.end_date = end;
+
+                d = __datatable_ajax_callback(d);
+            },
+        },
+        aaSorting: [[1, 'desc']],
+        columns: [
+            { data: 'action', name: 'action', orderable: false, searchable: false },
+            { data: 'transaction_date', name: 'transaction_date' },
+            { data: 'ref_no', name: 'ref_no' },
+            { data: 'location_name', name: 'BS.name' },
+            { data: 'name', name: 'contacts.name' },
+            { data: 'status', name: 'status' },
+            { data: 'payment_status', name: 'payment_status' },
+            { data: 'final_total', name: 'final_total' },
+            { data: 'payment_due', name: 'payment_due', orderable: false, searchable: false },
+            { data: 'added_by', name: 'u.first_name' },
+        ],
+        fnDrawCallback: function(oSettings) {
+            __currency_convert_recursively($('#purchase_table'));
+        },
+        "footerCallback": function ( row, data, start, end, display ) {
+            var total_purchase = 0;
+            var total_due = 0;
+            var total_purchase_return_due = 0;
+            for (var r in data){
+                total_purchase += $(data[r].final_total).data('orig-value') ?
+                    parseFloat($(data[r].final_total).data('orig-value')) : 0;
+                var payment_due_obj = $('<div>' + data[r].payment_due + '</div>');
+                total_due += payment_due_obj.find('.payment_due').data('orig-value') ?
+                    parseFloat(payment_due_obj.find('.payment_due').data('orig-value')) : 0;
+
+                total_purchase_return_due += payment_due_obj.find('.purchase_return').data('orig-value') ?
+                    parseFloat(payment_due_obj.find('.purchase_return').data('orig-value')) : 0;
+            }
+
+            $('.footer_purchase_total').html(__currency_trans_from_en(total_purchase));
+            $('.footer_total_due').html(__currency_trans_from_en(total_due));
+            $('.footer_total_purchase_return_due').html(__currency_trans_from_en(total_purchase_return_due));
+            $('.footer_status_count').html(__count_status(data, 'status'));
+            $('.footer_payment_status_count').html(__count_status(data, 'payment_status'));
+        },
+        createdRow: function(row, data, dataIndex) {
+            $(row)
+                .find('td:eq(5)')
+                .attr('class', 'clickable_td');
+        },
+    });
+
+    $(document).on(
+        'change',
+        '#purchase_list_filter_location_id, \
+                    #purchase_list_filter_supplier_id, #purchase_list_filter_payment_status,\
+                     #purchase_list_filter_status',
+        function() {
+            purchase_table.ajax.reload();
+        }
+    );
+
+    update_table_sr_number();
+
+    $(document).on('change', '.mfg_date', function() {
+        var this_date = $(this).val();
+        var this_moment = moment(this_date, moment_date_format);
+        var expiry_period = parseFloat(
+            $(this)
+                .closest('td')
+                .find('.row_product_expiry')
+                .val()
+        );
+        var expiry_period_type = $(this)
+            .closest('td')
+            .find('.row_product_expiry_type')
+            .val();
+        if (this_date) {
+            if (expiry_period && expiry_period_type) {
+                exp_date = this_moment
+                    .add(expiry_period, expiry_period_type)
+                    .format(moment_date_format);
+                $(this)
+                    .closest('td')
+                    .find('.exp_date')
+                    .datepicker('update', exp_date);
+            } else {
+                $(this)
+                    .closest('td')
+                    .find('.exp_date')
+                    .datepicker('update', '');
+            }
+        } else {
+            $(this)
+                .closest('td')
+                .find('.exp_date')
+                .datepicker('update', '');
+        }
+    });
+
+    $('#purchase_entry_table tbody')
+        .find('.expiry_datepicker')
+        .each(function() {
+            $(this).datepicker({
+                autoclose: true,
+                format: datepicker_date_format,
+            });
+        });
+
+    $(document).on('change', '.profit_percent', function() {
+        var row = $(this).closest('tr');
+        var profit_percent = __read_number($(this), true);
+
+        var purchase_unit_cost = __read_number(row.find('input.purchase_unit_cost_after_tax'), true);
+        var default_sell_price =
+            parseFloat(purchase_unit_cost) +
+            __calculate_amount('percentage', profit_percent, purchase_unit_cost);
+        var exchange_rate = $('input#exchange_rate').val();
+        __write_number(
+            row.find('input.default_sell_price'),
+            default_sell_price * exchange_rate,
+            true
+        );
+    });
+
+    $(document).on('change', '.default_sell_price', function() {
+        var row = $(this).closest('tr');
+        update_inline_profit_percentage(row);
+    });
+
+    $(document).on('click', 'a.delete-purchase', function(e) {
+        e.preventDefault();
+        swal({
+            title: LANG.sure,
+            icon: 'warning',
+            buttons: true,
+            dangerMode: true,
+        }).then(willDelete => {
+            if (willDelete) {
+                var href = $(this).attr('href');
+                $.ajax({
+                    method: 'DELETE',
+                    url: href,
+                    dataType: 'json',
+                    success: function(result) {
+                        if (result.success == true) {
+                            toastr.success(result.msg);
+                            purchase_table.ajax.reload();
+                        } else {
+                            toastr.error(result.msg);
+                        }
+                    },
+                });
+            }
+        });
+    });
+
+    $('table#purchase_entry_table').on('change', 'select.sub_unit', function() {
+        var tr = $(this).closest('tr');
+        var base_unit_cost = tr.find('input.base_unit_cost').val();
+        var base_unit_selling_price = tr.find('input.base_unit_selling_price').val();
+
+        var multiplier = parseFloat(
+            $(this)
+                .find(':selected')
+                .data('multiplier')
+        );
+
+        var unit_sp = base_unit_selling_price * multiplier;
+        var unit_cost = base_unit_cost * multiplier;
+
+        var sp_element = tr.find('input.default_sell_price');
+        __write_number(sp_element, unit_sp);
+
+        var cp_element = tr.find('input.purchase_unit_cost_without_discount');
+        __write_number(cp_element, unit_cost);
+        cp_element.change();
+    });
+    toggle_search();
+});
+
+function get_purchase_entry_row(product_id, variation_id) {
+    if (product_id) {
+        var row_count = $('#row_count').val();
+        var location_id = $('#location_id').val();
+        var supplier_id = $('#supplier_id').val();
+        var data = {
+            product_id: product_id,
+            row_count: row_count,
+            variation_id: variation_id,
+            location_id: location_id,
+            supplier_id: supplier_id
+        };
+
+        if ($('#is_purchase_order').length) {
+            data.is_purchase_order = true;
+        }
+        $.ajax({
+            method: 'POST',
+            url: '/purchases/get_purchase_entry_row',
+            dataType: 'html',
+            data: data,
+            success: function(result) {
+                append_purchase_lines(result, row_count);
+            },
+        });
+    }
+}
+
+function append_purchase_lines(data, row_count, trigger_change = false) {
+    $(data)
+        .find('.purchase_quantity')
+        .each(function() {
+            row = $(this).closest('tr');
+
+            $('#purchase_entry_table tbody').append(
+                update_purchase_entry_row_values(row)
+            );
+            update_row_price_for_exchange_rate(row);
+
+            update_inline_profit_percentage(row);
+
+            update_table_total();
+            update_grand_total();
+            update_table_sr_number();
+
+            //Check if multipler is present then multiply it when a new row is added.
+            if(__getUnitMultiplier(row) > 1){
+                row.find('select.sub_unit').trigger('change');
+            }
+
+            if (trigger_change && row.find('.purchase_unit_cost_without_discount').length) {
+                row.find('.purchase_unit_cost_without_discount').trigger('change');
+            }
+        });
+    if ($(data).find('.purchase_quantity').length) {
+        $('#row_count').val(
+            $(data).find('.purchase_quantity').length + parseInt(row_count)
+        );
+    }
+}
+
+function update_purchase_entry_row_values(row) {
+    if (typeof row != 'undefined') {
+        var quantity = __read_number(row.find('.purchase_quantity'), true);
+        var unit_cost_price = __read_number(row.find('.purchase_unit_cost'), true);
+        var row_subtotal_before_tax = quantity * unit_cost_price;
+
+        var tax_rate = parseFloat(
+            $('option:selected', row.find('.purchase_line_tax_id')).attr('data-tax_amount')
+        );
+
+        var unit_product_tax = __calculate_amount('percentage', tax_rate, unit_cost_price);
+
+        var unit_cost_price_after_tax = unit_cost_price + unit_product_tax;
+        var row_subtotal_after_tax = quantity * unit_cost_price_after_tax;
+
+        row.find('.row_subtotal_before_tax').text(
+            __currency_trans_from_en(row_subtotal_before_tax, false, true)
+        );
+        __write_number(row.find('.row_subtotal_before_tax_hidden'), row_subtotal_before_tax, true);
+        __write_number(row.find('.purchase_product_unit_tax'), unit_product_tax, true);
+        row.find('.purchase_product_unit_tax_text').text(
+            __currency_trans_from_en(unit_product_tax, false, true)
+        );
+        row.find('.purchase_unit_cost_after_tax').text(
+            __currency_trans_from_en(unit_cost_price_after_tax, true)
+        );
+        row.find('.row_subtotal_after_tax').text(
+            __currency_trans_from_en(row_subtotal_after_tax, false, true)
+        );
+        __write_number(row.find('.row_subtotal_after_tax_hidden'), row_subtotal_after_tax, true);
+
+        row.find('.expiry_datepicker').each(function() {
+            $(this).datepicker({
+                autoclose: true,
+                format: datepicker_date_format,
+            });
+        });
+        return row;
+    }
+}
+
+function update_row_price_for_exchange_rate(row) {
+    var exchange_rate = $('input#exchange_rate').val();
+
+    if (exchange_rate == 1) {
+        return true;
+    }
+
+    var purchase_unit_cost_without_discount =
+        __read_number(row.find('.purchase_unit_cost_without_discount'), true) / exchange_rate;
+    __write_number(
+        row.find('.purchase_unit_cost_without_discount'),
+        purchase_unit_cost_without_discount,
+        true
+    );
+
+    var purchase_unit_cost = __read_number(row.find('.purchase_unit_cost'), true) / exchange_rate;
+    __write_number(row.find('.purchase_unit_cost'), purchase_unit_cost, true);
+
+    var row_subtotal_before_tax_hidden =
+        __read_number(row.find('.row_subtotal_before_tax_hidden'), true) / exchange_rate;
+    row.find('.row_subtotal_before_tax').text(
+        __currency_trans_from_en(row_subtotal_before_tax_hidden, false, true)
+    );
+    __write_number(
+        row.find('input.row_subtotal_before_tax_hidden'),
+        row_subtotal_before_tax_hidden,
+        true
+    );
+
+    var purchase_product_unit_tax =
+        __read_number(row.find('.purchase_product_unit_tax'), true) / exchange_rate;
+    __write_number(row.find('input.purchase_product_unit_tax'), purchase_product_unit_tax, true);
+    row.find('.purchase_product_unit_tax_text').text(
+        __currency_trans_from_en(purchase_product_unit_tax, false, true)
+    );
+
+    var purchase_unit_cost_after_tax =
+        __read_number(row.find('.purchase_unit_cost_after_tax'), true) / exchange_rate;
+    __write_number(
+        row.find('input.purchase_unit_cost_after_tax'),
+        purchase_unit_cost_after_tax,
+        true
+    );
+
+    var row_subtotal_after_tax_hidden =
+        __read_number(row.find('.row_subtotal_after_tax_hidden'), true) / exchange_rate;
+    __write_number(
+        row.find('input.row_subtotal_after_tax_hidden'),
+        row_subtotal_after_tax_hidden,
+        true
+    );
+    row.find('.row_subtotal_after_tax').text(
+        __currency_trans_from_en(row_subtotal_after_tax_hidden, false, true)
+    );
+}
+
+function iraqi_dinnar_selling_price_adjustment(row) {
+    var default_sell_price = __read_number(row.find('input.default_sell_price'), true);
+
+    //Adjsustment
+    var remaining = default_sell_price % 250;
+    if (remaining >= 125) {
+        default_sell_price += 250 - remaining;
+    } else {
+        default_sell_price -= remaining;
+    }
+
+    __write_number(row.find('input.default_sell_price'), default_sell_price, true);
+
+    update_inline_profit_percentage(row);
+}
+
+function update_inline_profit_percentage(row) {
+    //Update Profit percentage
+    var default_sell_price = __read_number(row.find('input.default_sell_price'), true);
+    var exchange_rate = $('input#exchange_rate').val();
+    default_sell_price_in_base_currency = default_sell_price / parseFloat(exchange_rate);
+
+    var purchase_after_tax = __read_number(row.find('input.purchase_unit_cost_after_tax'), true);
+    var profit_percent = __get_rate(purchase_after_tax, default_sell_price_in_base_currency);
+    __write_number(row.find('input.profit_percent'), profit_percent, true);
+}
+
+function update_table_total() {
+    var total_quantity = 0;
+    var total_st_before_tax = 0;
+    var total_subtotal = 0;
+
+    $('#purchase_entry_table tbody')
+        .find('tr')
+        .each(function() {
+            total_quantity += __read_number($(this).find('.purchase_quantity'), true);
+            total_st_before_tax += __read_number(
+                $(this).find('.row_subtotal_before_tax_hidden'),
+                true
+            );
+            total_subtotal += __read_number($(this).find('.row_subtotal_after_tax_hidden'), true);
+        });
+
+    $('#total_quantity').text(__number_f(total_quantity, false,false,0));
+    $('#total_st_before_tax').text(__currency_trans_from_en(total_st_before_tax, true, true));
+    __write_number($('input#st_before_tax_input'), total_st_before_tax, true);
+
+    $('#total_subtotal').text(__currency_trans_from_en(total_subtotal, true, true));
+    __write_number($('input#total_subtotal_input'), total_subtotal, true);
+}
+
+function update_grand_total() {
+    var st_before_tax = __read_number($('input#st_before_tax_input'), true);
+    var total_subtotal = __read_number($('input#total_subtotal_input'), true);
+
+    //Calculate Discount
+    var discount_type = $('select#discount_type').val();
+    var discount_amount = __read_number($('input#discount_amount'), true);
+    var discount = __calculate_amount(discount_type, discount_amount, total_subtotal);
+    $('#discount_calculated_amount').text(__currency_trans_from_en(discount, true, true));
+
+    //Calculate Tax
+    var tax_rate = parseFloat($('option:selected', $('#tax_id')).data('tax_amount'));
+    var tax = __calculate_amount('percentage', tax_rate, total_subtotal - discount);
+    __write_number($('input#tax_amount'), tax);
+    $('#tax_calculated_amount').text(__currency_trans_from_en(tax, true, true));
+
+    //Calculate shipping
+    var shipping_charges = __read_number($('input#shipping_charges'), true);
+
+    //calculate additional expenses
+    var additional_expense_1 = __read_number($('input#additional_expense_value_1'), true);
+    var additional_expense_2 = __read_number($('input#additional_expense_value_2'), true);
+    var additional_expense_3 = __read_number($('input#additional_expense_value_3'), true);
+    var additional_expense_4 = __read_number($('input#additional_expense_value_4'), true);
+
+    //Calculate timbre
+    var timbre = 0;
+    if ($('input#timbre_value').length) {
+        timbre = parseFloat($('input#timbre_value').val()) || 0;
+    }
+
+    //Calculate Final total
+    grand_total = total_subtotal - discount + tax + shipping_charges +
+        additional_expense_1 + additional_expense_2 + additional_expense_3 + additional_expense_4 + timbre;
+
+    __write_number($('input#grand_total_hidden'), grand_total, true);
+
+    var payment = 0;
+    $('#payment_rows_div').find('input.payment-amount').each(function() {
+        payment += __read_number($(this), true);
+    });
+    // fallback for pages without #payment_rows_div
+    if ($('#payment_rows_div').length === 0) {
+        payment = __read_number($('input.payment-amount'), true);
+    }
+
+    var due = grand_total - payment;
+
+    $('#grand_total').text(__currency_trans_from_en(grand_total, true, true));
+
+    $('#payment_due').text(__currency_trans_from_en(due, true, true));
+
+    //__currency_convert_recursively($(document));
+}
+$(document).on('change', 'input.payment-amount', function() {
+    var grand_total = __read_number($('input#grand_total_hidden'), true);
+    var payment = 0;
+    $('#payment_rows_div').find('input.payment-amount').each(function() {
+        payment += __read_number($(this), true);
+    });
+    if ($('#payment_rows_div').length === 0) {
+        payment = __read_number($('input.payment-amount'), true);
+    }
+    var bal = grand_total - payment;
+    $('#payment_due').text(__currency_trans_from_en(bal, true, true));
+});
+
+function update_table_sr_number() {
+    var sr_number = 1;
+    $('table#purchase_entry_table tbody')
+        .find('.sr_number')
+        .each(function() {
+            $(this).text(sr_number);
+            sr_number++;
+        });
+}
+
+$(document).on('click', 'button#submit_purchase_form', function(e) {
+    e.preventDefault();
+
+    //Check if product is present or not.
+    if ($('table#purchase_entry_table tbody tr').length <= 0) {
+        toastr.warning(LANG.no_products_added);
+        $('input#search_product').select();
+        return false;
+    }
+
+    $('form#add_purchase_form').validate({
+        rules: {
+            ref_no: {
+                remote: {
+                    url: '/purchases/check_ref_number',
+                    type: 'post',
+                    data: {
+                        ref_no: function() {
+                            return $('#ref_no').val();
+                        },
+                        contact_id: function() {
+                            return $('#supplier_id').val();
+                        },
+                        purchase_id: function() {
+                            if ($('#purchase_id').length > 0) {
+                                return $('#purchase_id').val();
+                            } else {
+                                return '';
+                            }
+                        },
+                    },
+                },
+            },
+        },
+        messages: {
+            ref_no: {
+                remote: LANG.ref_no_already_exists,
+            },
+        },
+    });
+    var payment_types_dropdown = $('.payment_types_dropdown')
+    var payment_type = payment_types_dropdown.val();
+    var payment_row = payment_types_dropdown.closest('.payment_row');
+    amount_element = payment_row.find('.payment-amount');
+    account_dropdown = payment_row.find('.account-dropdown');
+    if (payment_type == 'advance') {
+        max_value = $('#advance_balance').val();
+        msg = $('#advance_balance').data('error-msg');
+        amount_element.rules('add', {
+            'max-value': max_value,
+            messages: {
+                'max-value': msg,
+            },
+        });
+        if (account_dropdown) {
+            account_dropdown.prop('disabled', true);
+        }
+
+    } else {
+        amount_element.rules("remove", "max-value");
+        if (account_dropdown) {
+            account_dropdown.prop('disabled', false);
+        }
+    }
+
+    if ($('.enable_cash_denomination_for_payment_methods').length) {
+        var payment_row = $('.enable_cash_denomination_for_payment_methods').closest('.payment_row');
+        var is_valid = true;
+        var payment_type = payment_row.find('.payment_types_dropdown').val();
+        var denomination_for_payment_types = JSON.parse($('.enable_cash_denomination_for_payment_methods').val());
+        if (denomination_for_payment_types.includes(payment_type) && payment_row.find('.is_strict').length && payment_row.find('.is_strict').val() === '1' ) {
+            var payment_amount = __read_number(payment_row.find('.payment-amount'));
+            var total_denomination = payment_row.find('input.denomination_total_amount').val();
+            if (payment_amount != total_denomination ) {
+                is_valid = false;
+            }
+        }
+
+        if (!is_valid) {
+            payment_row.find('.cash_denomination_error').removeClass('hide');
+            toastr.error(payment_row.find('.cash_denomination_error').text());
+            e.preventDefault();
+            return false;
+        } else {
+            payment_row.find('.cash_denomination_error').addClass('hide');
+        }
+    }
+
+    if ($('form#add_purchase_form').valid()) {
+        $(this).attr('disabled', true);
+        $('form#add_purchase_form').submit();
+    }
+});
+
+function toggle_search() {
+    if ($('#location_id').val()) {
+        $('#search_product').removeAttr('disabled');
+        $('#search_product').focus();
+    } else {
+        $('#search_product').attr('disabled', true);
+    }
+}
+
+$(document).on('change', '#location_id', function() {
+    get_purchase_requisitions();
+    toggle_search();
+    // Keep manually added lines on purchase order create; only clear on regular purchase create.
+    if ($('#is_purchase_order').length === 0) {
+        $('#purchase_entry_table tbody').html('');
+    }
+    update_table_total();
+    update_grand_total();
+    update_table_sr_number();
+});
+
+$(document).on('shown.bs.modal', '.quick_add_product_modal', function(){
+    var selected_location = $('#location_id').val();
+    if (selected_location) {
+        $('.quick_add_product_modal').find('#product_locations').val([selected_location]).trigger("change");
+    }
+});
+
+function set_supplier_address(data) {
+    var address = [];
+    if (data.supplier_business_name) {
+        address.push(data.supplier_business_name);
+    }
+    if (data.business_name) {
+        address.push(data.business_name);
+    }
+    if (data.name) {
+        address.push('<br>' + data.name);
+    }
+    if (data.text) {
+        address.push('<br>' + data.text);
+    }
+    if (data.address_line_1) {
+        address.push('<br>' + data.address_line_1);
+    }
+    if (data.address_line_2) {
+        address.push('<br>' + data.address_line_2);
+    }
+    if (data.city) {
+        address.push('<br>' + data.city);
+    }
+    if (data.state) {
+        address.push(data.state);
+    }
+    if (data.country) {
+        address.push(data.country);
+    }
+    if (data.zip_code) {
+        address.push('<br>' + data.zip_code);
+    }
+    var supplier_address = address.join(', ');
+    $('#supplier_address_div').html(supplier_address);
+}
+
+$(document).on('change', '#supplier_id', function(){
+    if ($('#purchase_order_ids').length) {
+        contact_id = $(this).val();
+        $.ajax({
+            url: '/get-purchase-orders/' + contact_id,
+            dataType: 'json',
+            success: function(data) {
+                $('#purchase_order_ids').select2('destroy').empty().select2({data: data});
+                $('#purchase_entry_table tbody').find('tr').each( function(){
+                    if (typeof($(this).data('purchase_order_id')) !== 'undefined') {
+                        $(this).remove();
+                    }
+                });
+            },
+        });
+    }
+});
+
+$("#purchase_order_ids").on("select2:select", function (e) {
+    var purchase_order_id = e.params.data.id;
+    var row_count = $('#row_count').val();
+    $.ajax({
+        url: '/get-purchase-order-lines/' + purchase_order_id + '?row_count=' + row_count,
+        dataType: 'json',
+        success: function(data) {
+            set_po_values(data.po);
+            append_purchase_lines(data.html, row_count);
+        },
+    });
+
+});
+
+$("#purchase_order_ids").on("select2:unselect", function (e) {
+    var purchase_order_id = e.params.data.id;
+    $('#purchase_entry_table tbody').find('tr').each( function(){
+        if (typeof($(this).data('purchase_order_id')) !== 'undefined'
+            && $(this).data('purchase_order_id') == purchase_order_id) {
+            $(this).remove();
+        }
+    });
+});
+
+function set_po_values(po) {
+    $('#shipping_details').val(po.shipping_details);
+    $('#shipping_charges').val( __number_f(po.shipping_charges));
+    if ($('#shipping_custom_field_1').length) {
+        $('#shipping_custom_field_1').val(po.shipping_custom_field_1);
+    }
+    if ($('#shipping_custom_field_2').length) {
+        $('#shipping_custom_field_2').val(po.shipping_custom_field_2);
+    }
+    if ($('#shipping_custom_field_3').length) {
+        $('#shipping_custom_field_3').val(po.shipping_custom_field_3);
+    }
+    if ($('#shipping_custom_field_4').length) {
+        $('#shipping_custom_field_4').val(po.shipping_custom_field_4);
+    }
+    if ($('#shipping_custom_field_5').length) {
+        $('#shipping_custom_field_5').val(po.shipping_custom_field_5);
+    }
+
+    $('#additional_expense_key_1').val(po.additional_expense_key_1);
+    $('#additional_expense_key_2').val(po.additional_expense_key_2);
+    $('#additional_expense_key_3').val(po.additional_expense_key_3);
+    $('#additional_expense_key_4').val(po.additional_expense_key_4);
+
+    $('#additional_expense_value_1').val( __number_f(po.additional_expense_value_1));
+    $('#additional_expense_value_2').val( __number_f(po.additional_expense_value_2));
+    $('#additional_expense_value_3').val( __number_f(po.additional_expense_value_3));
+    $('#additional_expense_value_4').val( __number_f(po.additional_expense_value_4));
+}
+
+if ($("div#import_product_dz").length) {
+    $("div#import_product_dz").dropzone({
+        url: base_path + '/import-purchase-products',
+        paramName: 'file',
+        autoProcessQueue: false,
+        addRemoveLinks: true,
+        uploadMultiple: false,
+        maxFiles:1,
+        init: function() {
+            this.on("addedfile", function(file) {
+                if ($('#location_id').val() == '') {
+                    this.removeFile(file);
+                    toastr.error('select location first');
+                }
+            });
+            this.on("maxfilesexceeded", function(file) {
+                this.removeAllFiles();
+                this.addFile(file);
+            });
+            this.on("sending", function(file, xhr, formData){
+                formData.append("location_id", $('#location_id').val());
+                formData.append("row_count", $('#row_count').val());
+            });
+        },
+        acceptedFiles: '.csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel',
+        headers: {
+            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+        },
+        success: function(file, response) {
+            if (response.success) {
+                toastr.success(response.msg);
+                var row_count = $('#row_count').val();
+                append_purchase_lines(response.html, row_count, true);
+
+                this.removeAllFiles();
+
+                $('#import_purchase_products_modal').modal('hide');
+            } else {
+                toastr.error(response.msg);
+            }
+        },
+    });
+}
+
+$(document).on('click', '#import_purchase_products', function(){
+    var productDz = Dropzone.forElement("#import_product_dz");
+    productDz.processQueue();
+})
+
+function submitQuickAddPurchaseContactForm(form) {
+    var data = $(form).serialize();
+    $.ajax({
+        method: 'POST',
+        url: $(form).attr('action'),
+        dataType: 'json',
+        data: data,
+        beforeSend: function(xhr) {
+            __disable_submit_button($(form).find('button[type="submit"]'));
+        },
+        success: function(result) {
+            if (result.success == true) {
+                var name = result.data.name;
+
+                if (result.data.supplier_business_name) {
+                    name += result.data.supplier_business_name;
+                }
+                $('select#supplier_id').append(
+                    $('<option>', { value: result.data.id, text: name })
+                );
+                $('select#supplier_id')
+                    .val(result.data.id)
+                    .trigger('change');
+                $('div.contact_modal').modal('hide');
+                set_supplier_address(result.data);
+                toastr.success(result.msg);
+            } else {
+                toastr.error(result.msg);
+            }
+        },
+    });
+}
+
+function get_purchase_requisitions() {
+    var location_id = $('#location_id').val();
+    if ($('#purchase_requisition_ids').length) {
+        if (location_id !== '') {
+            $.ajax({
+                url: '/get-purchase-requisitions/' + location_id,
+                dataType: 'json',
+                success: function(data) {
+                    $('#purchase_requisition_ids').select2('destroy').empty().select2({data: data});
+                    $('#purchase_entry_table tbody').find('tr').each( function(){
+                        if (typeof($(this).data('purchase_requisition_id')) !== 'undefined') {
+                            $(this).remove();
+                        }
+                    });
+                },
+            });
+        }
+    }
+}
+
+$("#purchase_requisition_ids").on("select2:select", function (e) {
+    var purchase_requisition_id = e.params.data.id;
+    var row_count = $('#row_count').val();
+    $.ajax({
+        url: '/get-purchase-requisition-lines/' + purchase_requisition_id + '?row_count=' + row_count,
+        dataType: 'json',
+        success: function(data) {
+            append_purchase_lines(data.html, row_count);
+        },
+    });
+
+});
+
+$("#purchase_requisition_ids").on("select2:unselect", function (e) {
+    var purchase_requisition_id = e.params.data.id;
+    $('#purchase_entry_table tbody').find('tr').each( function(){
+        if (typeof($(this).data('purchase_requisition_id')) !== 'undefined'
+            && $(this).data('purchase_requisition_id') == purchase_requisition_id) {
+            $(this).remove();
+        }
+    });
+});
+$(document).ready(function () {
+    var ocrExtractedItems = [];
+
+    // Sync invoice_scan_btn disabled state with location_id (same rule as search_product)
+    function toggleInvoiceScanBtn() {
+        if ($('#location_id').val()) {
+            $('#invoice_scan_btn').prop('disabled', false);
+        } else {
+            $('#invoice_scan_btn').prop('disabled', true);
+        }
+    }
+    $(document).on('change', '#location_id', function () {
+        toggleInvoiceScanBtn();
+    });
+
+    var __ocr_trans = {
+        no_file:       'Importer une facture.',
+        no_items:      'Aucun produit trouvé' ,
+        error:         'messages.something_went_wrong',
+        items_added:   "Produits ajoutés",
+        please_select: "Veuillez sélectionner" ,
+    };
+
+    $('#invoice_scan_modal').on('show.bs.modal', function () {
+        $('#ocr_step_upload').show();
+        $('#ocr_step_review').hide();
+        $('#ocr_confirm_btn').hide();
+        $('#ocr_invoice_file').val('');
+        $('#ocr_review_tbody').empty();
+        ocrExtractedItems = [];
+    });
+
+    $('#ocr_upload_btn').on('click', function () {
+        var fileInput = document.getElementById('ocr_invoice_file');
+        if (!fileInput.files.length) {
+            toastr.error(__ocr_trans.no_file);
+            return;
+        }
+
+        var supplierId = $('#supplier_id').val();
+        var formData = new FormData();
+        formData.append('invoice_file', fileInput.files[0]);
+        if (supplierId) {
+            formData.append('supplier_id', supplierId);
+        }
+
+        $('#ocr_upload_btn').prop('disabled', true);
+        $('#ocr_upload_spinner').show();
+
+        fetch('/invoice-scans/upload', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
+                'X-Requested-With': 'XMLHttpRequest'
+                // Content-Type intentionally omitted — browser sets multipart/form-data with boundary
+            }
+        })
+            .then(function(r) {
+                return r.json().then(function(data) { return { ok: r.ok, data: data }; });
+            })
+            .then(function(result) {
+                $('#ocr_upload_btn').prop('disabled', false);
+                $('#ocr_upload_spinner').hide();
+
+                if (result.ok && result.data.success && result.data.items.length > 0) {
+                    var rData = result.data;
+                    ocrExtractedItems = rData.items;
+
+                    // 1. Fill Invoice Date & Reference
+                    if (rData.invoice_date) {
+                        $('#transaction_date').data('DateTimePicker').date(moment(rData.invoice_date));
+                    }
+                    if (rData.ref_no) {
+                        $('#ref_no').val(rData.ref_no);
+                    }
+
+                    // 2. Handle Supplier
+                    if (!$('#supplier_id').val()) {
+                        if (rData.matched_supplier_id) {
+                            var $supplierSelect = $('#supplier_id');
+                            var supId = rData.matched_supplier_id.toString();
+
+                            // Check if option already exists
+                            if ($supplierSelect.find("option[value='" + supId + "']").length) {
+                                $supplierSelect.val(supId).trigger('change');
+                            } else {
+                                // Create a DOM Option and pre-select.
+                                var newOption = new Option(rData.matched_supplier_name, supId, true, true);
+                                $supplierSelect.append(newOption).trigger('change');
+                            }
+
+                            // Trigger Select2 specific event just in case
+                            $supplierSelect.trigger({
+                                type: 'select2:select',
+                                params: {
+                                    data: { id: supId, text: rData.matched_supplier_name }
+                                }
+                            });
+
+                            toastr.success('Fournisseur identifié: ' + rData.matched_supplier_name);
+                        } else if (rData.supplier && (rData.supplier.name || rData.supplier.tax_number)) {
+                            toastr.info('Fournisseur non trouvé. Ouverture de la création...');
+
+                            $(document).one('shown.bs.modal', '.contact_modal', function() {
+                                // Fix scroll when stacked on top of invoice_scan_modal
+                                $(this).css({ 'overflow-y': 'auto', 'z-index': 1650 });
+                                $('.modal-backdrop').last().css('z-index', 1640);
+
+                                var form = $(this).find('form');
+                                var s = rData.supplier;
+
+                                // 1. Select 'Business' type
+                                form.find('input[name="contact_type_radio"][value="business"]').prop('checked', true).trigger('change');
+
+                                // 2. Fill fields based on correct input names
+                                if (s.name) form.find('input[name="supplier_business_name"]').val(s.name);
+                                if (s.tax_number) form.find('input[name="tax_number"]').val(s.tax_number);
+                                if (s.mobile) form.find('input[name="mobile"]').val(s.mobile);
+                                if (s.email) form.find('input[name="email"]').val(s.email);
+                                if (s.city) form.find('input[name="city"]').val(s.city);
+                                if (s.address_line_1) form.find('input[name="address_line_1"]').val(s.address_line_1);
+                                if (s.zip_code) form.find('input[name="zip_code"]').val(s.zip_code);
+                                if (s.state) form.find('input[name="state"]').val(s.state);
+                                if (s.country) form.find('input[name="country"]').val(s.country);
+                            });
+
+                            $('.add_new_supplier').trigger('click');
+                        }
+                    }
+
+                    renderOcrReviewTable(ocrExtractedItems);
+                    $('#ocr_step_upload').hide();
+                    $('#ocr_step_review').show();
+                    $('#ocr_confirm_btn').show();
+                } else {
+                    var msg = result.data.message || __ocr_trans.no_items;
+                    toastr.warning(msg);
+                }
+            })
+            .catch(function() {
+                $('#ocr_upload_btn').prop('disabled', false);
+                $('#ocr_upload_spinner').hide();
+                toastr.error(__ocr_trans.error);
+            });
+    });
+
+    function renderOcrReviewTable(items) {
+        var tbody = $('#ocr_review_tbody');
+        tbody.empty();
+
+        $.each(items, function (index, item) {
+            var confidence = item.confidence ? Math.round(item.confidence * 100) + '%' : '0%';
+            var badgeClass = item.confidence >= 0.8 ? 'success' : (item.confidence >= 0.5 ? 'warning' : 'danger');
+
+            var productSelect = '<div class="input-group" style="width:100%"><select class="form-control ocr-product-select" data-index="' + index + '">';
+            productSelect += '<option value="">-- ' + __ocr_trans.please_select + ' --</option>';
+            if (item.product_id) {
+                productSelect += '<option value="' + item.product_id + '" data-variation-id="' + (item.variation_id || '') + '" selected>' + escapeHtml(item.product_name || '') + '</option>';
+            }
+            productSelect += '</select>';
+            if (!item.product_id) {
+                productSelect += '<span class="input-group-btn">';
+                productSelect += '<button type="button" class="btn btn-primary btn-flat ocr-quick-add" data-name="' + escapeHtml(item.ocr_text || '') + '" title="Ajouter le produit"><i class="fa fa-plus"></i></button>';
+                productSelect += '</span>';
+            }
+            productSelect += '</div>';
+
+            var row = '<tr data-index="' + index + '">'
+                + '<td>' + escapeHtml(item.ocr_text || '') + '</td>'
+                + '<td>' + productSelect + '</td>'
+                + '<td><input type="number" class="form-control ocr-qty-input" value="' + (item.quantity || 1) + '" min="0.01" step="0.01"></td>'
+                + '<td><input type="number" class="form-control ocr-price-input" value="' + (item.unit_price || 0) + '" min="0" step="0.01"></td>'
+                + '<td><input type="number" class="form-control ocr-discount-input" value="' + (item.line_discount || 0) + '" min="0" step="0.01"></td>'
+                + '<td><span class="label label-' + badgeClass + '">' + confidence + '</span></td>'
+                + '</tr>';
+
+            tbody.append(row);
+        });
+    }
+
+    // Quick Add Product Handler
+    var currentOcrRowIndex = null;
+    $(document).on('click', '.ocr-quick-add', function() {
+        var tr = $(this).closest('tr');
+        currentOcrRowIndex = tr.data('index');
+        var itemIndex = tr.data('index');
+        var itemData = ocrExtractedItems[itemIndex] || {};
+
+        var name = $(this).data('name');
+        var sku  = itemData.sku || '';
+        var price = itemData.unit_price || '';
+        var tax   = itemData.tax_rate || '';
+
+        var container = $('.quick_add_product_modal');
+        var url = '/products/quick_add?product_name=' + encodeURIComponent(name);
+
+        $.ajax({
+            url: url,
+            dataType: 'html',
+            success: function(result) {
+                container.html(result).modal('show');
+
+                // Wait for modal 'shown' event to ensure all elements (including Select2) are ready
+                container.one('shown.bs.modal', function() {
+                    // Fix z-index stacking
+                    container.css('z-index', 1600);
+                    container.css('overflow-y', 'auto');
+                    $('.modal-backdrop').last().css('z-index', 1590);
+
+                    // Pre-fill SKU
+                    if(sku) {
+                        container.find('input[name="sku"]').val(sku);
+                    }
+
+                    // Pre-fill Tax
+                    if(tax) {
+                        var foundTax = false;
+                        var tVal = parseInt(tax);
+                        container.find('select#tax option').each(function() {
+                            var text = $(this).text();
+                            if (text.indexOf(tVal) !== -1) {
+                                container.find('select#tax').val($(this).val()).trigger('change');
+                                foundTax = true;
+                                return false;
+                            }
+                        });
+                    }
+
+                    // Pre-fill Price
+                    if(price) {
+                        var pVal = parseFloat(price);
+
+                        // User requested filling single_dpp_inc_tax
+                        // We also fill single_dpp (Exc Tax) because typically invoices show HT (Exc Tax)
+                        // Triggering change on single_dpp (Exc Tax) is usually safer if we assume the OCR extracted HT price.
+                        // However, strictly following request to target single_dpp_inc_tax id.
+
+                        var dppIncInput = container.find('input#single_dpp_inc_tax');
+
+                        if(dppIncInput.length > 0) {
+                            dppIncInput.val(pVal);
+                            // Trigger change on dpp (Exc Tax) to calculate Inc Tax based on the Tax Rule
+                            dppIncInput.trigger('change');
+                        }
+
+                    }
+                });
+
+                var form = container.find('form#quick_add_product_form');
+                form.on('submit', function(e) {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+
+                    var data = $(this).serialize();
+                    $.ajax({
+                        method: 'POST',
+                        url: $(this).attr('action'),
+                        dataType: 'json',
+                        data: data,
+                        success: function(result) {
+                            if (result.success) {
+                                toastr.success(result.msg);
+                                container.modal('hide');
+
+                                if (currentOcrRowIndex !== null) {
+                                    var row = $('#ocr_review_tbody tr[data-index="' + currentOcrRowIndex + '"]');
+                                    var select = row.find('.ocr-product-select');
+
+                                    var pName = result.product.name + ' - ' + (result.product.sku || '');
+                                    var pId   = result.product.id;
+                                    var vId   = '';
+                                    if(result.product.variations && result.product.variations.length > 0) {
+                                        vId = result.product.variations[0].id;
+                                    }
+
+                                    var newOption = new Option(pName, pId, true, true);
+                                    $(newOption).attr('data-variation-id', vId);
+
+                                    select.append(newOption).trigger('change');
+
+                                    row.find('.ocr-quick-add').closest('.input-group-btn').remove();
+                                }
+                            } else {
+                                toastr.error(result.msg);
+                            }
+                        }
+                    });
+                });
+            }
+        });
+    });
+
+    $('#ocr_confirm_btn').on('click', function () {
+        var btn = $(this);
+        btn.prop('disabled', true);
+
+        var confirmedItems = [];
+        $('#ocr_review_tbody tr').each(function () {
+            var index       = $(this).data('index');
+            var baseItem    = ocrExtractedItems[index] || {};
+            var productSel  = $(this).find('.ocr-product-select');
+            var productId   = productSel.val() ? parseInt(productSel.val()) : null;
+            var variationId = productSel.find(':selected').data('variation-id') || null;
+            var qty         = parseFloat($(this).find('.ocr-qty-input').val()) || 1;
+            var price       = parseFloat($(this).find('.ocr-price-input').val()) || 0;
+            var discount    = parseFloat($(this).find('.ocr-discount-input').val()) || 0;
+
+            confirmedItems.push({
+                ocr_text:     baseItem.ocr_text || '',
+                product_id:   productId,
+                variation_id: variationId,
+                quantity:     qty,
+                unit_price:   price,
+                line_discount: discount,
+            });
+        });
+
+        var postData = {
+            _token:      $('meta[name="csrf-token"]').attr('content'),
+            supplier_id: $('#supplier_id').val(),
+            items:       confirmedItems,
+        };
+
+        $.ajax({
+            url: '/invoice-scans/confirm',
+            type: 'POST',
+            data: postData,
+            headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
+            success: function (response) {
+                btn.prop('disabled', false);
+                if (response.success) {
+                    $('#invoice_scan_modal').modal('hide');
+                    addOcrItemsToPurchaseForm(response.items);
+                    toastr.success(__ocr_trans.items_added);
+                }
+            },
+            error: function (xhr) {
+                btn.prop('disabled', false);
+                toastr.error(__ocr_trans.error);
+            }
+        });
+    });
+
+    function addOcrItemsToPurchaseForm(items) {
+        $.each(items, function (i, item) {
+            if (!item.product_id) return;
+            var row_count = $('#row_count').val();
+            var location_id = $('#location_id').val();
+            var supplier_id = $('#supplier_id').val();
+            var data = {
+                product_id:   item.product_id,
+                variation_id: item.variation_id || 0,
+                row_count:    row_count,
+                location_id:  location_id,
+                supplier_id:  supplier_id,
+                _token: $('meta[name="csrf-token"]').attr('content')
+            };
+
+            $.ajax({
+                method: 'POST',
+                url: '/purchases/get_purchase_entry_row',
+                dataType: 'html',
+                data: data,
+                success: function (html) {
+                    var currentRowCount = $('#row_count').val();
+                    var $rows = $(html);
+                    if (item.unit_price) {
+                        $rows.find('.purchase_unit_cost_without_discount').val(item.unit_price);
+                    }
+                    if (item.quantity) {
+                        $rows.find('.purchase_quantity').val(item.quantity);
+                    }
+                    if (item.line_discount) {
+                        $rows.find('input.inline_discounts').val(item.line_discount);
+                    }
+                    append_purchase_lines($rows, currentRowCount, true);
+                },
+            });
+        });
+    }
+
+    function escapeHtml(text) {
+        return $('<div>').text(text).html();
+    }
+});
+
