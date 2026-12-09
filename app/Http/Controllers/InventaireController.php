@@ -272,7 +272,10 @@ class InventaireController extends Controller
             // Lock old and replacement variations together before reversing the old adjustment.
             $old_adjustment = ! empty($inventory->stock_adjustment_transaction_id)
                 ? Transaction::where('id', $inventory->stock_adjustment_transaction_id)
+                    ->where('business_id', $business_id)
+                    ->where('location_id', $inventory->location_id)
                     ->where('type', 'stock_adjustment')
+                    ->where('adjustment_type', 'inventory')
                     ->with('stock_adjustment_lines')
                     ->first()
                 : null;
@@ -287,7 +290,8 @@ class InventaireController extends Controller
 
             $this->reverseAndDeleteLinkedAdjustment(
                 $inventory->stock_adjustment_transaction_id,
-                $inventory->location_id
+                $inventory->location_id,
+                $business_id
             );
 
             $inventory_date = ! empty($request->input('inventory_date')) ?
@@ -348,7 +352,8 @@ class InventaireController extends Controller
                 DB::beginTransaction();
                 $this->reverseAndDeleteLinkedAdjustment(
                     $inventory->stock_adjustment_transaction_id,
-                    $inventory->location_id
+                    $inventory->location_id,
+                    $business_id
                 );
                 $inventory->delete();
                 DB::commit();
@@ -592,6 +597,9 @@ class InventaireController extends Controller
             $difference_qty = round($real_qty - $theoretical_qty, 4);
             $product_details = $this->productUtil->getDetailsFromVariation($variation_id, $business_id, $location_id, false);
             $unit_price = (float) ($product_details->last_purchased_price ?? 0);
+            if ($unit_price <= 0) {
+                $unit_price = (float) (\App\Variation::where('id', $variation_id)->value('dpp_inc_tax') ?? 0);
+            }
 
             $line_by_variation[$variation_id] = [
                 'product_id' => $product_id,
@@ -624,7 +632,7 @@ class InventaireController extends Controller
             'business_id' => $inventory->business_id,
             'created_by' => $inventory->updated_by ?: $inventory->created_by,
             'location_id' => $inventory->location_id,
-            'adjustment_type' => 'Ajustement',
+            'adjustment_type' => 'inventory',
             'additional_notes' => $inventory->notes,
             'total_amount_recovered' => 0,
             'transaction_date' => $inventory->inventory_date,
@@ -675,20 +683,19 @@ class InventaireController extends Controller
         return $stock_adjustment->id;
     }
 
-    protected function reverseAndDeleteLinkedAdjustment($transaction_id, $location_id)
+    protected function reverseAndDeleteLinkedAdjustment($transaction_id, $location_id, $business_id)
     {
         if (empty($transaction_id)) {
             return;
         }
 
         $transaction = Transaction::where('id', $transaction_id)
+            ->where('business_id', $business_id)
+            ->where('location_id', $location_id)
             ->where('type', 'stock_adjustment')
+            ->where('adjustment_type', 'inventory')
             ->with('stock_adjustment_lines')
-            ->first();
-        if (empty($transaction)) {
-            return;
-        }
-
+            ->firstOrFail();
         $this->lockInventoryVariations($transaction->stock_adjustment_lines->pluck('variation_id')->all());
 
         $line_ids = [];

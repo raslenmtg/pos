@@ -40,6 +40,7 @@
      'all_locations' => 'Tous les lieux',
      'stock_adjustment_report' => "Rapport perte du stock",
      'total_stock_adjustment' => "Total perte des stocks",
+     'inventory_reconciliation' => "Régularisation d'inventaire (valorisation du stock uniquement)",
      'total_recovered' => 'Montant total récupéré',
      'total_normal' => 'Total normal',
      'total_abnormal' => 'Total anormal',

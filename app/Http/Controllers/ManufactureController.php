@@ -301,7 +301,10 @@ class ManufactureController extends Controller
             ->join('mfg_work_orders as wo', 't.id', '=', 'wo.consumption_transaction_id')
             ->where('t.business_id', $business_id)
             ->where('t.type', 'production_sell')
-            ->where('transaction_sell_lines_purchase_lines.purchase_line_id', '>', 0);
+            ->where(function ($query) {
+                $query->where('transaction_sell_lines_purchase_lines.purchase_line_id', '>', 0)
+                    ->orWhereNotNull('transaction_sell_lines_purchase_lines.source_stock_adjustment_line_id');
+            });
 
         if ($permitted_locations != 'all') {
             $mapped_rows_query->whereIn('wo.location_id', $permitted_locations);
