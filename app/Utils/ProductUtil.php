@@ -966,11 +966,13 @@ class ProductUtil extends Util
             ) {
       */
             //Set default purchase price exc. tax
-            $variation_details->default_purchase_price = $variation_data['pp_without_discount'];
+            //$variation_details->default_purchase_price = $variation_data['pp_without_discount'];
+            $variation_details->default_purchase_price = $variation_data['purchase_price'];
 
             //Set default purchase price inc. tax
            // $variation_details->dpp_inc_tax = $this->calc_percentage($variation_details->default_purchase_price, $tax_rate, $variation_details->default_purchase_price);
-            $variation_details->dpp_inc_tax = $variation_details->default_purchase_price;
+            $variation_details->dpp_inc_tax = $variation_data['purchase_price'];
+        $variation_details->profit_percent = $this->get_percent($variation_details->default_purchase_price, $variation_details->default_sell_price);
 /*
             //Set default sell price inc. tax
             $variation_details->sell_price_inc_tax = $variation_data['sell_price_inc_tax'];
