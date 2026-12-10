@@ -143,7 +143,8 @@
   @php
     // Calculate if we have any discounts or taxes to show/hide columns
     $has_discount = $purchase->discount_amount > 0 || $purchase->purchase_lines->contains(function($line) { return $line->discount_percent > 0; });
-    $has_tax = !empty($purchase_taxes) || $purchase->purchase_lines->contains(function($line) { return $line->item_tax > 0; });
+   // $has_tax = !empty($purchase_taxes) || $purchase->purchase_lines->contains(function($line) { return $line->item_tax > 0; });
+    $has_tax=false;
     $has_tax_or_discount = $has_tax || $has_discount;
   @endphp
   <div class="row">
