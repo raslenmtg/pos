@@ -1267,6 +1267,32 @@ class ProductUtil extends Util
         $updated_purchase_line_ids = [0];
         $exchange_rate = 1;
 
+        //When inline tax columns are enabled the row tax and net cost are honoured, otherwise
+        //(TTC workflow) the tax comes from the product and net cost equals unit cost.
+        $inline_tax_enabled = (int) Business::where('id', $transaction->business_id)->value('enable_inline_tax') === 1;
+        $valid_tax_ids = [];
+        if ($inline_tax_enabled) {
+            $valid_tax_ids = TaxRate::where('business_id', $transaction->business_id)
+                ->pluck('id')
+                ->map(function ($id) {
+                    return (int) $id;
+                })
+                ->all();
+        }
+
+        //Business option "enable_editing_product_from_purchase": update the product cost from received
+        //purchases only, and never from a purchase that has a more recent received purchase.
+        $cost_update_enabled = $enable_product_editing == 1
+            && $transaction->type == 'purchase'
+            && $transaction->status == 'received';
+        $newer_purchase_variations = [];
+        if ($cost_update_enabled) {
+            $newer_purchase_variations = $this->getVariationsWithNewerReceivedPurchase(
+                $transaction,
+                collect($input_data)->pluck('variation_id')->filter()->unique()->values()->all()
+            );
+        }
+
         foreach ($input_data as $data) {
             $product_model = Product::where('business_id', $transaction->business_id)
                 ->findOrFail($data['product_id']);
@@ -1276,7 +1302,7 @@ class ProductUtil extends Util
 
             $multiplier = 1;
             if (isset($data['product_unit_id']) && (int) $data['product_unit_id'] !== (int) $product_model->unit_id) {
-                throw new \RuntimeException('Invalid base unit for purchase product.');
+                throw new \App\Exceptions\PurchaseException('Invalid base unit for purchase product.');
             }
 
             if (isset($data['sub_unit_id']) && (int) $data['sub_unit_id'] === (int) $product_model->unit_id) {
@@ -1285,7 +1311,7 @@ class ProductUtil extends Util
 
             if (! empty($data['sub_unit_id'])) {
                 if (empty($product_model->unit_id)) {
-                    throw new \RuntimeException('This product does not have a base unit for the selected sub-unit.');
+                    throw new \App\Exceptions\PurchaseException('This product does not have a base unit for the selected sub-unit.');
                 }
 
                 $unit = Unit::where('business_id', $transaction->business_id)
@@ -1305,7 +1331,7 @@ class ProductUtil extends Util
 
                 if ((int) $purchase_line->product_id !== (int) $product_model->id ||
                     (int) $purchase_line->variation_id !== (int) $data['variation_id']) {
-                    throw new \RuntimeException('An existing purchase line cannot be reassigned to another product or variation.');
+                    throw new \App\Exceptions\PurchaseException('An existing purchase line cannot be reassigned to another product or variation.');
                 }
 
                 $updated_purchase_line_ids[] = $purchase_line->id;
@@ -1325,12 +1351,21 @@ class ProductUtil extends Util
             }
             $product = $product_model;
             $purchase_line->quantity = $new_quantity;
-            $purchase_line->pp_without_discount = $this->num_uf($data['pp_without_discount'], $currency_details) ;
+            //Prices are stored per base unit (the edit screen multiplies them back, see changePurchaseLineUnit)
+            $purchase_line->pp_without_discount = $this->num_uf($data['pp_without_discount'], $currency_details) / $multiplier;
             $purchase_line->discount_percent = $this->num_uf($data['discount_percent'], $currency_details);
-            $purchase_line->purchase_price = $this->num_uf($data['purchase_price'], $currency_details) ;
-            $purchase_line->purchase_price_inc_tax = $this->num_uf($data['purchase_price'], $currency_details);
-            $purchase_line->item_tax = $this->num_uf($data['item_tax'], $currency_details) ;
-            $purchase_line->tax_id = $product->tax??null;
+            $purchase_line->purchase_price = $this->num_uf($data['purchase_price'], $currency_details) / $multiplier;
+            $purchase_line->item_tax = $this->num_uf($data['item_tax'], $currency_details) / $multiplier;
+            if ($inline_tax_enabled) {
+                $line_tax_id = ! empty($data['purchase_line_tax_id']) ? (int) $data['purchase_line_tax_id'] : null;
+                $purchase_line->tax_id = ($line_tax_id && in_array($line_tax_id, $valid_tax_ids, true)) ? $line_tax_id : null;
+                $purchase_line->purchase_price_inc_tax = isset($data['purchase_price_inc_tax'])
+                    ? $this->num_uf($data['purchase_price_inc_tax'], $currency_details) / $multiplier
+                    : $purchase_line->purchase_price;
+            } else {
+                $purchase_line->tax_id = $product->tax ?? null;
+                $purchase_line->purchase_price_inc_tax = $purchase_line->purchase_price;
+            }
             $purchase_line->lot_number = ! empty($data['lot_number']) ? $data['lot_number'] : null;
             $purchase_line->mfg_date = ! empty($data['mfg_date']) ? $this->uf_date($data['mfg_date']) : null;
             $purchase_line->exp_date = ! empty($data['exp_date']) ? $this->uf_date($data['exp_date']) : null;
@@ -1366,16 +1401,16 @@ class ProductUtil extends Util
 
             $updated_purchase_lines[] = $purchase_line;
 
-            //Edit product price
-            if ($enable_product_editing == 1 && $transaction->type == 'purchase') {
-              /*  if (isset($data['default_sell_price'])) {
-                    $variation_data['sell_price_inc_tax'] = ($this->num_uf($data['default_sell_price'], $currency_details)) / $multiplier;
-                }*/
-                $variation_data['pp_without_discount'] = ($this->num_uf($data['pp_without_discount'], $currency_details) * $exchange_rate) / $multiplier;
-                $variation_data['variation_id'] = $purchase_line->variation_id;
-                $variation_data['purchase_price'] = $purchase_line->purchase_price;
-
-                $this->updateProductFromPurchase($variation_data);
+            //Update the product cost from this purchase (business option enable_editing_product_from_purchase).
+            //Skipped for a zero cost, and when a more recent received purchase exists for the variation.
+            if ($cost_update_enabled
+                && ! isset($newer_purchase_variations[$purchase_line->variation_id])
+                && $purchase_line->pp_without_discount > 0) {
+                $this->updateProductFromPurchase([
+                    'variation_id' => $purchase_line->variation_id,
+                    'pp_without_discount' => $purchase_line->pp_without_discount,
+                    'purchase_price' => $purchase_line->purchase_price,
+                ]);
             }
 
             if ($transaction->type == 'purchase_order') {
@@ -1439,6 +1474,66 @@ class ProductUtil extends Util
         }
 
         return $delete_purchase_lines;
+    }
+
+    /**
+     * Among the given variations, those that have a received purchase dated after the given purchase,
+     * returned as array keys. Used so that editing an old purchase never overwrites the product cost
+     * set by a more recent one.
+     *
+     * @return array
+     */
+    protected function getVariationsWithNewerReceivedPurchase($transaction, array $variation_ids)
+    {
+        if (empty($variation_ids)) {
+            return [];
+        }
+
+        $newer = PurchaseLine::join('transactions as t', 'purchase_lines.transaction_id', '=', 't.id')
+            ->where('t.business_id', $transaction->business_id)
+            ->where('t.type', 'purchase')
+            ->where('t.status', 'received')
+            ->where('t.id', '!=', $transaction->id)
+            ->where('t.transaction_date', '>', $transaction->transaction_date)
+            ->whereIn('purchase_lines.variation_id', $variation_ids)
+            ->distinct()
+            ->pluck('purchase_lines.variation_id')
+            ->all();
+
+        return array_flip($newer);
+    }
+
+    /**
+     * Applies the "update product cost from purchase" business option to a purchase whose status
+     * just changed to received (its lines were saved earlier, while it was still pending).
+     * Lines bought in a sub-unit are skipped because older rows stored their price per sub-unit.
+     *
+     * @param  \App\Transaction  $transaction  with purchase_lines loaded
+     * @return void
+     */
+    public function updateProductCostFromReceivedPurchase($transaction)
+    {
+        if ($transaction->type != 'purchase' || $transaction->status != 'received') {
+            return;
+        }
+
+        $lines = $transaction->purchase_lines;
+        $newer = $this->getVariationsWithNewerReceivedPurchase(
+            $transaction,
+            $lines->pluck('variation_id')->unique()->values()->all()
+        );
+
+        foreach ($lines as $line) {
+            if (! empty($line->sub_unit_id) || isset($newer[$line->variation_id]) || $line->pp_without_discount <= 0) {
+                continue;
+            }
+
+            $this->updateProductFromPurchase([
+                'variation_id' => $line->variation_id,
+                'pp_without_discount' => $line->pp_without_discount,
+                'purchase_price' => $line->purchase_price,
+            ]);
+        }
     }
 
     public function updatePurchaseOrderLine($purchase_order_line_id, $new_qty, $old_qty = 0)

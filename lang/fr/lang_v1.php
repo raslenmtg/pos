@@ -1563,4 +1563,5 @@ return [
     'payroll_for'=>'paie pour',
     'receive_payment'=>'Encaissement',
     'shortcut_help'=>'aide sur les raccourcis',
-]; 
+    'purchase_form_incomplete' => 'Le formulaire n\'a pas été reçu en entier par le serveur (trop de lignes pour la limite du serveur, ou page périmée). Rien n\'a été enregistré. Rechargez la page et réessayez, ou demandez à votre administrateur d\'augmenter max_input_vars.',
+];

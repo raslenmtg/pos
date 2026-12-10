@@ -316,6 +316,12 @@ class PurchaseController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        //The browser posts a marker as the very last field: if it is missing the server cut the
+        //form (max_input_vars) and saving would silently drop lines.
+        if (! $request->has('form_complete')) {
+            return back()->with('status', ['success' => 0, 'msg' => __('lang_v1.purchase_form_incomplete')]);
+        }
+
         try {
             $business_id = $request->session()->get('user.business_id');
 
@@ -682,6 +688,12 @@ class PurchaseController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        //Missing end-of-form marker = truncated POST (max_input_vars); lines absent from the POST are deleted
+        //by createOrUpdatePurchaseLines, so never go further.
+        if (! $request->has('form_complete')) {
+            return back()->with('status', ['success' => 0, 'msg' => __('lang_v1.purchase_form_incomplete')]);
+        }
+
         try {
             $business_id = request()->session()->get('user.business_id');
             $permitted_locations = auth()->user()->permitted_locations();
@@ -695,6 +707,11 @@ class PurchaseController extends Controller
             }
 
             $transaction = $purchase_query->firstOrFail();
+
+            //A purchase with returns must be changed through its return (edit() already refuses it)
+            if ($this->transactionUtil->isReturnExist($id)) {
+                return back()->with('status', ['success' => 0, 'msg' => __('lang_v1.return_exist')]);
+            }
 
             //Validate document size
             $request->validate([
@@ -830,7 +847,7 @@ class PurchaseController extends Controller
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => 0,
-                'msg' => $e->getMessage(),
+                'msg' => \App\Exceptions\PurchaseException::userMessage($e),
             ];
 
             return back()->with('status', $output);
@@ -963,7 +980,7 @@ class PurchaseController extends Controller
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => false,
-                'msg' => $e->getMessage(),
+                'msg' => \App\Exceptions\PurchaseException::userMessage($e),
             ];
         }
 
@@ -977,6 +994,8 @@ class PurchaseController extends Controller
      */
     public function getSuppliers()
     {
+        $this->authorizePurchaseFormLookup();
+
         if (request()->ajax()) {
             $term = request()->q;
             if (empty($term)) {
@@ -1128,6 +1147,8 @@ class PurchaseController extends Controller
      */
     public function getPurchaseEntryRow(Request $request)
     {
+        $this->authorizePurchaseFormLookup();
+
         if (request()->ajax()) {
             $product_id = $request->input('product_id');
             $variation_id = $request->input('variation_id');
@@ -1146,9 +1167,15 @@ class PurchaseController extends Controller
 
             if (! empty($product_id)) {
                 $row_count = $request->input('row_count');
-                $product = Product::where('id', $product_id)
+                //Never trust ids/locations coming from the browser: stay inside the current business
+                if (! empty($location_id) && ! \App\User::can_access_this_location($location_id, $business_id)) {
+                    abort(403, 'Unauthorized action.');
+                }
+
+                $product = Product::where('business_id', $business_id)
+                                    ->where('id', $product_id)
                                     ->with(['unit', 'second_unit'])
-                                    ->first();
+                                    ->firstOrFail();
 
                 $sub_units = $this->productUtil->getSubUnits($business_id, $product->unit->id, false, $product_id);
 
@@ -1168,7 +1195,7 @@ class PurchaseController extends Controller
                             ->ExcludeForTaxGroup()
                             ->get();
 
-                $last_purchase_line = $this->getLastPurchaseLine($variation_id, $location_id, $supplier_id);
+                $last_purchase_line = $this->getLastPurchaseLine($variation_id, $location_id, $supplier_id, $business_id);
 
                 return view('purchase.partials.purchase_entry_row')
                     ->with(compact(
@@ -1189,9 +1216,23 @@ class PurchaseController extends Controller
     }
 
     /**
+     * Lookup endpoints used by the purchase / purchase order forms (suppliers, rows, ref check, import).
+     * They are business-scoped but must also require a purchase related permission.
+     */
+    private function authorizePurchaseFormLookup()
+    {
+        $user = auth()->user();
+
+        if (! ($user->can('purchase.create') || $user->can('purchase.update')
+            || $user->can('purchase_order.create') || $user->can('purchase_order.update'))) {
+            abort(403, 'Unauthorized action.');
+        }
+    }
+
+    /**
      * Finds last purchase line of a variation for the supplier for a location
      */
-    private function getLastPurchaseLine($variation_id, $location_id, $supplier_id = null)
+    private function getLastPurchaseLine($variation_id, $location_id, $supplier_id = null, $business_id = null)
     {
         $query = PurchaseLine::join('transactions as t', 'purchase_lines.transaction_id',
                         '=', 't.id')
@@ -1199,6 +1240,10 @@ class PurchaseController extends Controller
                         ->where('t.type', 'purchase')
                         ->where('t.status', 'received')
                         ->where('purchase_lines.variation_id', $variation_id);
+
+        if (! empty($business_id)) {
+            $query->where('t.business_id', $business_id);
+        }
 
         if (! empty($supplier_id)) {
             $query = $query->where('t.contact_id', '=', $supplier_id);
@@ -1212,6 +1257,8 @@ class PurchaseController extends Controller
 
     public function importPurchaseProducts(Request $request)
     {
+        $this->authorizePurchaseFormLookup();
+
         try {
             $file = $request->file('file');
 
@@ -1269,7 +1316,7 @@ class PurchaseController extends Controller
                     break;
                 }
 
-                if (! empty($value[0])) {
+                if (! empty($value[1])) {
                     $temp_array['quantity'] = $value[1];
                 } else {
                     $error_msg = __('lang_v1.quantity_required', ['row' => $row_index]);
@@ -1327,7 +1374,7 @@ class PurchaseController extends Controller
         } catch (\Exception $e) {
             return [
                 'success' => false,
-                'msg' => $e->getMessage(),
+                'msg' => \App\Exceptions\PurchaseException::userMessage($e),
             ];
         }
     }
@@ -1378,6 +1425,8 @@ class PurchaseController extends Controller
      */
     public function checkRefNumber(Request $request)
     {
+        $this->authorizePurchaseFormLookup();
+
         $business_id = $request->session()->get('user.business_id');
         $contact_id = $request->input('contact_id');
         $ref_no = $request->input('ref_no');
@@ -1411,12 +1460,28 @@ class PurchaseController extends Controller
      */
     public function printInvoice($id)
     {
+        if (! auth()->user()->can('purchase.view') && ! auth()->user()->can('purchase.create') && ! auth()->user()->can('view_own_purchase')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         try {
             $business_id = request()->session()->get('user.business_id');
             $taxes = TaxRate::where('business_id', $business_id)
                                 ->pluck('name', 'id');
-            $purchase = Transaction::where('business_id', $business_id)
-                                    ->where('id', $id)
+
+            $purchase_query = Transaction::where('business_id', $business_id)
+                                    ->where('id', $id);
+
+            $permitted_locations = auth()->user()->permitted_locations();
+            if ($permitted_locations != 'all') {
+                $purchase_query->whereIn('location_id', $permitted_locations);
+            }
+
+            if (! auth()->user()->can('purchase.view') && auth()->user()->can('view_own_purchase')) {
+                $purchase_query->where('created_by', auth()->user()->id);
+            }
+
+            $purchase = $purchase_query
                                     ->with(
                                         'contact',
                                         'purchase_lines',
@@ -1426,7 +1491,7 @@ class PurchaseController extends Controller
                                         'location',
                                         'payment_lines'
                                     )
-                                    ->first();
+                                    ->firstOrFail();
             $payment_methods = $this->productUtil->payment_types(null, false, $business_id);
 
             // new line add from show function to show purchase text
@@ -1517,6 +1582,13 @@ class PurchaseController extends Controller
             //Update mapping of purchase & Sell.
             $this->transactionUtil->adjustMappingPurchaseSellAfterEditingPurchase($before_status, $transaction, null);
 
+            //Business option enable_editing_product_from_purchase: cost is updated once the purchase is received
+            if ($before_status != 'received'
+                && $transaction->status == 'received'
+                && $request->session()->get('business.enable_editing_product_from_purchase') == 1) {
+                $this->productUtil->updateProductCostFromReceivedPurchase($transaction);
+            }
+
             //Adjust stock over selling if found
             $this->productUtil->adjustStockOverSelling($transaction);
 
@@ -1530,7 +1602,7 @@ class PurchaseController extends Controller
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => 0,
-                'msg' => $e->getMessage(),
+                'msg' => \App\Exceptions\PurchaseException::userMessage($e),
             ];
         }
 

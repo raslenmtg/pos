@@ -411,10 +411,13 @@ class BusinessController extends Controller
                 $business_details['logo'] = $logo_name;
             }
 
+            //enable_lot_number is not listed: its checkbox is commented out of settings_purchase.blade.php, so
+            //an unchecked-by-absence value would switch lot numbers off for the tenant on every settings save.
+            //Add it back here together with the checkbox.
             $checkboxes = ['enable_editing_product_from_purchase',
                 'enable_inline_tax','enable_timbre',
                 'enable_brand', 'enable_category', 'enable_sub_category', 'enable_price_tax', 'enable_purchase_status',
-                'enable_lot_number', 'enable_racks', 'enable_row', 'enable_position', 'enable_sub_units', ];
+                'enable_racks', 'enable_row', 'enable_position', 'enable_sub_units', ];
             foreach ($checkboxes as $value) {
                 $business_details[$value] = ! empty($request->input($value)) && $request->input($value) == 1 ? 1 : 0;
             }

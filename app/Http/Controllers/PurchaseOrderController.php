@@ -326,6 +326,10 @@ class PurchaseOrderController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        if (! $request->has('form_complete')) {
+            return back()->with('status', ['success' => 0, 'msg' => __('lang_v1.purchase_form_incomplete')]);
+        }
+
         try {
             $business_id = $request->session()->get('user.business_id');
 
@@ -651,6 +655,10 @@ class PurchaseOrderController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        if (! $request->has('form_complete')) {
+            return back()->with('status', ['success' => 0, 'msg' => __('lang_v1.purchase_form_incomplete')]);
+        }
+
         try {
             $business_id = request()->session()->get('user.business_id');
             $permitted_locations = auth()->user()->permitted_locations();
@@ -765,7 +773,7 @@ class PurchaseOrderController extends Controller
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => 0,
-                'msg' => $e->getMessage(),
+                'msg' => \App\Exceptions\PurchaseException::userMessage($e),
             ];
 
             return back()->with('status', $output);
@@ -838,7 +846,7 @@ class PurchaseOrderController extends Controller
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());
 
             $output = ['success' => false,
-                'msg' => $e->getMessage(),
+                'msg' => \App\Exceptions\PurchaseException::userMessage($e),
             ];
         }
 
@@ -847,6 +855,12 @@ class PurchaseOrderController extends Controller
 
     public function getPurchaseOrders($contact_id)
     {
+        $user = auth()->user();
+        if (! ($user->can('purchase.create') || $user->can('purchase.update')
+            || $user->can('purchase_order.view_all') || $user->can('purchase_order.view_own'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
         $business_id = request()->session()->get('user.business_id');
 
         $purchase_orders = Transaction::where('business_id', $business_id)

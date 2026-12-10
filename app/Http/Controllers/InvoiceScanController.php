@@ -70,7 +70,7 @@ class InvoiceScanController extends Controller
             );
         } catch (\Throwable $e) {
             Log::error('InvoiceScanController@upload: ' . $e->getMessage());
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+            return response()->json(['success' => false, 'message' => __('messages.something_went_wrong')], 500);
         } finally {
             // Remove temp file
             \Illuminate\Support\Facades\Storage::disk('local')->delete($path);
