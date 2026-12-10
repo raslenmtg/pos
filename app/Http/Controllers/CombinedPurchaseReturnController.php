@@ -407,6 +407,10 @@ class CombinedPurchaseReturnController extends Controller
      */
     public function getProductRow(Request $request)
     {
+        if (! auth()->user()->can('purchase.update')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         if (request()->ajax()) {
             $row_index = $request->input('row_index');
             $variation_id = $request->input('variation_id');

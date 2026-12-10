@@ -495,6 +495,8 @@
 			</div>
 		</div>
 
+{{-- Must stay the last field of the form: tells the server the POST was not truncated --}}
+<input type="hidden" name="form_complete" value="1">
 {!! Form::close() !!}
 </section>
 <!-- quick product modal -->

@@ -388,6 +388,10 @@ class PurchaseRequisitionController extends Controller
 
     public function getRequisitionProducts()
     {
+        if (! auth()->user()->can('purchase_requisition.create')) {
+            abort(403, 'Unauthorized action.');
+        }
+
         if (request()->ajax()) {
             $business_id = request()->session()->get('user.business_id');
 
@@ -470,6 +474,10 @@ class PurchaseRequisitionController extends Controller
 
     public function getPurchaseRequisitions($location_id)
     {
+        if (! (auth()->user()->can('purchase_order.create') || auth()->user()->can('purchase_order.update'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
         $business_id = request()->session()->get('user.business_id');
 
         $purchase_requisitions = Transaction::where('business_id', $business_id)
@@ -484,6 +492,10 @@ class PurchaseRequisitionController extends Controller
 
     public function getPurchaseRequisitionLines($purchase_requisition_id)
     {
+        if (! (auth()->user()->can('purchase_order.create') || auth()->user()->can('purchase_order.update'))) {
+            abort(403, 'Unauthorized action.');
+        }
+
         $business_id = request()->session()->get('user.business_id');
 
         $purchase_requisition = Transaction::where('business_id', $business_id)
