@@ -2460,6 +2460,11 @@ class ProductUtil extends Util
                     'stock_in_second_unit' => $this->roundQuantity($stock_in_second_unit),
                 ]);
             } elseif ($stock_line->transaction_type == 'sell_return') {
+                // Do not show a return history row unless a positive quantity was returned.
+                if ((float) $stock_line->sell_return <= 0) {
+                    continue;
+                }
+
                 $quantity_change = $stock_line->sell_return;
                 $stock += $quantity_change;
                 $stock_history_array[] = array_merge($temp_array, [
