@@ -369,7 +369,7 @@ class StockAdjustmentController extends Controller
 
         // Fetch all row data in one query instead of issuing one product lookup per line.
         $products_by_variation = Variation::join('products AS p', 'variations.product_id', '=', 'p.id')
-            ->join('product_variations AS pv', 'variations.product_variation_id', '=', 'pv.id')
+            ->leftJoin('product_variations AS pv', 'variations.product_variation_id', '=', 'pv.id')
             ->leftJoin('variation_location_details AS vld', function ($join) use ($location_id) {
                 $join->on('variations.id', '=', 'vld.variation_id')
                     ->where('vld.location_id', '=', $location_id);
@@ -378,12 +378,12 @@ class StockAdjustmentController extends Controller
             ->where('p.business_id', $business_id)
             ->whereIn('variations.id', $variation_ids)
             ->select(
-                DB::raw("IF(pv.is_dummy = 0, CONCAT(p.name, ' (', pv.name, ':', variations.name, ')'), p.name) AS product_name"),
+                DB::raw("IF(COALESCE(pv.is_dummy, 1) = 0, CONCAT(p.name, ' (', pv.name, ':', variations.name, ')'), p.name) AS product_name"),
                 'p.id as product_id',
                 'p.enable_stock',
                 'p.type as product_type',
-                'pv.name as product_variation_name',
-                'pv.is_dummy',
+                DB::raw("COALESCE(pv.name, '') as product_variation_name"),
+                DB::raw('COALESCE(pv.is_dummy, 1) as is_dummy'),
                 'variations.name as variation_name',
                 'variations.sub_sku',
                 DB::raw('COALESCE(vld.qty_available, 0) as qty_available'),
