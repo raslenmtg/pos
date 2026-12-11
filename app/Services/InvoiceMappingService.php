@@ -138,7 +138,7 @@ class InvoiceMappingService
 
         $validSupplier = Contact::where('id', $supplierId)
             ->where('business_id', $businessId)
-            ->where('type', 'supplier')
+            ->whereIn('type', ['supplier', 'both'])
             ->exists();
 
         if (! $validSupplier) {
