@@ -3355,12 +3355,34 @@ class TransactionUtil extends Util
                     }
                 }
 
-            //Insert the mapping
+            // Normalize each bulk-insert batch to one stable set and order of columns.
+            // Inventory-source rows carry source_stock_adjustment_line_id while ordinary
+            // purchase/legacy-surplus rows do not. Laravel requires every row in a
+            // multi-row insert to have identical columns in identical order.
+            $normalize_mapping_rows = function ($mapping_rows) {
+                $columns = [];
+                foreach ($mapping_rows as $mapping_row) {
+                    foreach (array_keys($mapping_row) as $column) {
+                        if (! in_array($column, $columns, true)) {
+                            $columns[] = $column;
+                        }
+                    }
+                }
+
+                foreach ($mapping_rows as &$mapping_row) {
+                    $mapping_row = array_replace(array_fill_keys($columns, null), $mapping_row);
+                }
+                unset($mapping_row);
+
+                return $mapping_rows;
+            };
+
+            // Insert the mapping.
             if (! empty($purchase_adjustment_map)) {
-                TransactionSellLinesPurchaseLines::insert($purchase_adjustment_map);
+                TransactionSellLinesPurchaseLines::insert($normalize_mapping_rows($purchase_adjustment_map));
             }
             if (! empty($purchase_sell_map)) {
-                TransactionSellLinesPurchaseLines::insert($purchase_sell_map);
+                TransactionSellLinesPurchaseLines::insert($normalize_mapping_rows($purchase_sell_map));
             }
         }
     }
