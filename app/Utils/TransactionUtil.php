@@ -6190,7 +6190,17 @@ class TransactionUtil extends Util
                 ? $sell_line->sub_unit->base_unit_multiplier
                 : 1;
 
-            if ($return_quantity <= 0 || ($return_quantity * $multiplier) > ($sell_line->quantity + 0.000001)) {
+            // The return form submits every sale line, including lines left at zero.
+            // Ignore zero quantities; only positive quantities represent requested returns.
+            if ($return_quantity < 0) {
+                throw new \RuntimeException('Return quantity cannot be negative.');
+            }
+
+            if ($return_quantity == 0) {
+                continue;
+            }
+
+            if (($return_quantity * $multiplier) > ($sell_line->quantity + 0.000001)) {
                 throw new \RuntimeException('Return quantity exceeds the sold quantity.');
             }
 
