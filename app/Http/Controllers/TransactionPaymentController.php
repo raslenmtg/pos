@@ -211,7 +211,7 @@ class TransactionPaymentController extends Controller
      */
     public function edit($id)
     {
-        if (! auth()->user()->can('edit_purchase_payment') && ! auth()->user()->can('edit_sell_payment') && !auth()->user()->can('hms.edit_booking_payment')) {
+        if (! auth()->user()->can('edit_purchase_payment') && ! auth()->user()->can('edit_sell_payment') && ! auth()->user()->can('all_expense.access') && ! auth()->user()->can('view_own_expense') && !auth()->user()->can('hms.edit_booking_payment')) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -235,6 +235,11 @@ class TransactionPaymentController extends Controller
                 : (in_array($transaction->type, ['sell', 'sell_return'])
                     ? auth()->user()->can('edit_sell_payment')
                     : ($transaction->type == 'hms_booking' && auth()->user()->can('hms.edit_booking_payment')));
+
+            if (in_array($transaction->type, ['expense', 'expense_refund'])) {
+                $can_edit = auth()->user()->can('all_expense.access')
+                    || (auth()->user()->can('view_own_expense') && (int) $transaction->created_by === (int) auth()->id());
+            }
 
             if (! $can_edit) {
                 abort(403, 'Unauthorized action.');

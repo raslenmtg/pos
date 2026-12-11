@@ -38,7 +38,7 @@ class InvoiceScanController extends Controller
         $supplierId = $request->input('supplier_id') ?: null;
 
         if ($supplierId && ! \App\Contact::where('business_id', $businessId)
-            ->where('type', 'supplier')
+            ->whereIn('type', ['supplier', 'both'])
             ->where('id', $supplierId)
             ->exists()) {
             return response()->json(['success' => false, 'message' => 'Invalid supplier.'], 422);
@@ -110,7 +110,7 @@ class InvoiceScanController extends Controller
             if (!empty($ocrSup['tax_number'])) {
                 // Exact match
                 $match = \App\Contact::where('business_id', $businessId)
-                    ->where('type', 'supplier')
+                    ->whereIn('type', ['supplier', 'both'])
                     ->where('tax_number', $ocrSup['tax_number'])
                     ->first();
 
@@ -121,7 +121,7 @@ class InvoiceScanController extends Controller
                         // Get candidates - optimization: search by first few chars if possible, or loose search
                         // For now we assume reasonably small supplier list or good DB performance
                         $candidates = \App\Contact::where('business_id', $businessId)
-                            ->where('type', 'supplier')
+                            ->whereIn('type', ['supplier', 'both'])
                             ->select('id', 'name', 'tax_number', 'supplier_business_name')
                             ->get();
 
@@ -140,7 +140,7 @@ class InvoiceScanController extends Controller
             // 2. Try Name Matching
             if (!$match && !empty($ocrSup['name'])) {
                 $match = \App\Contact::where('business_id', $businessId)
-                    ->where('type', 'supplier')
+                    ->whereIn('type', ['supplier', 'both'])
                     ->where(function($q) use ($ocrSup) {
                         $q->where('name', 'LIKE', '%' . $ocrSup['name'] . '%')
                           ->orWhere('supplier_business_name', 'LIKE', '%' . $ocrSup['name'] . '%');
@@ -185,7 +185,7 @@ class InvoiceScanController extends Controller
         $items = $request->input('items');
 
         if ($supplierId && ! \App\Contact::where('business_id', $businessId)
-            ->where('type', 'supplier')
+            ->whereIn('type', ['supplier', 'both'])
             ->where('id', $supplierId)
             ->exists()) {
             return response()->json(['success' => false, 'message' => 'Invalid supplier.'], 422);
