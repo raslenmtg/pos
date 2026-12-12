@@ -93,6 +93,7 @@
 	<script src="{{ asset('js/product.js?v=' . $asset_v) }}"></script>
 	<script src="{{ asset('js/opening_stock.js?v=' . $asset_v) }}"></script>
 	@include('sale_pos.partials.keyboard_shortcuts')
+	@include('sale_pos.partials.toast_fix')
     <script src="{{ asset('js/thermal-printer-client.js?v=' . $asset_v) }}"></script>
     <script src="{{ asset('js/pos-thermal-print.js?v=' . $asset_v) }}"></script>
     <!-- include module js -->
