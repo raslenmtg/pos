@@ -13,6 +13,8 @@ use App\NotificationTemplate;
 use App\Unit;
 use App\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Spatie\Permission\Models\Role;
 use App\VariationLocationDetails;
 use Mike42\Escpos\PrintConnectors\WindowsPrintConnector;
@@ -246,6 +248,75 @@ class BusinessUtil extends Util
         $business = Business::create_business($business_details);
 
         return $business;
+    }
+
+    /**
+     * Sends a Telegram message to the admin chat (private notification).
+     * Never throws: a Telegram failure must not break registration.
+     *
+     * @param  string  $message  HTML-formatted text
+     * @return bool
+     */
+    public function notifyTelegram($message)
+    {
+        $token = config('services.telegram.bot_token');
+        $chat_id = config('services.telegram.chat_id');
+
+        if (empty($token) || empty($chat_id)) {
+            return false;
+        }
+
+        try {
+            $response = Http::timeout(5)->post("https://api.telegram.org/bot{$token}/sendMessage", [
+                'chat_id' => $chat_id,
+                'text' => $message,
+                'parse_mode' => 'HTML',
+                'disable_web_page_preview' => true,
+            ]);
+
+            if (! $response->successful()) {
+                Log::warning('Telegram notification rejected: '.$response->status().' '.$response->body());
+
+                return false;
+            }
+
+            return true;
+        } catch (\Throwable $e) {
+            Log::warning('Telegram notification failed: '.$e->getMessage());
+
+            return false;
+        }
+    }
+
+    /**
+     * Notifies the admin on Telegram that a new business has registered.
+     * Call it AFTER the registration transaction is committed.
+     *
+     * @param  \App\Business  $business
+     * @param  \App\User|null  $owner
+     * @param  string|null  $mobile
+     * @return bool
+     */
+    public function notifyNewBusinessRegistered($business, $owner = null, $mobile = null)
+    {
+        $lines = [
+            '🆕 <b>Nouvelle entreprise inscrite</b>',
+            'Entreprise : '.e($business->name),
+            'ID : '.$business->id,
+        ];
+
+        if (! empty($owner)) {
+            $lines[] = 'Propriétaire : '.e(trim($owner->first_name.' '.$owner->last_name));
+            $lines[] = 'Email : '.e($owner->email);
+        }
+
+        if (! empty($mobile)) {
+            $lines[] = 'Mobile : '.e($mobile);
+        }
+
+        $lines[] = 'Date : '.now()->timezone('Africa/Tunis')->format('d/m/Y H:i');
+
+        return $this->notifyTelegram(implode("\n", $lines));
     }
 
     /**

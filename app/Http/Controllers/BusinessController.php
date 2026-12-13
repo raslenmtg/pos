@@ -215,6 +215,9 @@ class BusinessController extends Controller
 
             DB::commit();
 
+            //Notify admin on Telegram (after commit, never blocks registration)
+            $this->businessUtil->notifyNewBusinessRegistered($business, $user, $business_location['mobile'] ?? null);
+
             $customData = [
                 'content_name' => 'Business Registration',
                 'content_ids' => [$business->id],
