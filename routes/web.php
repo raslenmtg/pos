@@ -57,6 +57,8 @@ use App\Http\Controllers\TaxonomyController;
 use App\Http\Controllers\TaxRateController;
 use App\Http\Controllers\TransactionPaymentController;
 use App\Http\Controllers\TypesOfServiceController;
+use App\Http\Controllers\TelegramSettingsController;
+use App\Http\Controllers\TelegramWebhookController;
 use App\Http\Controllers\UnitController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VariationTemplateController;
@@ -76,6 +78,9 @@ use Illuminate\Support\Facades\Route;
 */
 
 
+
+    // Telegram bot webhook (public: protected by a secret path segment + secret header, CSRF-exempt)
+    Route::post('/telegram/webhook/{secret}', [TelegramWebhookController::class, 'handle'])->name('telegram.webhook');
 
     Route::get('/', function () {
         return view('welcome');
@@ -242,6 +247,10 @@ Route::middleware([ 'auth', 'SetSessionData', 'language', 'AdminSidebarMenu', 'C
 
     Route::get('/business/settings', [BusinessController::class, 'getBusinessSettings'])->name('business.getBusinessSettings');
     Route::post('/business/update', [BusinessController::class, 'postBusinessSettings'])->name('business.postBusinessSettings');
+    Route::post('/telegram/link', [TelegramSettingsController::class, 'generateLink'])->middleware('throttle:10,1')->name('telegram.link');
+    Route::get('/telegram/status', [TelegramSettingsController::class, 'status'])->name('telegram.status');
+    Route::post('/telegram/settings', [TelegramSettingsController::class, 'save'])->name('telegram.settings.save');
+    Route::post('/telegram/test', [TelegramSettingsController::class, 'test'])->middleware('throttle:5,1')->name('telegram.test');
     Route::get('/user/profile', [UserController::class, 'getProfile'])->name('user.getProfile');
     Route::post('/user/update', [UserController::class, 'updateProfile'])->name('user.updateProfile');
     Route::post('/user/update-password', [UserController::class, 'updatePassword'])->name('user.updatePassword');

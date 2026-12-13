@@ -38,7 +38,13 @@ return [
 
     'telegram' => [
         'bot_token' => env('TELEGRAM_BOT_TOKEN'),
+        // Owner-only alerts (e.g. new business registered) go to this chat.
         'chat_id' => env('TELEGRAM_CHAT_ID'),
+        // Used to build the "Connect Telegram" deep link (without the @).
+        'bot_username' => env('TELEGRAM_BOT_USERNAME', 'SimplexGestionBot'),
+        // Secret path segment AND X-Telegram-Bot-Api-Secret-Token header of the webhook.
+        // Letters, digits, _ and - only (Telegram's rule), 32+ characters recommended.
+        'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET'),
     ],
 
     'gemini' => [

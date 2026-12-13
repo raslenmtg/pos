@@ -267,6 +267,11 @@ class StockAdjustmentController extends Controller
             ];
 
             DB::commit();
+
+            //Telegram: low / out-of-stock check (after commit, never throws)
+            if (isset($stock_adjustment)) {
+                app(\App\Services\Telegram\TelegramNotifier::class)->stockLevelsForTransaction($stock_adjustment->id);
+            }
         } catch (\Exception $e) {
             if (DB::transactionLevel() > 0) {
                 DB::rollBack();

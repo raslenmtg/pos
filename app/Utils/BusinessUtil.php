@@ -13,7 +13,6 @@ use App\NotificationTemplate;
 use App\Unit;
 use App\User;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Spatie\Permission\Models\Role;
 use App\VariationLocationDetails;
@@ -253,39 +252,29 @@ class BusinessUtil extends Util
     /**
      * Sends a Telegram message to the admin chat (private notification).
      * Never throws: a Telegram failure must not break registration.
+     * Goes through TelegramClient, which strips the bot token from any logged error.
      *
      * @param  string  $message  HTML-formatted text
      * @return bool
      */
     public function notifyTelegram($message)
     {
-        $token = config('services.telegram.bot_token');
         $chat_id = config('services.telegram.chat_id');
 
-        if (empty($token) || empty($chat_id)) {
+        if (empty($chat_id)) {
             return false;
         }
 
-        try {
-            $response = Http::timeout(5)->post("https://api.telegram.org/bot{$token}/sendMessage", [
-                'chat_id' => $chat_id,
-                'text' => $message,
-                'parse_mode' => 'HTML',
-                'disable_web_page_preview' => true,
-            ]);
+        $client = app(\App\Services\Telegram\TelegramClient::class);
+        $result = $client->sendMessage($chat_id, $message);
 
-            if (! $response->successful()) {
-                Log::warning('Telegram notification rejected: '.$response->status().' '.$response->body());
-
-                return false;
-            }
-
-            return true;
-        } catch (\Throwable $e) {
-            Log::warning('Telegram notification failed: '.$e->getMessage());
+        if (! $result['ok']) {
+            Log::warning('Telegram notification failed: '.($result['status'] ?: 'no response').' '.($result['description'] ?? ''));
 
             return false;
         }
+
+        return true;
     }
 
     /**

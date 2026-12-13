@@ -341,6 +341,9 @@ class OnlineStoreController extends Controller
             session()->forget($this->cartKey($business->id));
             DB::commit();
 
+            //Telegram notification (after commit, never throws)
+            app(\App\Services\Telegram\TelegramNotifier::class)->onlineOrderPlaced($transaction->id);
+
 
           /*  // WhatsApp notification to the business owner
             $notifPhone = data_get($business->common_settings, 'notification_phone');

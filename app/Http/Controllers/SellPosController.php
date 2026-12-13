@@ -584,6 +584,9 @@ class SellPosController extends Controller
 
                 DB::commit();
 
+                //Telegram notifications (after commit, never throws)
+                app(\App\Services\Telegram\TelegramNotifier::class)->saleCreated($transaction->id);
+
                 //SellCreatedOrModified::dispatch($transaction);
 
                 if ($request->input('is_save_and_print') == 1) {
@@ -1443,6 +1446,13 @@ class SellPosController extends Controller
 
                 DB::commit();
 
+                //Telegram notifications (after commit, never throws)
+                app(\App\Services\Telegram\TelegramNotifier::class)->saleUpdated(
+                    ['final_total' => $transaction_before->final_total, 'status' => $status_before],
+                    $transaction->id,
+                    auth()->id()
+                );
+
                 if ($request->input('is_save_and_print') == 1) {
                     $url = $this->transactionUtil->getInvoiceUrl($id, $business_id);
 
@@ -1573,12 +1583,21 @@ class SellPosController extends Controller
         if (request()->ajax()) {
             try {
                 $business_id = request()->session()->get('user.business_id');
+
+                //Telegram: capture the sale before it is deleted
+                $telegram = app(\App\Services\Telegram\TelegramNotifier::class);
+                $telegram_snapshot = $telegram->snapshotSale((int) $id, (int) $business_id);
+
                 //Begin transaction
                 DB::beginTransaction();
 
                 $output = $this->transactionUtil->deleteSale($business_id, $id);
 
                 DB::commit();
+
+                if (! empty($output['success'])) {
+                    $telegram->saleDeleted($telegram_snapshot, auth()->id());
+                }
             } catch (\Exception $e) {
                 DB::rollBack();
                 \Log::emergency('File:' . $e->getFile() . 'Line:' . $e->getLine() . 'Message:' . $e->getMessage());

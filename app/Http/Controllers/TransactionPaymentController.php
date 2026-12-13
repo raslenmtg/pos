@@ -147,6 +147,11 @@ class TransactionPaymentController extends Controller
                 $this->transactionUtil->activityLog($transaction, 'payment_edited', $transaction_before);
 
                 DB::commit();
+
+                //Telegram notifications (after commit, never throws)
+                if (! empty($tp)) {
+                    app(\App\Services\Telegram\TelegramNotifier::class)->transactionPaymentAdded($tp->id);
+                }
             }
 
             $output = ['success' => true,
@@ -937,6 +942,12 @@ class TransactionPaymentController extends Controller
             }*/
 
             DB::commit();
+
+            //Telegram notifications (after commit, never throws)
+            if (! empty($tp)) {
+                app(\App\Services\Telegram\TelegramNotifier::class)->contactPaymentAdded($tp->id);
+            }
+
             $output = ['success' => true,
                 'msg' => __('purchase.payment_added_success'),
                 'payment_id' => optional($tp)->id,

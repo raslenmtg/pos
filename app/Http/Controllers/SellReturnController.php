@@ -299,6 +299,9 @@ class SellReturnController extends Controller
 
                 DB::commit();
 
+                //Telegram notifications (after commit, never throws)
+                app(\App\Services\Telegram\TelegramNotifier::class)->sellReturnSaved($sell_return->id, (bool) $sell_return->wasRecentlyCreated);
+
                 $output = ['success' => 1,
                     'msg' => __('lang_v1.success'),
                     'receipt' => $receipt,

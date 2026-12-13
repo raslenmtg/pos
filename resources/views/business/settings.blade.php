@@ -31,6 +31,7 @@
                     <a href="#" class="list-group-item text-center tw-font-bold tw-text-sm md:tw-text-base">@lang('lang_v1.reward_point_settings')</a>
                     <a href="#" class="list-group-item text-center tw-font-bold tw-text-sm md:tw-text-base">@lang('lang_v1.custom_labels')</a>
                     <a href="#" class="list-group-item text-center tw-font-bold tw-text-sm md:tw-text-base">Impression traite</a>
+                    <a href="#" class="list-group-item text-center tw-font-bold tw-text-sm md:tw-text-base">Notifications Telegram</a>
                 </div>
             </div>
             <div class="col-lg-10 col-md-10 col-sm-10 col-xs-10 pos-tab">
@@ -62,6 +63,9 @@
                 <!-- bank account tab start -->
                 @include('business.partials.settings_bank_account')
                 <!-- bank account tab end -->
+                <!-- telegram notifications tab start -->
+                @include('business.partials.settings_telegram')
+                <!-- telegram notifications tab end -->
             </div>
         @endcomponent
         {{-- </div> --}}
@@ -79,6 +83,7 @@
 <!-- /.content -->
 @stop
 @section('javascript')
+@include('business.partials.settings_telegram_js')
 <script type="text/javascript">
     __page_leave_confirmation('#bussiness_edit_form');
     $(document).on('ifToggled', '#use_superadmin_settings', function() {
