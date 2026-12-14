@@ -408,6 +408,9 @@ class StockTransferController extends Controller
             ];
 
             DB::commit();
+
+            //Telegram notifications (after commit, never throws)
+            app(\App\Services\Telegram\TelegramNotifier::class)->stockTransferCreated($sell_transfer->id);
         } catch (\Exception $e) {
             DB::rollBack();
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());

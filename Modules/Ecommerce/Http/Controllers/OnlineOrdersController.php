@@ -167,6 +167,10 @@ class OnlineOrdersController extends Controller
 
 
             DB::commit();
+
+            //Telegram: low / out-of-stock check (after commit, never throws)
+            app(\App\Services\Telegram\TelegramNotifier::class)->stockLevelsForTransaction($transaction->id);
+
             return response()->json(['success' => true, 'message' => 'Commande finalisée avec succès.']);
         } catch (\Exception $e) {
             DB::rollBack();

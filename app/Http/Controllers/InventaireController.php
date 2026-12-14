@@ -183,6 +183,11 @@ class InventaireController extends Controller
 
             DB::commit();
 
+            //Telegram notifications (after commit, never throws)
+            if (! empty($adjustment_transaction_id)) {
+                app(\App\Services\Telegram\TelegramNotifier::class)->inventoryAdjusted((int) $adjustment_transaction_id, false);
+            }
+
             return redirect()
                 ->route('inventaire.index')
                 ->with('status', [
@@ -317,6 +322,11 @@ class InventaireController extends Controller
             $inventory->save();
 
             DB::commit();
+
+            //Telegram notifications (after commit, never throws)
+            if (! empty($new_transaction_id)) {
+                app(\App\Services\Telegram\TelegramNotifier::class)->inventoryAdjusted((int) $new_transaction_id, true);
+            }
 
             return redirect()
                 ->route('inventaire.index')

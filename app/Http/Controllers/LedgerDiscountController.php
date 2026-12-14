@@ -80,6 +80,9 @@ class LedgerDiscountController extends Controller
 
             $discount = Transaction::create($transaction_data);
 
+            //Telegram notifications (never throws)
+            app(\App\Services\Telegram\TelegramNotifier::class)->ledgerDiscountAdded($discount->id);
+
             $output = ['success' => true, 'msg' => __('lang_v1.success')];
         } catch (\Exception $e) {
             \Log::emergency('File:'.$e->getFile().'Line:'.$e->getLine().'Message:'.$e->getMessage());

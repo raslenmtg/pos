@@ -453,6 +453,24 @@ class BusinessController extends Controller
             $business_details['custom_labels'] = json_encode($business_details['custom_labels']);
 
             $business_details['common_settings'] = ! empty($request->input('common_settings')) ? $request->input('common_settings') : [];
+            // Telegram: keep the chat link (set from the Telegram tab) and take the alert choices from the form.
+            $telegram = is_array($business->common_settings['telegram'] ?? null) ? $business->common_settings['telegram'] : [];
+            if (! empty($business_details['common_settings']['telegram']['saved'])) {
+                $posted = (array) ($business_details['common_settings']['telegram']['events'] ?? []);
+                $events = [];
+                foreach (config('telegram_notifications.events') as $key => $event) {
+                    $events[$key] = ['enabled' => ! empty($posted[$key]['enabled']) ? 1 : 0];
+                    if (isset($event['threshold'])) {
+                        $events[$key]['threshold'] = (isset($posted[$key]['threshold']) && is_numeric($posted[$key]['threshold'])) ? (float) $posted[$key]['threshold'] : '';
+                    }
+                }
+                $telegram['events'] = $events;
+            }
+            if (! empty($telegram)) {
+                $business_details['common_settings']['telegram'] = $telegram;
+            } else {
+                unset($business_details['common_settings']['telegram']);
+            }
             // Ecommerce subdomain
             if ($request->filled('online_store_subdomain')) {
                 $subdomain = preg_replace('/[^a-z0-9\-]/', '', strtolower($request->input('online_store_subdomain')));

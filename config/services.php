@@ -38,7 +38,10 @@ return [
 
     'telegram' => [
         'bot_token' => env('TELEGRAM_BOT_TOKEN'),
+        // Owner-only alerts (e.g. new business registered) go to this chat.
         'chat_id' => env('TELEGRAM_CHAT_ID'),
+        // Used to build the "Connect Telegram" deep link (without the @).
+        'bot_username' => env('TELEGRAM_BOT_USERNAME', 'SimplexGestionBot'),
     ],
 
     'gemini' => [
