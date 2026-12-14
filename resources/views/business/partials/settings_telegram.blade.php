@@ -75,7 +75,6 @@
             @endforeach
 
             <input type="hidden" name="common_settings[telegram][saved]" value="1">
-            <p class="help-block" style="margin-top: 20px;">Ces choix sont enregistrés avec le bouton « Mettre à jour les paramètres » en bas de la page.</p>
         </div>
     </div>
 </div>
