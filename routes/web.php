@@ -244,6 +244,8 @@ Route::middleware([ 'auth', 'SetSessionData', 'language', 'AdminSidebarMenu', 'C
     Route::get('/business/settings', [BusinessController::class, 'getBusinessSettings'])->name('business.getBusinessSettings');
     Route::post('/business/update', [BusinessController::class, 'postBusinessSettings'])->name('business.postBusinessSettings');
     Route::post('/telegram/link', [TelegramSettingsController::class, 'generateLink'])->middleware('throttle:10,1')->name('telegram.link');
+    Route::get('/telegram/go', [TelegramSettingsController::class, 'go'])->name('telegram.go');
+    Route::get('/telegram/check', [TelegramSettingsController::class, 'check'])->name('telegram.check');
     Route::post('/telegram/poll', [TelegramSettingsController::class, 'poll'])->middleware('throttle:40,1')->name('telegram.poll');
     Route::post('/telegram/disconnect', [TelegramSettingsController::class, 'disconnect'])->name('telegram.disconnect');
     Route::post('/telegram/settings', [TelegramSettingsController::class, 'save'])->name('telegram.settings.save');

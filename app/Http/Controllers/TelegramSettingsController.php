@@ -34,15 +34,44 @@ class TelegramSettingsController extends Controller
         $this->authorizeSettings();
 
         $minutes = (int) config('telegram_notifications.link_token_ttl_minutes', 15);
-        $payload = $this->businessId().'x'.dechex(time() + $minutes * 60);
-        $token = $payload.'x'.$this->sign($payload);
 
         return response()->json([
             'success' => true,
-            'url' => 'https://t.me/'.config('services.telegram.bot_username').'?start='.$token,
+            'url' => $this->deepLink($minutes),
             'expires_in_minutes' => $minutes,
             'linked_at' => (int) ($this->settings()['telegram']['linked_at'] ?? 0),
         ]);
+    }
+
+    /**
+     * Plain link (no JavaScript): opens the bot with a fresh token.
+     */
+    public function go()
+    {
+        $this->authorizeSettings();
+
+        return redirect()->away($this->deepLink((int) config('telegram_notifications.link_token_ttl_minutes', 15)));
+    }
+
+    /**
+     * Plain link (no JavaScript): reads the bot's messages once, then returns to the settings page with the result.
+     */
+    public function check()
+    {
+        $this->authorizeSettings();
+
+        $error = $this->processUpdates();
+        $telegram = $this->settings()['telegram'] ?? [];
+
+        if ($error !== null) {
+            $status = ['success' => 0, 'msg' => 'Telegram : '.$error];
+        } elseif (! empty($telegram['chat_id'])) {
+            $status = ['success' => 1, 'msg' => 'Telegram est connecté.'];
+        } else {
+            $status = ['success' => 0, 'msg' => "Aucun message reçu pour l'instant. Ouvrez le lien, appuyez sur Démarrer, puis réessayez."];
+        }
+
+        return redirect('business/settings')->with('status', $status);
     }
 
     /**
@@ -52,10 +81,38 @@ class TelegramSettingsController extends Controller
     {
         $this->authorizeSettings();
 
+        $error = $this->processUpdates();
+
+        if ($error !== null) {
+            return response()->json(['success' => false, 'msg' => $error]);
+        }
+
+        $telegram = $this->settings()['telegram'] ?? [];
+
+        return response()->json([
+            'success' => true,
+            'linked' => ! empty($telegram['chat_id']),
+            'username' => $telegram['username'] ?? null,
+            'linked_at' => (int) ($telegram['linked_at'] ?? 0),
+        ]);
+    }
+
+    protected function deepLink(int $minutes): string
+    {
+        $payload = $this->businessId().'x'.dechex(time() + $minutes * 60);
+
+        return 'https://t.me/'.config('services.telegram.bot_username').'?start='.$payload.'x'.$this->sign($payload);
+    }
+
+    /**
+     * Read the bot's pending messages and link every valid "/start <token>". Returns an error text or null.
+     */
+    protected function processUpdates(): ?string
+    {
         $response = $this->client->getUpdates();
 
         if (! $response['ok']) {
-            return response()->json(['success' => false, 'msg' => (string) $response['description']]);
+            return (string) $response['description'];
         }
 
         $updates = (array) $response['result'];
@@ -78,14 +135,7 @@ class TelegramSettingsController extends Controller
             $this->client->getUpdates(['offset' => $last + 1, 'limit' => 1]);
         }
 
-        $telegram = $this->settings()['telegram'] ?? [];
-
-        return response()->json([
-            'success' => true,
-            'linked' => ! empty($telegram['chat_id']),
-            'username' => $telegram['username'] ?? null,
-            'linked_at' => (int) ($telegram['linked_at'] ?? 0),
-        ]);
+        return null;
     }
 
     public function disconnect()

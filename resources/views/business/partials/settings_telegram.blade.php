@@ -38,6 +38,12 @@
                     Déconnecter
                 </button>
 
+                <p style="margin-top: 15px; margin-bottom: 0;">
+                    <strong>Connexion simple :</strong>
+                    1. <a href="{{ route('telegram.go') }}" target="_blank" rel="noopener"><strong>Ouvrir Telegram</strong></a>
+                    et appuyez sur <strong>Démarrer</strong> &nbsp; 2. <a href="{{ route('telegram.check') }}"><strong>Vérifier la connexion</strong></a>
+                </p>
+
                 <div id="tg_link_box" class="hide" style="margin-top: 15px;">
                     <p style="margin-bottom: 8px;">
                         1. Ouvrez Telegram avec le bouton ci-dessous, 2. appuyez sur <strong>Démarrer</strong>.
