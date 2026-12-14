@@ -9,6 +9,7 @@
         };
         var tgToken = "{{ csrf_token() }}";
         var tgPoll = null;
+        var tgLinkedAt = 0; // linked_at when the link was generated: a different value means a new connection
 
         function tgError(xhr) {
             if (xhr && xhr.status === 429) {
@@ -16,7 +17,7 @@
             } else if (xhr && xhr.status === 403) {
                 toastr.error("Vous n'avez pas l'autorisation d'effectuer cette action.");
             } else {
-                toastr.error('Une erreur est survenue. Veuillez réessayer.');
+                toastr.error('Une erreur est survenue (' + (xhr && xhr.status ? xhr.status : 'pas de réponse') + '). Veuillez réessayer.');
             }
         }
 
@@ -54,12 +55,18 @@
                     return;
                 }
                 $.ajax({ url: tgUrls.poll, type: 'POST', dataType: 'json', data: { _token: tgToken } }).done(function (r) {
-                    if (r.linked) {
+                    if (r.success === false) {
+                        tgStopPolling();
+                        toastr.error('Telegram : ' + (r.msg || 'erreur'));
+                    } else if (r.linked && r.linked_at !== tgLinkedAt) {
                         tgStopPolling();
                         tgSetLinked(true, r.username);
                         $('#tg_link_box').addClass('hide');
                         toastr.success('Telegram est connecté.');
                     }
+                }).fail(function (xhr) {
+                    tgStopPolling();
+                    tgError(xhr);
                 });
             }, 3000);
         }
@@ -74,6 +81,7 @@
                         toastr.error(r.msg || 'Impossible de générer le lien.');
                         return;
                     }
+                    tgLinkedAt = r.linked_at;
                     $('#tg_link_open').attr('href', r.url);
                     $('#tg_link_text').text(r.url);
                     $('#tg_link_minutes').text(r.expires_in_minutes);

@@ -41,6 +41,7 @@ class TelegramSettingsController extends Controller
             'success' => true,
             'url' => 'https://t.me/'.config('services.telegram.bot_username').'?start='.$token,
             'expires_in_minutes' => $minutes,
+            'linked_at' => (int) ($this->settings()['telegram']['linked_at'] ?? 0),
         ]);
     }
 
@@ -83,6 +84,7 @@ class TelegramSettingsController extends Controller
             'success' => true,
             'linked' => ! empty($telegram['chat_id']),
             'username' => $telegram['username'] ?? null,
+            'linked_at' => (int) ($telegram['linked_at'] ?? 0),
         ]);
     }
 
@@ -154,6 +156,7 @@ class TelegramSettingsController extends Controller
         $settings = is_array($business->common_settings) ? $business->common_settings : [];
         $settings['telegram']['chat_id'] = (string) $message['chat']['id'];
         $settings['telegram']['username'] = $message['from']['username'] ?? null;
+        $settings['telegram']['linked_at'] = time();
         $business->common_settings = $settings;
         $business->save();
 

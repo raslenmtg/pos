@@ -1,7 +1,7 @@
 @php
     $tg = $common_settings['telegram'] ?? [];
     $tg_linked = ! empty($tg['chat_id']);
-    $tg_groups = collect(config('telegram_notifications.events'))->groupBy('group');
+    $tg_groups = collect(config('telegram_notifications.events'))->groupBy('group', true);
 @endphp
 {{-- Telegram notifications tab. No <form> and no name="" attributes on purpose: this tab lives inside the
      business settings form and saves itself through AJAX (see settings_telegram_js). --}}
