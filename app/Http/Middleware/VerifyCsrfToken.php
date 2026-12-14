@@ -12,7 +12,6 @@ class VerifyCsrfToken extends Middleware
      * @var array
      */
     protected $except = [
-        'telegram/webhook/*',
     ];
 
     public function handle($request, \Closure $next)

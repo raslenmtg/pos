@@ -1,81 +1,65 @@
 # Telegram notifications
 
-Business users receive their important alerts on Telegram, without logging in to Simplex Gestion.
-Each user links their own Telegram with a one-time link and chooses which alerts they want
-(Business settings → **Notifications Telegram**).
+A business receives its important alerts on Telegram, without logging in to Simplex Gestion.
+Business settings → **Notifications Telegram**: connect Telegram, tick the alerts wanted.
 
-> Status: linted (`php -l`) and column names checked against the migrations, but **not yet run against a real database**.
-> Test every alert once on a staging business before announcing it to customers.
+> Status: linted (`php -l`) but **not yet run against a real database**. Test every alert once on a staging business.
 
-## Setup (once per server)
+## Setup
 
-1. `.env`
-   ```env
-   TELEGRAM_BOT_TOKEN=123456:ABC...            # from @BotFather
-   TELEGRAM_BOT_USERNAME=SimplexGestionBot     # without the @
-   TELEGRAM_WEBHOOK_SECRET=<32+ chars, A-Z a-z 0-9 _ ->   # php -r "echo bin2hex(random_bytes(24));"
-   TELEGRAM_CHAT_ID=<your own chat id>         # optional: owner-only alert "new business registered"
-   APP_URL=https://simplexgestion.tn           # must be https
-   ```
-2. `php artisan migrate`
-3. `php artisan config:clear` (or `config:cache`)
-4. `php artisan telegram:webhook set` — registers the webhook. `telegram:webhook info` / `delete` also exist.
-5. Queue (recommended): `QUEUE_CONNECTION=database` and a worker (`php artisan queue:work`, kept alive by supervisor, or
-   `queue:work --stop-when-empty` every minute from cron on shared hosting).
-   With the default `sync` queue it still works: messages are sent after the HTTP response, so the POS never waits on Telegram.
+`.env`: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` (without the @) and, for the owner-only
+"new business registered" alert, `TELEGRAM_CHAT_ID`. Then `php artisan config:clear`.
 
-Once the webhook is set, `getUpdates` no longer works for this bot (Telegram allows one or the other).
-Use `@userinfobot` to read a chat id.
+No migration, no webhook, no queue worker.
 
-## How linking works
+## Storage
 
-1. A user with the *business settings* permission clicks **Connecter Telegram** → a link `t.me/<bot>?start=<token>` is created.
-   The token is random, single use, expires after 15 minutes and only its sha256 hash is stored.
-2. They open it in Telegram and press **Start** → the webhook receives `/start <token>` and links that chat to that user.
-3. The business always comes from the token, never from chat text. Only private chats are accepted (never groups).
-4. `/stop` in the bot unlinks. `/status` shows the state. If the user blocks the bot, the link is removed automatically.
+One Telegram chat per business, in the existing `business.common_settings` JSON column:
 
-There is no screen to manage other users' devices: every user manages only their own link and choices.
+```json
+{ "telegram": { "chat_id": "123", "username": "raslen",
+                "events": { "credit_sale": {"enabled": 1}, "large_sale": {"enabled": 1, "threshold": 5000} } } }
+```
+
+`BusinessController@postBusinessSettings` keeps this key when the main settings form is saved.
+
+## How linking works (no webhook)
+
+1. **Connecter Telegram** generates `https://t.me/<bot>?start=<token>`. The token is `business_id` + expiry + an HMAC
+   signature made with `APP_KEY` (valid 15 minutes, nothing stored).
+2. The user opens it and presses **Start**; Telegram queues `/start <token>` for the bot.
+3. The settings page calls `POST /telegram/poll` every 3 s; the server reads the bot's pending messages with the Bot API
+   `getUpdates`, checks the signature, stores the `chat_id` and confirms the updates.
+4. **Déconnecter** removes the chat. If the user blocks the bot, the chat is removed automatically.
+
+`getUpdates` cannot be used while a webhook is set on the bot (Telegram answers 409): delete the webhook once
+(`https://api.telegram.org/bot<token>/deleteWebhook`) if one was registered before.
 
 ## Alerts
 
 | Key | Alert | Sent when |
 |---|---|---|
 | `credit_sale` | New credit sale | a final sale is saved with an unpaid balance |
-| `payment_received` | Customer payment / ledger discount | payment on an invoice, payment on the contact screen or POS "pay due", ledger discount on a customer |
-| `large_sale` | Large sale | final sale total ≥ the user's threshold (off until a threshold is set) |
+| `payment_received` | Customer payment / ledger discount | payment on an invoice, on the contact screen or POS "pay due", ledger discount on a customer |
+| `large_sale` | Large sale | final sale total ≥ the threshold (off until enabled) |
 | `sale_changed` | Sale updated / deleted | a final sale is edited or deleted (shows the employee) |
 | `customer_return` | Customer return | a sell return is created or updated |
-| `low_stock` | Low stock | stock falls to the product's alert quantity |
-| `out_of_stock` | Out of stock | stock reaches 0 |
+| `low_stock` | Low stock | an operation brings a product down to its alert quantity |
+| `out_of_stock` | Out of stock | an operation brings a product to 0 |
 | `inventory_adjustment` | Inventory adjustment | an inventory count removes stock (`adjustment_type = inventory`) |
-| `stock_transfer` | Stock transfer | a transfer is created (source, destination, quantities, status) |
-| `online_order` | Online order | the storefront receives an order (same data as *Commandes en ligne*) |
+| `stock_transfer` | Stock transfer | a transfer is created |
+| `online_order` | Online order | the storefront receives an order |
 
-Who receives an alert: linked users of the same business who enabled it, who hold one of the permissions listed
-in `config/telegram_notifications.php`, and who may access the location. Admin-role users pass every permission check.
-Users limited to their own sales only receive alerts about records they created.
-
-Stock alerts fire on a **change of state** only (ok → low, → out), tracked in `telegram_stock_states`, so selling the same
-low product ten times sends one message. A big movement (inventory, large sale) is grouped into one message.
+Stock alerts compare the quantity before the operation (current + removed) with the limit, so a product that was already
+low is not announced again. They are not checked when a sale is edited.
 
 ## Code map
 
-- `app/Services/Telegram/TelegramNotifier.php` — message building, recipients, stock state. Every public method is called
-  **after** `DB::commit()` and never throws.
+- `app/Services/Telegram/TelegramNotifier.php` — messages; called **after** `DB::commit()`, never throws. Messages are
+  collected and sent after the HTTP response (1 per second per chat, one retry on 429).
 - `app/Services/Telegram/TelegramClient.php` — Bot API wrapper; strips the bot token from logged errors.
-- `app/Services/Telegram/TelegramLinker.php`, `TelegramPreferences.php` — link tokens, per-user choices.
-- `app/Jobs/SendTelegramMessage.php` — queued send: blocked users are unlinked, 429 retried, bad HTML resent as plain text.
-- `app/Http/Controllers/TelegramWebhookController.php` (public webhook), `TelegramSettingsController.php` (settings tab).
-- `config/telegram_notifications.php` — catalogue of alerts, labels, permissions, defaults. Add an alert here first.
-- Hooks: `SellPosController` (store / update / destroy), `TransactionPaymentController` (store, postPayContactDue),
-  `LedgerDiscountController@store`, `SellReturnController@store`, `InventaireController` (store / update),
-  `StockAdjustmentController@store`, `StockTransferController@store`, Ecommerce `OnlineStoreController@placeOrder` and
-  `OnlineOrdersController@finalize`.
-
-## Not covered yet
-
-Alerts are not sent for sales created by the API (`placeOrdersApi`), *convert quotation to invoice*, recurring invoices or
-imports; for payment-only edits on a POS sale; or when a pending stock transfer is completed later. Stock alerts also do not
-run after purchase returns, manufacturing or those same paths. Each of these is a one-line call to `TelegramNotifier`
-after its commit.
+- `app/Http/Controllers/TelegramSettingsController.php` — link, poll, disconnect, save, test.
+- `config/telegram_notifications.php` — catalogue of alerts and defaults.
+- Hooks: `SellPosController` (store / update / destroy), `TransactionPaymentController`, `LedgerDiscountController@store`,
+  `SellReturnController@store`, `InventaireController`, `StockAdjustmentController@store`, `StockTransferController@store`,
+  Ecommerce `OnlineStoreController@placeOrder` and `OnlineOrdersController@finalize`.

@@ -2,7 +2,8 @@
     $(document).ready(function () {
         var tgUrls = {
             link: "{{ route('telegram.link') }}",
-            status: "{{ route('telegram.status') }}",
+            poll: "{{ route('telegram.poll') }}",
+            disconnect: "{{ route('telegram.disconnect') }}",
             save: "{{ route('telegram.settings.save') }}",
             test: "{{ route('telegram.test') }}"
         };
@@ -25,12 +26,12 @@
                     .text('Connecté' + (username ? ' (@' + username + ')' : ''))
                     .removeClass('hide');
                 $('#tg_status_disconnected').addClass('hide');
-                $('#tg_test_btn').removeClass('hide');
+                $('#tg_test_btn, #tg_disconnect_btn').removeClass('hide');
                 $('#tg_connect_label').text('Reconnecter Telegram');
             } else {
                 $('#tg_status_connected').addClass('hide');
                 $('#tg_status_disconnected').removeClass('hide');
-                $('#tg_test_btn').addClass('hide');
+                $('#tg_test_btn, #tg_disconnect_btn').addClass('hide');
                 $('#tg_connect_label').text('Connecter Telegram');
             }
         }
@@ -52,7 +53,7 @@
                     tgStopPolling();
                     return;
                 }
-                $.getJSON(tgUrls.status).done(function (r) {
+                $.ajax({ url: tgUrls.poll, type: 'POST', dataType: 'json', data: { _token: tgToken } }).done(function (r) {
                     if (r.linked) {
                         tgStopPolling();
                         tgSetLinked(true, r.username);
@@ -81,6 +82,15 @@
                 })
                 .fail(tgError)
                 .always(function () { $btn.prop('disabled', false); });
+        });
+
+        $('#tg_disconnect_btn').on('click', function () {
+            $.ajax({ url: tgUrls.disconnect, type: 'POST', dataType: 'json', data: { _token: tgToken } })
+                .done(function (r) {
+                    tgSetLinked(false);
+                    toastr.success(r.msg);
+                })
+                .fail(tgError);
         });
 
         $('#tg_test_btn').on('click', function () {

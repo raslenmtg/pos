@@ -259,14 +259,8 @@ class BusinessUtil extends Util
      */
     public function notifyTelegram($message)
     {
-        $chat_id = config('services.telegram.chat_id');
-
-        if (empty($chat_id)) {
-            return false;
-        }
-
         $client = app(\App\Services\Telegram\TelegramClient::class);
-        $result = $client->sendMessage($chat_id, $message);
+        $result = $client->sendMessage(config('services.telegram.chat_id'), $message);
 
         if (! $result['ok']) {
             Log::warning('Telegram notification failed: '.($result['status'] ?: 'no response').' '.($result['description'] ?? ''));

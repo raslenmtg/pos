@@ -4,10 +4,6 @@ namespace App\Services\Telegram;
 
 use App\Business;
 use App\Contact;
-use App\Jobs\SendTelegramMessage;
-use App\TelegramLink;
-use App\TelegramNotificationSetting;
-use App\TelegramStockState;
 use App\Transaction;
 use App\TransactionPayment;
 use App\User;
@@ -21,9 +17,9 @@ use Illuminate\Support\Facades\Log;
  * Rules every public method follows:
  *  - call it AFTER the database transaction is committed, so nobody is told about something that was rolled back;
  *  - it NEVER throws (a Telegram problem must not break a sale, a payment or a stock operation);
- *  - recipients are the linked users of the SAME business who enabled the event, hold a matching permission
- *    and are allowed to see the location (and, for "own sales only" users, only records they created);
- *  - messages are sent through the queue; with the sync queue they are sent after the HTTP response.
+ *  - the target is the Telegram chat saved in business.common_settings['telegram'] (one chat per business),
+ *    and only for the events the business left enabled;
+ *  - messages are collected and sent once the HTTP response has been returned, so the POS never waits on Telegram.
  */
 class TelegramNotifier
 {
@@ -54,7 +50,7 @@ class TelegramNotifier
 
         // Credit sale: something is still owed.
         if ($remaining > 0.0005) {
-            $recipients = $this->recipients('credit_sale', $t->business_id, $t->location_id, $t->created_by);
+            $recipients = $this->recipients('credit_sale', $t->business_id);
             if (! empty($recipients)) {
                 $lines = [
                     '🧾 <b>Nouvelle vente à crédit</b>',
@@ -80,7 +76,7 @@ class TelegramNotifier
 
         // Large sale: total reached the threshold each user configured.
         $recipients = array_filter(
-            $this->recipients('large_sale', $t->business_id, $t->location_id, $t->created_by),
+            $this->recipients('large_sale', $t->business_id),
             function ($r) use ($t) {
                 return $r['threshold'] !== null && $r['threshold'] > 0 && (float) $t->final_total >= $r['threshold'];
             }
@@ -136,7 +132,7 @@ class TelegramNotifier
                 return;
             }
 
-            $recipients = $this->recipients('sale_changed', $t->business_id, $t->location_id, $t->created_by);
+            $recipients = $this->recipients('sale_changed', $t->business_id);
             if (! empty($recipients)) {
                 $business = $this->business($t->business_id);
                 $old = (float) ($before['final_total'] ?? 0);
@@ -155,8 +151,6 @@ class TelegramNotifier
                     $this->now($business),
                 ]));
             }
-
-            $this->checkStockOfTransaction($t);
         });
     }
 
@@ -193,7 +187,7 @@ class TelegramNotifier
         }
 
         $this->safely('saleDeleted', function () use ($snapshot, $userId) {
-            $recipients = $this->recipients('sale_changed', $snapshot['business_id'], $snapshot['location_id'], $snapshot['created_by']);
+            $recipients = $this->recipients('sale_changed', $snapshot['business_id']);
             if (empty($recipients)) {
                 return;
             }
@@ -262,7 +256,7 @@ class TelegramNotifier
             return;
         }
 
-        $recipients = $this->recipients('payment_received', $businessId, $locationId, $p->created_by);
+        $recipients = $this->recipients('payment_received', $businessId);
         if (empty($recipients)) {
             return;
         }
@@ -306,7 +300,7 @@ class TelegramNotifier
                 return;
             }
 
-            $recipients = $this->recipients('payment_received', $t->business_id, null, $t->created_by);
+            $recipients = $this->recipients('payment_received', $t->business_id);
             if (empty($recipients)) {
                 return;
             }
@@ -343,7 +337,7 @@ class TelegramNotifier
                 return;
             }
 
-            $recipients = $this->recipients('customer_return', $r->business_id, $r->location_id, $r->created_by);
+            $recipients = $this->recipients('customer_return', $r->business_id);
             if (empty($recipients)) {
                 return;
             }
@@ -417,7 +411,7 @@ class TelegramNotifier
                 return;
             }
 
-            $recipients = $this->recipients('inventory_adjustment', $t->business_id, $t->location_id, null);
+            $recipients = $this->recipients('inventory_adjustment', $t->business_id);
             if (! empty($recipients)) {
                 $business = $this->business($t->business_id);
 
@@ -441,9 +435,7 @@ class TelegramNotifier
                 $this->sendAll($recipients, implode("\n", $lines));
             }
 
-            $this->checkStock($t->business_id, array_map(function ($row) {
-                return $row->variation_id;
-            }, $removed), (int) $t->location_id);
+            $this->checkStock($t->business_id, $this->quantitiesByVariation($removed), (int) $t->location_id);
         });
     }
 
@@ -460,9 +452,7 @@ class TelegramNotifier
             }
 
             $destination = Transaction::where('transfer_parent_id', $s->id)->where('type', 'purchase_transfer')->first();
-            $locations = array_filter([(int) $s->location_id, (int) optional($destination)->location_id]);
-
-            $recipients = $this->recipients('stock_transfer', $s->business_id, $locations, null);
+            $recipients = $this->recipients('stock_transfer', $s->business_id);
             $lines = $this->saleLines($s->id);
 
             if (! empty($recipients)) {
@@ -487,9 +477,7 @@ class TelegramNotifier
 
             // Stock only moves when the transfer is completed.
             if ($s->status === 'final') {
-                $this->checkStock($s->business_id, array_map(function ($row) {
-                    return $row->variation_id;
-                }, $lines), (int) $s->location_id);
+                $this->checkStock($s->business_id, $this->quantitiesByVariation($lines), (int) $s->location_id);
             }
         });
     }
@@ -506,7 +494,7 @@ class TelegramNotifier
                 return;
             }
 
-            $recipients = $this->recipients('online_order', $t->business_id, $t->location_id, null);
+            $recipients = $this->recipients('online_order', $t->business_id);
             if (empty($recipients)) {
                 return;
             }
@@ -549,32 +537,57 @@ class TelegramNotifier
 
     protected function checkStockOfTransaction(Transaction $t): void
     {
-        $variationIds = [];
+        $removed = [];
 
-        if ($t->type === 'sell' && $t->status === 'final') {
-            $variationIds = DB::table('transaction_sell_lines')->where('transaction_id', $t->id)->pluck('variation_id')->all();
+        if (($t->type === 'sell' && $t->status === 'final') || ($t->type === 'sell_transfer' && $t->status === 'final')) {
+            $removed = DB::table('transaction_sell_lines')
+                ->where('transaction_id', $t->id)
+                ->selectRaw('variation_id, SUM(quantity) as quantity')
+                ->groupBy('variation_id')
+                ->get();
         } elseif ($t->type === 'stock_adjustment') {
-            $variationIds = DB::table('stock_adjustment_lines')->where('transaction_id', $t->id)->pluck('variation_id')->all();
-        } elseif ($t->type === 'sell_transfer' && $t->status === 'final') {
-            $variationIds = DB::table('transaction_sell_lines')->where('transaction_id', $t->id)->pluck('variation_id')->all();
+            $removed = DB::table('stock_adjustment_lines')
+                ->where('transaction_id', $t->id)
+                ->selectRaw('variation_id, SUM(quantity) as quantity')
+                ->groupBy('variation_id')
+                ->get();
         }
 
-        $this->checkStock($t->business_id, $variationIds, (int) $t->location_id);
+        $this->checkStock($t->business_id, $this->quantitiesByVariation($removed), (int) $t->location_id);
     }
 
     /**
-     * Alert only on a CHANGE of state (ok -> low, ok/low -> out). The last alerted state is kept in
-     * telegram_stock_states, so selling the same low product ten times sends one message, not ten.
+     * @param  iterable  $rows  objects with variation_id and quantity
+     * @return array variation_id => quantity taken out of stock by the operation
      */
-    protected function checkStock(int $businessId, array $variationIds, int $locationId): void
+    protected function quantitiesByVariation($rows): array
     {
-        $variationIds = array_slice(array_values(array_unique(array_filter(array_map('intval', $variationIds)))), 0, 500);
-        if (empty($variationIds) || empty($locationId)) {
+        $out = [];
+        foreach ($rows as $row) {
+            if ((float) $row->quantity > 0) {
+                $out[(int) $row->variation_id] = ($out[(int) $row->variation_id] ?? 0) + (float) $row->quantity;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Alert only when the operation made a product CROSS a limit: the quantity before the operation
+     * (current + quantity removed) was above it and the current quantity is at or under it.
+     * Selling a product that was already low therefore sends nothing more.
+     *
+     * @param  array  $removed  variation_id => quantity removed by the operation at this location
+     */
+    protected function checkStock(int $businessId, array $removed, int $locationId): void
+    {
+        $removed = array_slice($removed, 0, 500, true);
+        if (empty($removed) || empty($locationId)) {
             return;
         }
 
-        $lowRecipients = $this->recipients('low_stock', $businessId, $locationId, null);
-        $outRecipients = $this->recipients('out_of_stock', $businessId, $locationId, null);
+        $lowRecipients = $this->recipients('low_stock', $businessId);
+        $outRecipients = $this->recipients('out_of_stock', $businessId);
         if (empty($lowRecipients) && empty($outRecipients)) {
             return;
         }
@@ -586,7 +599,7 @@ class TelegramNotifier
             ->where('p.business_id', $businessId)
             ->where('p.enable_stock', 1)
             ->where('vld.location_id', $locationId)
-            ->whereIn('vld.variation_id', $variationIds)
+            ->whereIn('vld.variation_id', array_keys($removed))
             ->select(
                 'vld.variation_id',
                 'vld.qty_available',
@@ -599,40 +612,17 @@ class TelegramNotifier
             )
             ->get();
 
-        $states = TelegramStockState::where('location_id', $locationId)
-            ->whereIn('variation_id', $variationIds)
-            ->get()
-            ->keyBy('variation_id');
-
         $low = [];
         $out = [];
 
         foreach ($rows as $row) {
             $qty = (float) $row->qty_available;
+            $before = $qty + $removed[(int) $row->variation_id];
             $alert = ($row->alert_quantity === null || $row->alert_quantity === '') ? null : (float) $row->alert_quantity;
 
-            $new = $qty <= 0 ? 'out' : (($alert !== null && $qty <= $alert) ? 'low' : 'ok');
-            $old = optional($states->get($row->variation_id))->state ?: 'ok';
-
-            if ($new === $old) {
-                continue;
-            }
-
-            if ($new === 'ok') {
-                TelegramStockState::where('variation_id', $row->variation_id)->where('location_id', $locationId)->delete();
-
-                continue;
-            }
-
-            TelegramStockState::updateOrCreate(
-                ['variation_id' => $row->variation_id, 'location_id' => $locationId],
-                ['business_id' => $businessId, 'state' => $new]
-            );
-
-            if ($new === 'out') {
+            if ($qty <= 0 && $before > 0) {
                 $out[] = $row;
-            } elseif ($old === 'ok') {
-                // out -> low (partial restock) stays silent
+            } elseif ($alert !== null && $qty > 0 && $qty <= $alert && $before > $alert) {
                 $low[] = $row;
             }
         }
@@ -687,113 +677,105 @@ class TelegramNotifier
     // ---------------------------------------------------------------------
 
     /**
-     * Linked users of the business who should receive this event.
+     * The Telegram chat of the business if it is linked and the event is enabled.
      *
-     * @param  int|array|null  $locationId  one location, several (any one is enough) or null (no location rule)
-     * @return array [['link' => TelegramLink, 'threshold' => ?float], ...]
+     * @return array [] or [['business_id' => int, 'chat_id' => string, 'threshold' => ?float]]
      */
-    protected function recipients(string $eventKey, int $businessId, $locationId = null, $createdBy = null): array
+    protected function recipients(string $eventKey, int $businessId): array
     {
         $event = config('telegram_notifications.events.'.$eventKey);
-        if (empty($event)) {
+        $business = $this->business($businessId);
+        $telegram = ($business && is_array($business->common_settings)) ? ($business->common_settings['telegram'] ?? []) : [];
+
+        if (empty($event) || empty($telegram['chat_id'])) {
             return [];
         }
 
-        $links = TelegramLink::where('business_id', $businessId)->where('is_active', 1)->get();
-        if ($links->isEmpty()) {
+        $setting = $telegram['events'][$eventKey] ?? null;
+        $enabled = $setting !== null ? ! empty($setting['enabled']) : ! empty($event['default']);
+        if (! $enabled) {
             return [];
         }
 
-        $settings = TelegramNotificationSetting::where('business_id', $businessId)
-            ->where('event_key', $eventKey)
-            ->get()
-            ->keyBy('user_id');
+        $threshold = (is_array($setting) && isset($setting['threshold']) && $setting['threshold'] !== '') ? (float) $setting['threshold'] : null;
 
-        $users = User::whereIn('id', $links->pluck('user_id')->all())
-            ->where('business_id', $businessId)
-            ->get()
-            ->keyBy('id');
-
-        $recipients = [];
-
-        foreach ($links as $link) {
-            $user = $users->get($link->user_id);
-            if (empty($user) || ($user->status ?? 'active') !== 'active') {
-                continue;
-            }
-
-            $setting = $settings->get($user->id);
-            $enabled = $setting ? (bool) $setting->enabled : (bool) ($event['default'] ?? true);
-            if (! $enabled) {
-                continue;
-            }
-
-            if (! $this->userMaySee($user, $event, $locationId, $createdBy)) {
-                continue;
-            }
-
-            $recipients[] = [
-                'link' => $link,
-                'threshold' => ($setting && $setting->threshold !== null) ? (float) $setting->threshold : null,
-            ];
-        }
-
-        return $recipients;
+        return [['business_id' => $businessId, 'chat_id' => (string) $telegram['chat_id'], 'threshold' => $threshold]];
     }
 
-    protected function userMaySee(User $user, array $event, $locationId, $createdBy): bool
-    {
-        $allowed = false;
-        foreach ($event['permissions'] ?? [] as $permission) {
-            if ($user->can($permission)) {
-                $allowed = true;
-                break;
-            }
-        }
+    /** @var array messages waiting for the end of the request */
+    protected static $outbox = [];
 
-        // "Own records only" users see only what they created themselves.
-        if (! $allowed) {
-            $own = false;
-            foreach ($event['own_permissions'] ?? [] as $permission) {
-                if ($user->can($permission)) {
-                    $own = true;
-                    break;
-                }
-            }
-
-            if (! $own || $createdBy === null || (int) $createdBy !== (int) $user->id) {
-                return false;
-            }
-        }
-
-        if (! empty($locationId)) {
-            $permitted = $user->permitted_locations($user->business_id);
-            if ($permitted !== 'all') {
-                $wanted = (array) $locationId;
-                if (empty(array_intersect($wanted, (array) $permitted))) {
-                    return false;
-                }
-            }
-        }
-
-        return true;
-    }
+    protected static $flushRegistered = false;
 
     protected function sendAll(array $recipients, string $text): void
     {
         $text = $this->clip($text);
 
         foreach ($recipients as $recipient) {
-            $link = $recipient['link'];
-            $args = [$link->id, (string) $link->chat_id, $text];
+            static::$outbox[] = [$recipient['business_id'], $recipient['chat_id'], $text];
+        }
 
-            // With the sync queue, send once the HTTP response has been returned so the POS never waits on Telegram.
-            if (config('queue.default') === 'sync') {
-                SendTelegramMessage::dispatchAfterResponse(...$args);
-            } else {
-                SendTelegramMessage::dispatch(...$args);
+        if (! static::$flushRegistered && ! empty(static::$outbox)) {
+            static::$flushRegistered = true;
+            app()->terminating(function () {
+                app(static::class)->flush();
+            });
+        }
+    }
+
+    /**
+     * Send the collected messages: one per second per chat (Telegram's limit), one retry on 429.
+     * A chat that blocked the bot (403) is unlinked.
+     */
+    public function flush(): void
+    {
+        $messages = static::$outbox;
+        static::$outbox = [];
+        static::$flushRegistered = false;
+
+        $client = app(TelegramClient::class);
+        $first = true;
+
+        foreach ($messages as [$businessId, $chatId, $text]) {
+            try {
+                if (! $first) {
+                    sleep(1);
+                }
+                $first = false;
+
+                $result = $client->sendMessage($chatId, $text);
+
+                if (! $result['ok'] && stripos((string) $result['description'], 'parse entities') !== false) {
+                    $result = $client->sendMessage($chatId, strip_tags($text), ['parse_mode' => null]);
+                }
+
+                if (! $result['ok'] && (int) $result['status'] === 429) {
+                    sleep(min(10, max(1, (int) $result['retry_after'])));
+                    $result = $client->sendMessage($chatId, $text);
+                }
+
+                if (! $result['ok'] && (int) $result['status'] === 403) {
+                    $this->unlink($businessId);
+                } elseif (! $result['ok']) {
+                    Log::warning('Telegram send failed: '.$result['status'].' '.$result['description']);
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Telegram flush failed: '.$e->getMessage());
             }
         }
+    }
+
+    protected function unlink(int $businessId): void
+    {
+        $business = Business::find($businessId);
+        if (empty($business)) {
+            return;
+        }
+
+        $settings = is_array($business->common_settings) ? $business->common_settings : [];
+        unset($settings['telegram']['chat_id'], $settings['telegram']['username']);
+        $business->common_settings = $settings;
+        $business->save();
     }
 
     protected function safely(string $what, callable $callback): void
@@ -1043,7 +1025,7 @@ class TelegramNotifier
 
     protected function clip(string $text): string
     {
-        // Telegram's limit is 4096 characters. If a tag is cut, the job resends the text as plain text.
+        // Telegram's limit is 4096 characters. If a tag is cut, flush() resends the text as plain text.
         return mb_strlen($text) > 3900 ? mb_substr($text, 0, 3890)."\n…" : $text;
     }
 }

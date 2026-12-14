@@ -453,6 +453,10 @@ class BusinessController extends Controller
             $business_details['custom_labels'] = json_encode($business_details['custom_labels']);
 
             $business_details['common_settings'] = ! empty($request->input('common_settings')) ? $request->input('common_settings') : [];
+            // The Telegram link and choices are saved from their own tab, keep them when the main form is saved.
+            if (! empty($business->common_settings['telegram'])) {
+                $business_details['common_settings']['telegram'] = $business->common_settings['telegram'];
+            }
             // Ecommerce subdomain
             if ($request->filled('online_store_subdomain')) {
                 $subdomain = preg_replace('/[^a-z0-9\-]/', '', strtolower($request->input('online_store_subdomain')));

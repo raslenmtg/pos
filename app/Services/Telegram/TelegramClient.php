@@ -15,16 +15,9 @@ use Illuminate\Support\Facades\Http;
  */
 class TelegramClient
 {
-    public function token(): ?string
+    public function token(): string
     {
-        $token = config('services.telegram.bot_token');
-
-        return empty($token) ? null : (string) $token;
-    }
-
-    public function isConfigured(): bool
-    {
-        return $this->token() !== null;
+        return (string) config('services.telegram.bot_token');
     }
 
     /**
@@ -48,15 +41,19 @@ class TelegramClient
     }
 
     /**
+     * Pending messages sent to the bot (used to catch the "/start <token>" of the connect link).
+     */
+    public function getUpdates(array $params = []): array
+    {
+        return $this->call('getUpdates', array_merge(['timeout' => 0, 'limit' => 100, 'allowed_updates' => ['message']], $params));
+    }
+
+    /**
      * Call any Bot API method.
      */
     public function call(string $method, array $params = []): array
     {
         $token = $this->token();
-
-        if ($token === null) {
-            return $this->failure(0, 'Telegram bot token is not configured.');
-        }
 
         try {
             $response = Http::timeout(8)
