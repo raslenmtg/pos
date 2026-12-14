@@ -79,11 +79,12 @@
         </div>
     </div>
 {!! Form::close() !!}
+{{-- Telegram tab: its fields and buttons point here with form="tg_form" (no JavaScript needed). --}}
+<form id="tg_form" method="POST" action="{{ route('telegram.settings.save') }}">@csrf</form>
 </section>
 <!-- /.content -->
 @stop
 @section('javascript')
-@include('business.partials.settings_telegram_js')
 <script type="text/javascript">
     __page_leave_confirmation('#bussiness_edit_form');
     $(document).on('ifToggled', '#use_superadmin_settings', function() {

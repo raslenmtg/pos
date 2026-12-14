@@ -25,12 +25,15 @@ One Telegram chat per business, in the existing `business.common_settings` JSON 
 
 ## How linking works (no webhook)
 
-1. **Connecter Telegram** generates `https://t.me/<bot>?start=<token>`. The token is `business_id` + expiry + an HMAC
-   signature made with `APP_KEY` (valid 15 minutes, nothing stored).
-2. The user opens it and presses **Start**; Telegram queues `/start <token>` for the bot.
-3. The settings page calls `POST /telegram/poll` every 3 s; the server reads the bot's pending messages with the Bot API
-   `getUpdates`, checks the signature, stores the `chat_id` and confirms the updates.
+1. **Ouvrir Telegram** (`GET /telegram/go`) redirects to `https://t.me/<bot>?start=<token>`. The token is `business_id` +
+   expiry + an HMAC signature made with `APP_KEY` (valid 15 minutes, nothing stored).
+2. The user presses **Start**; Telegram queues `/start <token>` for the bot.
+3. **Vérifier la connexion** (`GET /telegram/check`) reads the bot's pending messages with the Bot API `getUpdates`, checks the
+   signature, stores the `chat_id` and confirms the updates, then returns to the settings page with the result.
 4. **Déconnecter** removes the chat. If the user blocks the bot, the chat is removed automatically.
+
+The tab uses no JavaScript: its fields point to a separate `<form id="tg_form">` (`form="tg_form"`), so the main
+"Update settings" form is not affected.
 
 `getUpdates` cannot be used while a webhook is set on the bot (Telegram answers 409): delete the webhook once
 (`https://api.telegram.org/bot<token>/deleteWebhook`) if one was registered before.

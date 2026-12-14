@@ -14,8 +14,9 @@ use Illuminate\Routing\Controller;
  *     'chat_id' => ..., 'username' => ..., 'events' => ['credit_sale' => ['enabled' => 1], 'large_sale' => ['enabled' => 1, 'threshold' => 5000], ...]
  * ]
  *
- * Linking has no webhook: the "Connect Telegram" link carries a signed token (business id + expiry), and the
- * settings page polls the bot's pending messages (getUpdates) until it finds "/start <token>".
+ * Linking has no webhook: the "Ouvrir Telegram" link carries a signed token (business id + expiry); "Vérifier la
+ * connexion" reads the bot's pending messages (getUpdates) and links the chat that sent "/start <token>".
+ * Everything is plain links and form posts: no JavaScript is needed.
  */
 class TelegramSettingsController extends Controller
 {
@@ -27,34 +28,19 @@ class TelegramSettingsController extends Controller
     }
 
     /**
-     * Generate the "Connect Telegram" link.
-     */
-    public function generateLink()
-    {
-        $this->authorizeSettings();
-
-        $minutes = (int) config('telegram_notifications.link_token_ttl_minutes', 15);
-
-        return response()->json([
-            'success' => true,
-            'url' => $this->deepLink($minutes),
-            'expires_in_minutes' => $minutes,
-            'linked_at' => (int) ($this->settings()['telegram']['linked_at'] ?? 0),
-        ]);
-    }
-
-    /**
-     * Plain link (no JavaScript): opens the bot with a fresh token.
+     * Opens the bot with a fresh token.
      */
     public function go()
     {
         $this->authorizeSettings();
 
+        session(['tg_linked_at' => (int) ($this->settings()['telegram']['linked_at'] ?? 0)]);
+
         return redirect()->away($this->deepLink((int) config('telegram_notifications.link_token_ttl_minutes', 15)));
     }
 
     /**
-     * Plain link (no JavaScript): reads the bot's messages once, then returns to the settings page with the result.
+     * Reads the bot's messages once, then returns to the settings page with the result.
      */
     public function check()
     {
@@ -65,36 +51,13 @@ class TelegramSettingsController extends Controller
 
         if ($error !== null) {
             $status = ['success' => 0, 'msg' => 'Telegram : '.$error];
-        } elseif (! empty($telegram['chat_id'])) {
+        } elseif (! empty($telegram['chat_id']) && (session('tg_linked_at') === null || (int) ($telegram['linked_at'] ?? 0) !== (int) session('tg_linked_at'))) {
             $status = ['success' => 1, 'msg' => 'Telegram est connecté.'];
         } else {
             $status = ['success' => 0, 'msg' => "Aucun message reçu pour l'instant. Ouvrez le lien, appuyez sur Démarrer, puis réessayez."];
         }
 
         return redirect('business/settings')->with('status', $status);
-    }
-
-    /**
-     * Called every few seconds by the settings page once the link was opened.
-     */
-    public function poll()
-    {
-        $this->authorizeSettings();
-
-        $error = $this->processUpdates();
-
-        if ($error !== null) {
-            return response()->json(['success' => false, 'msg' => $error]);
-        }
-
-        $telegram = $this->settings()['telegram'] ?? [];
-
-        return response()->json([
-            'success' => true,
-            'linked' => ! empty($telegram['chat_id']),
-            'username' => $telegram['username'] ?? null,
-            'linked_at' => (int) ($telegram['linked_at'] ?? 0),
-        ]);
     }
 
     protected function deepLink(int $minutes): string
@@ -138,7 +101,7 @@ class TelegramSettingsController extends Controller
         return null;
     }
 
-    public function disconnect()
+    public function disconnect(Request $request)
     {
         $this->authorizeSettings();
 
@@ -148,7 +111,7 @@ class TelegramSettingsController extends Controller
         $business->common_settings = $settings;
         $business->save();
 
-        return response()->json(['success' => true, 'msg' => 'Telegram déconnecté.']);
+        return $this->respond($request, ['success' => true, 'msg' => 'Telegram déconnecté.']);
     }
 
     /**
@@ -176,24 +139,36 @@ class TelegramSettingsController extends Controller
         $business->common_settings = $settings;
         $business->save();
 
-        return response()->json(['success' => true, 'msg' => 'Notifications Telegram enregistrées.']);
+        return $this->respond($request, ['success' => true, 'msg' => 'Notifications Telegram enregistrées.']);
     }
 
-    public function test()
+    public function test(Request $request)
     {
         $this->authorizeSettings();
 
         $chatId = $this->settings()['telegram']['chat_id'] ?? null;
         if (empty($chatId)) {
-            return response()->json(['success' => false, 'msg' => "Telegram n'est pas encore connecté."]);
+            return $this->respond($request, ['success' => false, 'msg' => "Telegram n'est pas encore connecté."]);
         }
 
         $result = $this->client->sendMessage($chatId, "🔔 <b>Test Simplex Gestion</b>\nLes notifications Telegram fonctionnent.");
 
-        return response()->json([
+        return $this->respond($request, [
             'success' => $result['ok'],
             'msg' => $result['ok'] ? 'Message de test envoyé.' : 'Échec : '.$result['description'],
         ]);
+    }
+
+    /**
+     * JSON for AJAX calls, otherwise back to the settings page with the message (plain form posts).
+     */
+    protected function respond(Request $request, array $payload)
+    {
+        if ($request->expectsJson()) {
+            return response()->json($payload);
+        }
+
+        return redirect('business/settings')->with('status', ['success' => (int) $payload['success'], 'msg' => $payload['msg']]);
     }
 
     protected function link(int $businessId, array $message): void
