@@ -79,7 +79,7 @@ return [
         ],
 
         'online_order' => [
-            'group' => 'Boutique en ligne',
+            'group' => 'Vente en ligne',
             'label' => 'Nouvelle commande en ligne',
             'description' => 'Client, téléphone, adresse, articles et total (comme dans Commandes en ligne).',
             'default' => true,

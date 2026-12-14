@@ -55,7 +55,7 @@ class TelegramNotifier
                 $lines = [
                     '🧾 <b>Nouvelle vente à crédit</b>',
                     'Client : '.$this->h($this->contactName($t->contact_id)),
-                    'Facture : '.$this->h($this->invoiceNo($t)),
+                    'Vente : '.$this->h($this->invoiceNo($t)),
                     'Total : '.$this->money($t->final_total, $business),
                     'Payé : '.$this->money($paid, $business),
                     'Reste à payer : <b>'.$this->money($remaining, $business).'</b>',
@@ -66,7 +66,7 @@ class TelegramNotifier
                     $lines[] = 'Solde client : '.$this->money($due, $business);
                 }
 
-                $lines[] = 'Magasin : '.$this->h($this->locationName($t->location_id));
+                $lines[] = 'Emplacement : '.$this->h($this->locationName($t->location_id));
                 $lines[] = 'Par : '.$this->h($this->userName($t->created_by));
                 $lines[] = $this->now($business);
 
@@ -86,13 +86,13 @@ class TelegramNotifier
             $lines = [
                 '💎 <b>Grosse vente</b>',
                 'Client : '.$this->h($this->contactName($t->contact_id)),
-                'Facture : '.$this->h($this->invoiceNo($t)),
+                'Vente : '.$this->h($this->invoiceNo($t)),
                 'Total : <b>'.$this->money($t->final_total, $business).'</b>',
                 'Payé : '.$this->money($paid, $business).($remaining > 0.0005 ? ' — reste '.$this->money($remaining, $business) : ' (soldée)'),
                 '',
                 $this->formatSaleLines($this->saleLines($t->id), $business, true),
                 '',
-                'Magasin : '.$this->h($this->locationName($t->location_id)),
+                'Emplacement : '.$this->h($this->locationName($t->location_id)),
                 'Par : '.$this->h($this->userName($t->created_by)),
                 $this->now($business),
             ];
@@ -144,7 +144,7 @@ class TelegramNotifier
 
                 $this->sendAll($recipients, implode("\n", [
                     '✏️ <b>Vente modifiée</b>',
-                    'Facture : '.$this->h($this->invoiceNo($t)),
+                    'Vente : '.$this->h($this->invoiceNo($t)),
                     'Client : '.$this->h($this->contactName($t->contact_id)),
                     $total,
                     'Modifiée par : '.$this->h($this->userName($userId)),
@@ -196,7 +196,7 @@ class TelegramNotifier
 
             $this->sendAll($recipients, implode("\n", [
                 '🗑️ <b>Vente supprimée</b>',
-                'Facture : '.$this->h($snapshot['invoice_no']),
+                'Vente : '.$this->h($snapshot['invoice_no']),
                 'Client : '.$this->h($snapshot['contact_name']),
                 'Montant : <b>'.$this->money($snapshot['final_total'], $business).'</b>',
                 'Supprimée par : '.$this->h($this->userName($userId)),
@@ -363,7 +363,7 @@ class TelegramNotifier
             ];
 
             if (! empty($parent)) {
-                $lines[] = 'Facture d\'origine : '.$this->h($this->invoiceNo($parent));
+                $lines[] = 'Vente parent : '.$this->h($this->invoiceNo($parent));
             }
 
             $lines[] = 'Avoir / retour : '.$this->h($this->invoiceNo($r));
@@ -392,7 +392,7 @@ class TelegramNotifier
     {
         $this->safely('inventoryAdjusted', function () use ($transactionId, $isUpdate) {
             $t = Transaction::find($transactionId);
-            if (empty($t) || $t->type !== 'stock_adjustment' || $t->adjustment_type !== 'inventory') {
+            if ( $t->adjustment_type !== 'inventory') {
                 return;
             }
 
@@ -652,7 +652,7 @@ class TelegramNotifier
                     $lines[] = 'Quantité disponible : <b>'.$this->qty($row->qty_available).'</b> (seuil '.$this->qty($row->alert_quantity).')';
                 }
 
-                $lines[] = 'Magasin : '.$this->h($row->location_name);
+                $lines[] = 'Emplacement : '.$this->h($row->location_name);
 
                 $this->sendAll($recipients, implode("\n", $lines));
             }
@@ -660,7 +660,7 @@ class TelegramNotifier
             return;
         }
 
-        $lines = [$title.' — '.count($rows).' produits', 'Magasin : '.$this->h($rows[0]->location_name), ''];
+        $lines = [$title.' — '.count($rows).' produits', 'Emplacement : '.$this->h($rows[0]->location_name), ''];
         foreach (array_slice($rows, 0, 20) as $row) {
             $lines[] = '• '.$this->h($this->productLabel($row)).' ('.$this->h($row->sub_sku ?: $row->product_sku).')'
                 .($kind === 'low' ? ' : '.$this->qty($row->qty_available) : '');
