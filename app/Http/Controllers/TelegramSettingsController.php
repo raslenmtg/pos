@@ -114,34 +114,6 @@ class TelegramSettingsController extends Controller
         return $this->respond($request, ['success' => true, 'msg' => 'Telegram déconnecté.']);
     }
 
-    /**
-     * Save which notifications are enabled (and the large-sale threshold).
-     */
-    public function save(Request $request)
-    {
-        $this->authorizeSettings();
-
-        $input = (array) $request->input('events', []);
-        $events = [];
-
-        foreach (config('telegram_notifications.events') as $key => $event) {
-            $row = (array) ($input[$key] ?? []);
-            $events[$key] = ['enabled' => ! empty($row['enabled']) ? 1 : 0];
-
-            if (isset($event['threshold'])) {
-                $events[$key]['threshold'] = (isset($row['threshold']) && is_numeric($row['threshold'])) ? (float) $row['threshold'] : '';
-            }
-        }
-
-        $business = Business::find($this->businessId());
-        $settings = is_array($business->common_settings) ? $business->common_settings : [];
-        $settings['telegram']['events'] = $events;
-        $business->common_settings = $settings;
-        $business->save();
-
-        return $this->respond($request, ['success' => true, 'msg' => 'Notifications Telegram enregistrées.']);
-    }
-
     public function test(Request $request)
     {
         $this->authorizeSettings();

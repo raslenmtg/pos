@@ -79,8 +79,8 @@
         </div>
     </div>
 {!! Form::close() !!}
-{{-- Telegram tab: its fields and buttons point here with form="tg_form" (no JavaScript needed). --}}
-<form id="tg_form" method="POST" action="{{ route('telegram.settings.save') }}">@csrf</form>
+{{-- Telegram tab: its Test / Disconnect buttons point here with form="tg_form". --}}
+<form id="tg_form" method="POST" action="{{ route('telegram.test') }}">@csrf</form>
 </section>
 <!-- /.content -->
 @stop

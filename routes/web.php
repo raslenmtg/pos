@@ -246,7 +246,6 @@ Route::middleware([ 'auth', 'SetSessionData', 'language', 'AdminSidebarMenu', 'C
     Route::get('/telegram/go', [TelegramSettingsController::class, 'go'])->name('telegram.go');
     Route::get('/telegram/check', [TelegramSettingsController::class, 'check'])->name('telegram.check');
     Route::post('/telegram/disconnect', [TelegramSettingsController::class, 'disconnect'])->name('telegram.disconnect');
-    Route::post('/telegram/settings', [TelegramSettingsController::class, 'save'])->name('telegram.settings.save');
     Route::post('/telegram/test', [TelegramSettingsController::class, 'test'])->middleware('throttle:5,1')->name('telegram.test');
     Route::get('/user/profile', [UserController::class, 'getProfile'])->name('user.getProfile');
     Route::post('/user/update', [UserController::class, 'updateProfile'])->name('user.updateProfile');
