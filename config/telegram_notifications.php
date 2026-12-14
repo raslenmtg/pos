@@ -46,7 +46,7 @@ return [
         'customer_return' => [
             'group' => 'Contrôle',
             'label' => 'Retour client',
-            'description' => 'Client, produits retournés et montant du retour (avoir ou remboursement).',
+            'description' => 'Client, produits retournés et montant du retour.',
             'default' => true,
         ],
 
@@ -66,8 +66,8 @@ return [
 
         'inventory_adjustment' => [
             'group' => 'Stock',
-            'label' => 'Ajustement d\'inventaire',
-            'description' => 'Produits, quantités retirées et magasin.',
+            'label' => 'Inventaire',
+            'description' => 'Produits, quantités et magasin.',
             'default' => true,
         ],
 
@@ -81,7 +81,7 @@ return [
         'online_order' => [
             'group' => 'Vente en ligne',
             'label' => 'Nouvelle commande en ligne',
-            'description' => 'Client, téléphone, adresse, articles et total (comme dans Commandes en ligne).',
+            'description' => 'Client, téléphone, adresse, articles et total.',
             'default' => true,
         ],
     ],
