@@ -34,8 +34,6 @@
 				<div class="form-group col-xs-12 {{$hide_tax}}">
 					<label>@lang('sale.tax')</label>
 
-					{!! Form::hidden("products[$row_count][item_tax]", @num_format($item_tax), ['class' => 'item_tax']); !!}
-		
 					{!! Form::select("products[$row_count][tax_id]", $tax_dropdown['tax_rates'], $tax_id, ['placeholder' => 'Select', 'class' => 'form-control tax_id'], $tax_dropdown['attributes']); !!}
 				</div>
 				@if(!empty($warranties))

@@ -114,8 +114,10 @@ function pos_each_row(e) {
         var _ = __read_number(e.find('input.pos_quantity')) * n;
         __write_number(e.find('input.pos_line_total'), _);
     }
-    var i = n - t, o = __read_number(e.find('input.item_tax'));
-    (0 == o || i > 0 && Math.abs(i - o) > .01) && __write_number(e.find('input.item_tax'), i);
+    // item_tax is stored as a line total, not a per-unit amount.
+    // Always overwrite it so price/tax decreases (including zero tax) cannot leave stale values.
+    var i = (n - t) * __read_number(e.find('input.pos_quantity'));
+    __write_number(e.find('input.item_tax'), i);
 }
 
 function pos_total_row() {
