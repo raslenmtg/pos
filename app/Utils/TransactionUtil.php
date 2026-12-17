@@ -1671,8 +1671,19 @@ class TransactionUtil extends Util
 
             if ($il->show_previous_bal == 1) {
                 $all_due = $this->getContactDue($transaction->contact_id);
+
+                // Advance payments were already included as customer credit in
+                // getContactDue(). Allocating that credit to this sale reduces the
+                // invoice due, but must not make the previous balance appear higher.
+                $advance_paid = $transaction->payment_lines
+                    ->where('method', 'advance')
+                    ->where('is_return', 0)
+                    ->sum('amount');
+
+                $previous_due = $all_due - max($due, 0) - $advance_paid;
+
                 $output['all_due'] = $this->num_f($all_due, $show_currency, $business_details);
-                $output['previous_due']= $this->num_f($all_due-max($due,0), $show_currency, $business_details);
+                $output['previous_due'] = $this->num_f($previous_due, $show_currency, $business_details);
             }
 
             //Get payment details
