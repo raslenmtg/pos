@@ -479,7 +479,7 @@ class TransactionPaymentController extends Controller
                     foreach ($adjusted_payments as $adjusted_payment) {
                         //Make parent payment null as it will get deleted
                         $adjusted_payment->parent_id = null;
-                        TransactionPayment::deletePayment($adjusted_payment);
+                        TransactionPayment::deletePayment($adjusted_payment, false);
                     }
 
                     //Delete advance payment
