@@ -1033,7 +1033,8 @@ class TransactionUtil extends Util
 
                 // Existing advance rows already deducted their amount from contacts.balance.
                 // Only apply the difference when the amount changes or the method is switched.
-                if ($old_method != 'advance') {
+                if ($old_method != 'advance' && empty($tp->parent_id)) {
+                    // A regular payment has no existing advance allocation.
                     $this->updateContactBalance($tp->payment_for, $new_amount, 'deduct');
                 } elseif ($new_amount > $old_amount) {
                     $this->updateContactBalance($tp->payment_for, $new_amount - $old_amount, 'deduct');
