@@ -127,15 +127,11 @@ class CashRegisterUtil extends Util
                 }
                 $payments_formatted = [];
                 foreach ($payment_diffs as $key => $value) {
-                    if ($value > 0) {
-                        $payments_formatted[] = new CashRegisterTransaction([
-                            'amount' => $value,
-                            'pay_method' => $key,
-                            'type' => 'debit',
-                            'transaction_type' => 'refund',
-                            'transaction_id' => $transaction->id,
-                        ]);
-                    } elseif ($value < 0) {
+                    if ($value != 0) {
+                        // This is a correction to the sale's recorded payment total,
+                        // not a customer refund. Keep it under transaction_type=sell
+                        // and use a signed amount so register totals are adjusted
+                        // without inflating the refund figures.
                         $payments_formatted[] = new CashRegisterTransaction([
                             'amount' => -1 * $value,
                             'pay_method' => $key,
