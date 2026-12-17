@@ -84,6 +84,11 @@ class TransactionPayment extends Model
             }
         }
 
+        // Remove the cash-register entry created for contact due payments.
+        // These payments have no transaction_id; the register row is linked
+        // directly to the transaction payment through transaction_payment_id.
+        \\App\\CashRegisterTransaction::where('transaction_payment_id', $payment->id)->delete();
+
         $payment->delete();
 
         $transactionUtil = new \App\Utils\TransactionUtil();
