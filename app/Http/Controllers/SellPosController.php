@@ -1376,19 +1376,33 @@ class SellPosController extends Controller
                     $this->transactionUtil->updateSalesOrderStatus($sales_order_ids);
                 }
 
-                if (!$transaction->is_suspend && !$is_credit_sale) {
-                    //Add change return
-                    $change_return['amount'] = $input['change_return'] ?? 0;
-                    $change_return['is_return'] = 1;
-                    if (!empty($input['change_return_id'])) {
-                        $change_return['payment_id'] = $input['change_return_id'];
+                // A credit sale can still receive a payment while being edited.
+                // The is_credit_sale flag describes the remaining balance, not whether
+                // this edit contains a payment to record.
+                $has_payment = false;
+                foreach (($input['payment'] ?? []) as $payment) {
+                    if (!empty($payment['method']) && $this->transactionUtil->num_uf($payment['amount'] ?? 0) > 0) {
+                        $has_payment = true;
+                        break;
                     }
-                    $input['payment'][] = $change_return;
+                }
 
-                    if (!$is_direct_sale || auth()->user()->can('sell.payments')) {
+                if (!$transaction->is_suspend) {
+                    // Add change return only for non-credit sales.
+                    if (!$is_credit_sale) {
+                        $change_return['amount'] = $input['change_return'] ?? 0;
+                        $change_return['is_return'] = 1;
+                        if (!empty($input['change_return_id'])) {
+                            $change_return['payment_id'] = $input['change_return_id'];
+                        }
+                        $input['payment'][] = $change_return;
+                    }
+
+                    if ((!$is_direct_sale || auth()->user()->can('sell.payments'))
+                        && (!$is_credit_sale || $has_payment)) {
                         $this->transactionUtil->createOrUpdatePaymentLines($transaction, $input['payment']);
 
-                        //Update cash register
+                        // Update cash register with any newly added or changed payments.
                         if (!$is_direct_sale) {
                             $this->cashRegisterUtil->updateSellPayments($status_before, $transaction, $input['payment']);
                         }
