@@ -1404,7 +1404,20 @@ class SellPosController extends Controller
 
                         // Update cash register with any newly added or changed payments.
                         if (!$is_direct_sale) {
-                            $this->cashRegisterUtil->updateSellPayments($status_before, $transaction, $input['payment']);
+                            // Synchronize the register against the complete, persisted payment
+                            // set. The edit form may submit only changed/new payment rows.
+                            $register_payments = $transaction->payment_lines()
+                                ->get()
+                                ->map(function ($payment) {
+                                    return [
+                                        'method' => $payment->method,
+                                        'amount' => $payment->amount,
+                                        'is_return' => $payment->is_return,
+                                    ];
+                                })
+                                ->all();
+
+                            $this->cashRegisterUtil->updateSellPayments($status_before, $transaction, $register_payments);
                         }
                     }
                 }
