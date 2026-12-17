@@ -67,10 +67,16 @@ class TransactionPayment extends Model
         return $document_name;
     }
 
-    public static function deletePayment($payment)
+    public static function deletePayment($payment, $restore_advance_balance = true)
     {
-        //Update parent payment if exists
-        if (! empty($payment->parent_id)) {
+        // Parent deletion cascades must not return allocated advance to contacts.balance.
+        if (! $restore_advance_balance) {
+            $payment->skip_advance_balance_restore = true;
+        }
+
+        // Advance-funded sale payments release their allocation on deletion; the
+        // source advance amount itself must remain unchanged.
+        if (! empty($payment->parent_id) && $payment->method != 'advance') {
             $parent_payment = TransactionPayment::find($payment->parent_id);
             $parent_payment->amount -= $payment->amount;
 
