@@ -6049,16 +6049,13 @@ class TransactionUtil extends Util
      */
     public function updateContactBalance($contact, $amount, $type = 'add')
     {
-        if (! is_object($contact)) {
-            $contact = Contact::findOrFail($contact);
-        }
+        $contact_id = is_object($contact) ? $contact->id : $contact;
 
         if ($type == 'add') {
-            $contact->balance += $amount;
+            Contact::where('id', $contact_id)->increment('balance', $amount);
         } elseif ($type == 'deduct') {
-            $contact->balance -= $amount;
+            Contact::where('id', $contact_id)->decrement('balance', $amount);
         }
-        $contact->save();
     }
 
     public function payContact($request, $format_data = true)
