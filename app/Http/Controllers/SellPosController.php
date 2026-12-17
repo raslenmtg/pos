@@ -1376,19 +1376,10 @@ class SellPosController extends Controller
                     $this->transactionUtil->updateSalesOrderStatus($sales_order_ids);
                 }
 
-                // A credit sale can still receive a payment while being edited.
-                // The is_credit_sale flag describes the remaining balance, not whether
-                // this edit contains a payment to record.
-                $has_payment = false;
-                foreach (($input['payment'] ?? []) as $payment) {
-                    if (!empty($payment['method']) && $this->transactionUtil->num_uf($payment['amount'] ?? 0) > 0) {
-                        $has_payment = true;
-                        break;
-                    }
-                }
-
+                // Process the submitted payment rows even when all amounts are zero.
+                // This lets createOrUpdatePaymentLines delete payment rows removed
+                // from an edited credit sale and keeps the register in sync.
                 if (!$transaction->is_suspend) {
-                    // Add change return only for non-credit sales.
                     if (!$is_credit_sale) {
                         $change_return['amount'] = $input['change_return'] ?? 0;
                         $change_return['is_return'] = 1;
@@ -1399,13 +1390,12 @@ class SellPosController extends Controller
                     }
 
                     if ((!$is_direct_sale || auth()->user()->can('sell.payments'))
-                        && (!$is_credit_sale || $has_payment)) {
-                        $this->transactionUtil->createOrUpdatePaymentLines($transaction, $input['payment']);
+                        && (!$is_credit_sale || array_key_exists('payment', $input))) {
+                        $this->transactionUtil->createOrUpdatePaymentLines($transaction, $input['payment'] ?? []);
 
-                        // Update cash register with any newly added or changed payments.
                         if (!$is_direct_sale) {
-                            // Synchronize the register against the complete, persisted payment
-                            // set. The edit form may submit only changed/new payment rows.
+                            // Reconcile against the complete persisted payment set,
+                            // including the empty set after all payments are removed.
                             $register_payments = $transaction->payment_lines()
                                 ->get()
                                 ->map(function ($payment) {
