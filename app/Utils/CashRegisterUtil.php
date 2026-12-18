@@ -69,8 +69,8 @@ class CashRegisterUtil extends Util
      * Reconcile a finalized POS sale's register movements against its persisted
      * payment lines after a payment is deleted from the payment screen.
      *
-     * Linked movements are removed by TransactionPayment::deletePayment().
-     * Older movements without transaction_payment_id are corrected with a
+     * Existing register movements are reconciled by payment method because
+     * this table has no individual payment foreign key. Legacy movements are
      * signed sale adjustment. If the transaction has no POS register entries,
      * this is a no-op (e.g. direct sales or payments added outside the POS).
      *
