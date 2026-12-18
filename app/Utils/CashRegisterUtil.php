@@ -39,7 +39,26 @@ class CashRegisterUtil extends Util
                                 ->where('status', 'open')
                                 ->first();
         $payments_formatted = [];
+        // Link each register movement to the exact persisted payment row.
+        // This lets payment deletion remove its own register entry instead of
+        // guessing by transaction, method and amount.
+        $payment_lines = $transaction->payment_lines()->get();
+        $matched_payment_ids = [];
+
         foreach ($payments as $payment) {
+            $payment_amount_for_match = $this->num_uf($payment['amount']);
+            $payment_is_return = isset($payment['is_return']) && $payment['is_return'] == 1 ? 1 : 0;
+            $source_payment = $payment_lines->first(function ($line) use ($payment, $payment_amount_for_match, $payment_is_return, $matched_payment_ids) {
+                return ! in_array($line->id, $matched_payment_ids)
+                    && $line->method == $payment['method']
+                    && (float) $line->amount == (float) $payment_amount_for_match
+                    && (int) $line->is_return == $payment_is_return;
+            });
+
+            if (! empty($source_payment)) {
+                $matched_payment_ids[] = $source_payment->id;
+            }
+
             $payment_amount = (isset($payment['is_return']) && $payment['is_return'] == 1) ? (-1 * $this->num_uf($payment['amount'])) : $this->num_uf($payment['amount']);
             if ($payment_amount != 0) {
                 $type = 'credit';
@@ -53,12 +72,81 @@ class CashRegisterUtil extends Util
                     'type' => $type,
                     'transaction_type' => $transaction->type,
                     'transaction_id' => $transaction->id,
+                    'transaction_payment_id' => ! empty($source_payment) ? $source_payment->id : null,
                 ]);
             }
         }
 
         if (! empty($payments_formatted)) {
             $register->cash_register_transactions()->saveMany($payments_formatted);
+        }
+
+        return true;
+    }
+
+    /**
+     * Reconcile a finalized POS sale's register movements against its persisted
+     * payment lines after a payment is deleted from the payment screen.
+     *
+     * Linked movements are removed by TransactionPayment::deletePayment().
+     * Older movements without transaction_payment_id are corrected with a
+     * signed sale adjustment. If the transaction has no POS register entries,
+     * this is a no-op (e.g. direct sales or payments added outside the POS).
+     *
+     * @param  \\App\\Transaction  $transaction
+     * @return bool
+     */
+    public function reconcileSellPayments($transaction)
+    {
+        if ($transaction->type != 'sell' || $transaction->status != 'final') {
+            return true;
+        }
+
+        $register_entries = CashRegisterTransaction::where('transaction_id', $transaction->id)
+            ->where('transaction_type', 'sell')
+            ->get(['cash_register_id', 'pay_method', 'amount']);
+
+        if ($register_entries->isEmpty()) {
+            return true;
+        }
+
+        $expected = $transaction->payment_lines()
+            ->select('method', DB::raw('SUM(IF(is_return = 1, -amount, amount)) as amount'))
+            ->groupBy('method')
+            ->pluck('amount', 'method');
+
+        $actual = CashRegisterTransaction::where('transaction_id', $transaction->id)
+            ->where('transaction_type', 'sell')
+            ->select('pay_method', DB::raw('SUM(amount) as amount'))
+            ->groupBy('pay_method')
+            ->pluck('amount', 'pay_method');
+
+        $methods = $expected->keys()->merge($actual->keys())->unique();
+        $open_register = CashRegister::where('user_id', auth()->id())
+            ->where('status', 'open')
+            ->first();
+        $correction_register_id = ! empty($open_register)
+            ? $open_register->id
+            : $register_entries->last()->cash_register_id;
+
+        foreach ($methods as $method) {
+            $difference = round(
+                (float) ($expected->get($method, 0) ?? 0) - (float) ($actual->get($method, 0) ?? 0),
+                4
+            );
+
+            if (abs($difference) < 0.0001) {
+                continue;
+            }
+
+            CashRegisterTransaction::create([
+                'cash_register_id' => $correction_register_id,
+                'amount' => $difference,
+                'pay_method' => $method,
+                'type' => 'credit',
+                'transaction_type' => 'sell',
+                'transaction_id' => $transaction->id,
+            ]);
         }
 
         return true;
