@@ -106,7 +106,7 @@ class TransactionPayment extends Model
             // payment rows cannot be deleted safely by ID. Reconcile their net
             // amount against the remaining persisted sale payments.
             if ($transaction->type == 'sell' && $transaction->status == 'final') {
-                (new \\App\\Utils\\CashRegisterUtil())->reconcileSellPayments($transaction);
+                (new \App\Utils\CashRegisterUtil())->reconcileSellPayments($transaction);
             }
 
             $transactionUtil->activityLog($transaction, 'payment_edited', $transaction_before);
