@@ -392,16 +392,14 @@
                             </tr>
                             @endif
 
+                        @endif
                             <tr>
                                 <td style="border: 1px solid #000; padding: 5px;">
-                                    Sous-total TTC
+                                    SOUS-TOTAL TTC
                                 </td>
 							@if(!empty($receipt_details->discount ))
-								<tr>
 									<td>REMISE</td>
 									<td>{{$receipt_details->discount }}</td>
-								</tr>
-							@endif
                                 <td style="border: 1px solid #000; padding: 5px; text-align: right;">
                                     {{$receipt_details->subtotal}}
                                 </td>
