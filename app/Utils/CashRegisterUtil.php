@@ -51,7 +51,7 @@ class CashRegisterUtil extends Util
             $source_payment = $payment_lines->first(function ($line) use ($payment, $payment_amount_for_match, $payment_is_return, $matched_payment_ids) {
                 return ! in_array($line->id, $matched_payment_ids)
                     && $line->method == $payment['method']
-                    && (float) $line->amount == (float) $payment_amount_for_match
+                    && round((float) $line->amount, 4) == round((float) $payment_amount_for_match, 4)
                     && (int) $line->is_return == $payment_is_return;
             });
 
@@ -104,6 +104,7 @@ class CashRegisterUtil extends Util
 
         $register_entries = CashRegisterTransaction::where('transaction_id', $transaction->id)
             ->where('transaction_type', 'sell')
+            ->orderBy('id')
             ->get(['cash_register_id', 'pay_method', 'amount']);
 
         if ($register_entries->isEmpty()) {
