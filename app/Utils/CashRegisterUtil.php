@@ -39,6 +39,7 @@ class CashRegisterUtil extends Util
                                 ->where('status', 'open')
                                 ->first();
         $payments_formatted = [];
+        $payments_formatted = [];
         foreach ($payments as $payment) {
             $payment_amount = (isset($payment['is_return']) && $payment['is_return'] == 1) ? (-1 * $this->num_uf($payment['amount'])) : $this->num_uf($payment['amount']);
             if ($payment_amount != 0) {
@@ -65,6 +66,75 @@ class CashRegisterUtil extends Util
     }
 
     /**
+     * Reconcile a finalized POS sale's register movements against its persisted
+     * payment lines after a payment is deleted from the payment screen.
+     *
+     * Existing register movements are reconciled by payment method because
+     * this table has no individual payment foreign key. Legacy movements are
+     * signed sale adjustment. If the transaction has no POS register entries,
+     * this is a no-op (e.g. direct sales or payments added outside the POS).
+     *
+     * @param  \\App\\Transaction  $transaction
+     * @return bool
+     */
+    public function reconcileSellPayments($transaction)
+    {
+        if ($transaction->type != 'sell' || $transaction->status != 'final') {
+            return true;
+        }
+
+        $register_entries = CashRegisterTransaction::where('transaction_id', $transaction->id)
+            ->where('transaction_type', 'sell')
+            ->orderBy('id')
+            ->get(['cash_register_id', 'pay_method', 'amount']);
+
+        if ($register_entries->isEmpty()) {
+            return true;
+        }
+
+        $expected = $transaction->payment_lines()
+            ->select('method', DB::raw('SUM(IF(is_return = 1, -amount, amount)) as amount'))
+            ->groupBy('method')
+            ->pluck('amount', 'method');
+
+        $actual = CashRegisterTransaction::where('transaction_id', $transaction->id)
+            ->where('transaction_type', 'sell')
+            ->select('pay_method', DB::raw('SUM(amount) as amount'))
+            ->groupBy('pay_method')
+            ->pluck('amount', 'pay_method');
+
+        $methods = $expected->keys()->merge($actual->keys())->unique();
+        $open_register = CashRegister::where('user_id', auth()->id())
+            ->where('status', 'open')
+            ->first();
+        $correction_register_id = ! empty($open_register)
+            ? $open_register->id
+            : $register_entries->last()->cash_register_id;
+
+        foreach ($methods as $method) {
+            $difference = round(
+                (float) ($expected->get($method, 0) ?? 0) - (float) ($actual->get($method, 0) ?? 0),
+                4
+            );
+
+            if (abs($difference) < 0.0001) {
+                continue;
+            }
+
+            CashRegisterTransaction::create([
+                'cash_register_id' => $correction_register_id,
+                'amount' => $difference,
+                'pay_method' => $method,
+                'type' => 'credit',
+                'transaction_type' => 'sell',
+                'transaction_id' => $transaction->id,
+            ]);
+        }
+
+        return true;
+    }
+
+    /**
      * Adds sell payments to currently opened cash register
      *
      * @param object/int $transaction
@@ -77,16 +147,15 @@ class CashRegisterUtil extends Util
         $register = CashRegister::where('user_id', $user_id)
                                 ->where('status', 'open')
                                 ->first();
-        // If draft -> final, restore the sale's register state.
-        // A previous final -> draft transition records reversal rows as
-        // transaction_type='refund'. Remove those generated reversals before
-        // recording the sale again, otherwise register_details counts both
-        // the restored sale and a stale refund.
+        // If draft -> final, replace the register movements from the
+        // previous finalization. final -> draft records refund reversals but
+        // intentionally leaves the original sell rows in place; remove both
+        // sets before recording the newly finalized payment lines.
         // If final -> draft then refund all.
         // If final -> final then update payments.
         if ($status_before == 'draft' && $transaction->status == 'final') {
             CashRegisterTransaction::where('transaction_id', $transaction->id)
-                ->where('transaction_type', 'refund')
+                ->whereIn('transaction_type', ['sell', 'refund'])
                 ->delete();
 
             $this->addSellPayments($transaction, $payments);
@@ -249,7 +318,6 @@ class CashRegisterUtil extends Util
                 'type' => 'credit',
                 'transaction_type' => 'advance_payment',
                 'transaction_id' => null,
-                'transaction_payment_id' => $transactionPayment->id,
             ]);
         }
 

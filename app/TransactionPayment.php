@@ -84,10 +84,6 @@ class TransactionPayment extends Model
             }
         }
 
-        // Remove the cash-register entry created for contact due payments.
-        // These payments have no transaction_id; the register row is linked
-        // directly to the transaction payment through transaction_payment_id.
-        \App\CashRegisterTransaction::where('transaction_payment_id', $payment->id)->delete();
 
         $payment->delete();
 
@@ -101,6 +97,13 @@ class TransactionPayment extends Model
             $payment_status = $transactionUtil->updatePaymentStatus($payment->transaction_id);
 
             $transaction->payment_status = $payment_status;
+
+            // POS register movements created before they were linked to individual
+            // payment rows cannot be deleted safely by ID. Reconcile their net
+            // amount against the remaining persisted sale payments.
+            if ($transaction->type == 'sell' && $transaction->status == 'final') {
+                (new \App\Utils\CashRegisterUtil())->reconcileSellPayments($transaction);
+            }
 
             $transactionUtil->activityLog($transaction, 'payment_edited', $transaction_before);
         }
