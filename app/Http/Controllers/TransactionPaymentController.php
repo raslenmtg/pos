@@ -482,8 +482,9 @@ class TransactionPaymentController extends Controller
                         TransactionPayment::deletePayment($adjusted_payment, false);
                     }
 
-                    //Delete advance payment
-                    TransactionPayment::deletePayment($payment);
+                    // The unallocated part was deducted above. The allocated child
+                    // payments are also deleted, so do not restore the source advance.
+                    TransactionPayment::deletePayment($payment, false);
                 }
 
                 DB::commit();
