@@ -84,7 +84,6 @@ class TransactionPayment extends Model
             }
         }
 
-        \App\CashRegisterTransaction::where('transaction_payment_id', $payment->id)->delete();
 
         $payment->delete();
 
