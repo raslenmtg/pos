@@ -187,7 +187,7 @@ class TransactionUtil extends Util
                 ->exists();
 
             if ($has_advance_payment) {
-                throw new \\RuntimeException(
+                throw new \RuntimeException(
                     'This sale has an advance payment. Remove or reverse the advance payment before changing the customer.'
                 );
             }
