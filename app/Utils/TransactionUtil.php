@@ -54,24 +54,6 @@ class TransactionUtil extends Util
 
         $final_total = $uf_data ? $this->num_uf($input['final_total']) : $input['final_total'];
 
-        // Payment ownership must follow a sale when its customer changes.
-        // Advance payments are tied to a source advance belonging to the old
-        // contact, so never silently transfer those allocations to another contact.
-        $contact_changed = (int) $transaction->contact_id !== (int) $input['contact_id'];
-        if ($contact_changed) {
-            $has_advance_payment = $transaction->payment_lines()
-                ->where('method', 'advance')
-                ->where('is_return', 0)
-                ->where('amount', '>', 0)
-                ->exists();
-
-            if ($has_advance_payment) {
-                throw new \\RuntimeException(
-                    'This sale has an advance payment. Remove or reverse the advance payment before changing the customer.'
-                );
-            }
-        }
-
         $pay_term_number = isset($input['pay_term_number']) ? $input['pay_term_number'] : null;
         $pay_term_type = isset($input['pay_term_type']) ? $input['pay_term_type'] : null;
 
@@ -191,6 +173,24 @@ class TransactionUtil extends Util
             $transaction = Transaction::where('id', $transaction_id)
                         ->where('business_id', $business_id)
                         ->firstOrFail();
+        }
+
+        // Payment ownership must follow a sale when its customer changes.
+        // Advance payments are tied to a source advance belonging to the old
+        // contact, so never silently transfer those allocations to another contact.
+        $contact_changed = (int) $transaction->contact_id !== (int) $input['contact_id'];
+        if ($contact_changed) {
+            $has_advance_payment = $transaction->payment_lines()
+                ->where('method', 'advance')
+                ->where('is_return', 0)
+                ->where('amount', '>', 0)
+                ->exists();
+
+            if ($has_advance_payment) {
+                throw new \\RuntimeException(
+                    'This sale has an advance payment. Remove or reverse the advance payment before changing the customer.'
+                );
+            }
         }
 
         //Update invoice number if changed from draft to finalize or vice-versa
