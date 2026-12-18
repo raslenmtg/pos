@@ -77,10 +77,18 @@ class CashRegisterUtil extends Util
         $register = CashRegister::where('user_id', $user_id)
                                 ->where('status', 'open')
                                 ->first();
-        //If draft -> final then add all
-        //If final -> draft then refund all
-        //If final -> final then update payments
+        // If draft -> final, restore the sale's register state.
+        // A previous final -> draft transition records reversal rows as
+        // transaction_type='refund'. Remove those generated reversals before
+        // recording the sale again, otherwise register_details counts both
+        // the restored sale and a stale refund.
+        // If final -> draft then refund all.
+        // If final -> final then update payments.
         if ($status_before == 'draft' && $transaction->status == 'final') {
+            CashRegisterTransaction::where('transaction_id', $transaction->id)
+                ->where('transaction_type', 'refund')
+                ->delete();
+
             $this->addSellPayments($transaction, $payments);
         } elseif ($status_before == 'final' && $transaction->status == 'draft') {
             $this->refundSell($transaction);
