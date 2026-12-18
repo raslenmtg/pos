@@ -537,7 +537,7 @@ return [
     'file' => 'Fichier',
     'file_deleted_successfully' => 'Fichier supprimé avec succès',
     'final' => 'Final',
-    'fixed' => 'Fixé',
+    'fixed' => 'Montant Fixé',
     'for_business' => 'Pour: affaires',
     'for_more_info' => 'Pour plus d\'informations',
     'for_normal_printer' => 'Pour une imprimante normale',
