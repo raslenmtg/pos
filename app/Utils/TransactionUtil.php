@@ -175,6 +175,24 @@ class TransactionUtil extends Util
                         ->firstOrFail();
         }
 
+        // Payment ownership must follow a sale when its customer changes.
+        // Advance payments are tied to a source advance belonging to the old
+        // contact, so never silently transfer those allocations to another contact.
+        $contact_changed = (int) $transaction->contact_id !== (int) $input['contact_id'];
+        if ($contact_changed) {
+            $has_advance_payment = $transaction->payment_lines()
+                ->where('method', 'advance')
+                ->where('is_return', 0)
+                ->where('amount', '>', 0)
+                ->exists();
+
+            if ($has_advance_payment) {
+                throw new \RuntimeException(
+                    'This sale has an advance payment. Remove or reverse the advance payment before changing the customer.'
+                );
+            }
+        }
+
         //Update invoice number if changed from draft to finalize or vice-versa
         $invoice_no = $transaction->invoice_no;
         if ($transaction->status != $input['status'] && $change_invoice_number) {
@@ -275,6 +293,15 @@ class TransactionUtil extends Util
 
         $transaction->fill($update_date);
         $transaction->update();
+
+        // Keep every payment row (including zero-value change-return rows)
+        // assigned to the sale's current customer. This is intentionally done
+        // here, rather than only in editPaymentLine(), because changing a sale
+        // customer does not necessarily edit its payment rows (e.g. save as draft).
+        if ($contact_changed) {
+            TransactionPayment::where('transaction_id', $transaction->id)
+                ->update(['payment_for' => $transaction->contact_id]);
+        }
 
         return $transaction;
     }
