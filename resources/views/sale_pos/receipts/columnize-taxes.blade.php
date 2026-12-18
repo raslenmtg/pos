@@ -391,12 +391,7 @@
                                 <td>{{$receipt_details->total_line_discount }}</td>
                             </tr>
                             @endif
-                        @if(!empty($receipt_details->discount ))
-                        <tr>
-                            <td>REMISE</td>
-                            <td>{{$receipt_details->discount }}</td>
-                        </tr>
-                        @endif
+
                             <tr>
                                 <td style="border: 1px solid #000; padding: 5px;">
                                    SOUS-TOTAL TTC
@@ -405,7 +400,12 @@
                                     {{$receipt_details->subtotal}}
                                 </td>
                             </tr>
-
+							@if(!empty($receipt_details->discount ))
+								<tr>
+									<td>REMISE</td>
+									<td>{{$receipt_details->discount }}</td>
+								</tr>
+							@endif
             @if( !empty($receipt_details->additional_expenses) )
                 @foreach($receipt_details->additional_expenses as $key => $val)
                     <tr>
