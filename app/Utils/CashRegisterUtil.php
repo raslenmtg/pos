@@ -39,26 +39,8 @@ class CashRegisterUtil extends Util
                                 ->where('status', 'open')
                                 ->first();
         $payments_formatted = [];
-        // Link each register movement to the exact persisted payment row.
-        // This lets payment deletion remove its own register entry instead of
-        // guessing by transaction, method and amount.
-        $payment_lines = $transaction->payment_lines()->get();
-        $matched_payment_ids = [];
-
+        $payments_formatted = [];
         foreach ($payments as $payment) {
-            $payment_amount_for_match = $this->num_uf($payment['amount']);
-            $payment_is_return = isset($payment['is_return']) && $payment['is_return'] == 1 ? 1 : 0;
-            $source_payment = $payment_lines->first(function ($line) use ($payment, $payment_amount_for_match, $payment_is_return, $matched_payment_ids) {
-                return ! in_array($line->id, $matched_payment_ids)
-                    && $line->method == $payment['method']
-                    && round((float) $line->amount, 4) == round((float) $payment_amount_for_match, 4)
-                    && (int) $line->is_return == $payment_is_return;
-            });
-
-            if (! empty($source_payment)) {
-                $matched_payment_ids[] = $source_payment->id;
-            }
-
             $payment_amount = (isset($payment['is_return']) && $payment['is_return'] == 1) ? (-1 * $this->num_uf($payment['amount'])) : $this->num_uf($payment['amount']);
             if ($payment_amount != 0) {
                 $type = 'credit';
@@ -72,7 +54,6 @@ class CashRegisterUtil extends Util
                     'type' => $type,
                     'transaction_type' => $transaction->type,
                     'transaction_id' => $transaction->id,
-                    'transaction_payment_id' => ! empty($source_payment) ? $source_payment->id : null,
                 ]);
             }
         }
@@ -337,7 +318,6 @@ class CashRegisterUtil extends Util
                 'type' => 'credit',
                 'transaction_type' => 'advance_payment',
                 'transaction_id' => null,
-                'transaction_payment_id' => $transactionPayment->id,
             ]);
         }
 
