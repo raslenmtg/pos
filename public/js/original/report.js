@@ -812,6 +812,15 @@ $(document).ready(function() {
             $('.nav-tabs li.active').find('a[data-toggle="tab"]').trigger('shown.bs.tab');
         });
 
+        // The Blade @format_time directive defaults to 12-hour values unless the
+        // business explicitly uses 24-hour time. Keep the picker and date parsing
+        // format aligned with the actual rendered input values.
+        var product_sell_start_time_value = $('#product_sr_start_time').val() || '';
+        var product_sell_end_time_value = $('#product_sr_end_time').val() || '';
+        var product_sell_time_uses_meridiem = /\b(?:AM|PM)\b/i.test(product_sell_start_time_value) ||
+            /\b(?:AM|PM)\b/i.test(product_sell_end_time_value);
+        moment_time_format = product_sell_time_uses_meridiem ? 'hh:mm A' : 'HH:mm';
+
         $('#product_sr_start_time, #product_sr_end_time').datetimepicker({
             format: moment_time_format,
             ignoreReadonly: true,
