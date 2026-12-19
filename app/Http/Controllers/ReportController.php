@@ -3925,7 +3925,7 @@ class ReportController extends Controller
                         return $row->purchase_ref_no;
                     }
 
-                    $html = $row->purchase_type == 'purchase' ? '<a data-href="'.action([\\App\\Http\\Controllers\\PurchaseController::class, 'show'], [$row->purchase_id])
+                    $html = $row->purchase_type == 'purchase' ? '<a data-href="'.action([\App\Http\Controllers\PurchaseController::class, 'show'], [$row->purchase_id])
                             .'" href="#" data-container=".view_modal" class="btn-modal">'.$row->purchase_ref_no.'</a>' : $row->purchase_ref_no;
                     if ($row->purchase_type == 'opening_stock') {
                         $html .= '('.__('lang_v1.opening_stock').')';
@@ -3971,8 +3971,10 @@ class ReportController extends Controller
                 ->editColumn('customer', '@if(!empty($customer_business_name))
                  {{$customer_business_name}},<br> @endif {{$customer}}')
                 ->filterColumn('sale_invoice_no', function ($query, $keyword) {
-                    $query->where('sale.invoice_no', 'like', ["%{$keyword}%"])
-                        ->orWhere('stock_adjustment.ref_no', 'like', ["%{$keyword}%"]);
+                    $query->where(function ($q) use ($keyword) {
+                        $q->where('sale.invoice_no', 'like', ["%{$keyword}%"])
+                            ->orWhere('stock_adjustment.ref_no', 'like', ["%{$keyword}%"]);
+                    });
                 })
                 ->rawColumns(['subtotal', 'selling_price', 'quantity', 'purchase_price', 'sale_invoice_no', 'purchase_ref_no', 'supplier', 'customer'])
                 ->make(true);
