@@ -5760,10 +5760,13 @@ class TransactionUtil extends Util
         //Stock adjustments
         $data['total_adjustment'] = $transaction_totals['total_adjustment'];
         $data['total_recovered'] = $transaction_totals['total_recovered'];
-        $data['total_inventory_adjustment'] = $transaction_totals['total_inventory_adjustment'] ?? 0;
 
-        // Keep inventory reconciliation in stock valuation, but not in the loss expense/net profit.
-        $data['closing_stock'] = $data['closing_stock'] - $data['total_adjustment'] - $data['total_inventory_adjustment'];
+        // Keep the stored sign for stock valuation, but show reconciliation from the business owner's perspective.
+        $inventory_adjustment_for_stock = $transaction_totals['total_inventory_adjustment'] ?? 0;
+        $data['total_inventory_adjustment'] = -1 * $inventory_adjustment_for_stock;
+
+        // Inventory reconciliation affects closing stock, but not loss expense/net profit.
+        $data['closing_stock'] = $data['closing_stock'] - $data['total_adjustment'] - $inventory_adjustment_for_stock;
 
         $data['total_reward_amount'] = ! empty($total_reward_amount) ? $total_reward_amount : 0;
 
