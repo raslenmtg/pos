@@ -3786,27 +3786,48 @@ class ReportController extends Controller
         $business_id = request()->session()->get('user.business_id');
 
         if (request()->ajax()) {
-            $query = TransactionSellLinesPurchaseLines::leftJoin('transaction_sell_lines 
-                    as SL', 'SL.id', '=', 'transaction_sell_lines_purchase_lines.sell_line_id')
-                ->leftJoin('stock_adjustment_lines 
-                    as SAL', 'SAL.id', '=', 'transaction_sell_lines_purchase_lines.stock_adjustment_line_id')
+            $query = TransactionSellLinesPurchaseLines::leftJoin(
+                'transaction_sell_lines as SL',
+                'SL.id',
+                '=',
+                'transaction_sell_lines_purchase_lines.sell_line_id'
+            )
+                ->leftJoin(
+                    'stock_adjustment_lines as SAL',
+                    'SAL.id',
+                    '=',
+                    'transaction_sell_lines_purchase_lines.stock_adjustment_line_id'
+                )
+                ->leftJoin(
+                    'stock_adjustment_lines as source_SAL',
+                    'source_SAL.id',
+                    '=',
+                    'transaction_sell_lines_purchase_lines.source_stock_adjustment_line_id'
+                )
                 ->leftJoin('transactions as sale', 'SL.transaction_id', '=', 'sale.id')
                 ->leftJoin('transactions as stock_adjustment', 'SAL.transaction_id', '=', 'stock_adjustment.id')
-                ->join('purchase_lines as PL', 'PL.id', '=', 'transaction_sell_lines_purchase_lines.purchase_line_id')
-                ->join('transactions as purchase', 'PL.transaction_id', '=', 'purchase.id')
-                ->join('business_locations as bl', 'purchase.location_id', '=', 'bl.id')
-                ->join(
-                    'variations as v',
-                    'PL.variation_id',
-                    '=',
-                    'v.id'
-                    )
-                ->join('product_variations as pv', 'v.product_variation_id', '=', 'pv.id')
-                ->join('products as p', 'PL.product_id', '=', 'p.id')
-                ->join('units as u', 'p.unit_id', '=', 'u.id')
+                ->leftJoin('transactions as source_stock_adjustment', 'source_SAL.transaction_id', '=', 'source_stock_adjustment.id')
+                ->leftJoin('purchase_lines as PL', 'PL.id', '=', 'transaction_sell_lines_purchase_lines.purchase_line_id')
+                ->leftJoin('transactions as purchase', 'PL.transaction_id', '=', 'purchase.id')
+                ->leftJoin('variations as v', function ($join) {
+                    $join->on('v.id', '=', DB::raw('COALESCE(PL.variation_id, SL.variation_id, source_SAL.variation_id, SAL.variation_id)'));
+                })
+                ->leftJoin('product_variations as pv', 'v.product_variation_id', '=', 'pv.id')
+                ->leftJoin('products as p', function ($join) {
+                    $join->on('p.id', '=', DB::raw('COALESCE(PL.product_id, SL.product_id, source_SAL.product_id, SAL.product_id)'));
+                })
+                ->leftJoin('units as u', 'p.unit_id', '=', 'u.id')
+                ->leftJoin('business_locations as bl', function ($join) {
+                    $join->on('bl.id', '=', DB::raw('COALESCE(purchase.location_id, sale.location_id, source_stock_adjustment.location_id, stock_adjustment.location_id)'));
+                })
                 ->leftJoin('contacts as suppliers', 'purchase.contact_id', '=', 'suppliers.id')
                 ->leftJoin('contacts as customers', 'sale.contact_id', '=', 'customers.id')
-                ->where('purchase.business_id', $business_id)
+                ->where(function ($q) use ($business_id) {
+                    $q->where('sale.business_id', $business_id)
+                        ->orWhere('purchase.business_id', $business_id)
+                        ->orWhere('stock_adjustment.business_id', $business_id)
+                        ->orWhere('source_stock_adjustment.business_id', $business_id);
+                })
                 ->select(
                     'v.sub_sku as sku',
                     'p.type as product_type',
@@ -3814,13 +3835,13 @@ class ReportController extends Controller
                     'v.name as variation_name',
                     'pv.name as product_variation',
                     'u.short_name as unit',
-                    'purchase.transaction_date as purchase_date',
-                    'purchase.ref_no as purchase_ref_no',
+                    DB::raw('COALESCE(purchase.transaction_date, source_stock_adjustment.transaction_date) as purchase_date'),
+                    DB::raw('COALESCE(purchase.ref_no, source_stock_adjustment.ref_no) as purchase_ref_no'),
                     'purchase.type as purchase_type',
                     'purchase.id as purchase_id',
                     'suppliers.name as supplier',
                     'suppliers.supplier_business_name',
-                    'PL.purchase_price_inc_tax as purchase_price',
+                    DB::raw('COALESCE(PL.purchase_price_inc_tax, NULLIF(source_SAL.unit_price, 0), NULLIF(SAL.unit_price, 0), v.dpp_inc_tax) as purchase_price'),
                     'sale.transaction_date as sell_date',
                     'stock_adjustment.transaction_date as stock_adjustment_date',
                     'sale.invoice_no as sale_invoice_no',
@@ -3831,6 +3852,7 @@ class ReportController extends Controller
                     'SL.unit_price_inc_tax as selling_price',
                     'SAL.unit_price as stock_adjustment_price',
                     'transaction_sell_lines_purchase_lines.stock_adjustment_line_id',
+                    'transaction_sell_lines_purchase_lines.source_stock_adjustment_line_id',
                     'transaction_sell_lines_purchase_lines.sell_line_id',
                     'transaction_sell_lines_purchase_lines.purchase_line_id',
                     'transaction_sell_lines_purchase_lines.qty_returned',
@@ -3841,25 +3863,26 @@ class ReportController extends Controller
 
             $permitted_locations = auth()->user()->permitted_locations();
             if ($permitted_locations != 'all') {
-                $query->whereIn('purchase.location_id', $permitted_locations);
+                $query->whereIn(DB::raw('COALESCE(purchase.location_id, sale.location_id, source_stock_adjustment.location_id, stock_adjustment.location_id)'), $permitted_locations);
             }
 
             if (! empty(request()->purchase_start) && ! empty(request()->purchase_end)) {
                 $start = request()->purchase_start;
                 $end = request()->purchase_end;
-                $query->whereDate('purchase.transaction_date', '>=', $start)
-                            ->whereDate('purchase.transaction_date', '<=', $end);
+                $query->whereDate(DB::raw('COALESCE(purchase.transaction_date, source_stock_adjustment.transaction_date)'), '>=', $start)
+                    ->whereDate(DB::raw('COALESCE(purchase.transaction_date, source_stock_adjustment.transaction_date)'), '<=', $end);
             }
+
             if (! empty(request()->sale_start) && ! empty(request()->sale_end)) {
                 $start = request()->sale_start;
                 $end = request()->sale_end;
                 $query->where(function ($q) use ($start, $end) {
                     $q->where(function ($qr) use ($start, $end) {
                         $qr->whereDate('sale.transaction_date', '>=', $start)
-                           ->whereDate('sale.transaction_date', '<=', $end);
+                            ->whereDate('sale.transaction_date', '<=', $end);
                     })->orWhere(function ($qr) use ($start, $end) {
                         $qr->whereDate('stock_adjustment.transaction_date', '>=', $start)
-                           ->whereDate('stock_adjustment.transaction_date', '<=', $end);
+                            ->whereDate('stock_adjustment.transaction_date', '<=', $end);
                     });
                 });
             }
@@ -3876,7 +3899,10 @@ class ReportController extends Controller
 
             $location_id = request()->get('location_id', null);
             if (! empty($location_id)) {
-                $query->where('purchase.location_id', $location_id);
+                $query->whereRaw(
+                    'COALESCE(purchase.location_id, sale.location_id, source_stock_adjustment.location_id, stock_adjustment.location_id) = ?',
+                    [$location_id]
+                );
             }
 
             $only_mfg_products = request()->get('only_mfg_products', 0);
@@ -3895,7 +3921,11 @@ class ReportController extends Controller
                 })
                 ->editColumn('purchase_date', '{{@format_datetime($purchase_date)}}')
                 ->editColumn('purchase_ref_no', function ($row) {
-                    $html = $row->purchase_type == 'purchase' ? '<a data-href="'.action([\App\Http\Controllers\PurchaseController::class, 'show'], [$row->purchase_id])
+                    if (! empty($row->source_stock_adjustment_line_id)) {
+                        return $row->purchase_ref_no;
+                    }
+
+                    $html = $row->purchase_type == 'purchase' ? '<a data-href="'.action([\\App\\Http\\Controllers\\PurchaseController::class, 'show'], [$row->purchase_id])
                             .'" href="#" data-container=".view_modal" class="btn-modal">'.$row->purchase_ref_no.'</a>' : $row->purchase_ref_no;
                     if ($row->purchase_type == 'opening_stock') {
                         $html .= '('.__('lang_v1.opening_stock').')';
@@ -3904,22 +3934,20 @@ class ReportController extends Controller
                     return $html;
                 })
                 ->editColumn('purchase_price', function ($row) {
-                    return '<span 
-                    class="purchase_price" data-orig-value="'.$row->purchase_price.'">'.
-                    $this->transactionUtil->num_f($row->purchase_price, true).'</span>';
+                    return '<span class="purchase_price" data-orig-value="'.$row->purchase_price.'">'.
+                        $this->transactionUtil->num_f($row->purchase_price, true).'</span>';
                 })
                 ->editColumn('sell_date', '@if(!empty($sell_line_id)) {{@format_datetime($sell_date)}} @else {{@format_datetime($stock_adjustment_date)}} @endif')
-
                 ->editColumn('sale_invoice_no', function ($row) {
-                    $invoice_no = ! empty($row->sell_line_id) ? $row->sale_invoice_no : $row->stock_adjustment_ref_no.'<br><small>('.__('stock_adjustment.stock_adjustment').'</small)>';
+                    $invoice_no = ! empty($row->sell_line_id) ? $row->sale_invoice_no : $row->stock_adjustment_ref_no.'<br><small>('.__('stock_adjustment.stock_adjustment').')</small>';
 
                     return $invoice_no;
                 })
                 ->editColumn('quantity', function ($row) {
-                    $html = '<span data-is_quantity="true" class="display_currency quantity" data-currency_symbol=false data-orig-value="'.(float) $row->quantity.'" data-unit="'.$row->unit.'" >'.(float) $row->quantity.'</span> '.$row->unit;
+                    $html = '<span data-is_quantity="true" class="display_currency quantity" data-currency_symbol=false data-orig-value="'.(float) $row->quantity.'" data-unit="'.$row->unit.'">'.(float) $row->quantity.'</span> '.$row->unit;
 
                     if (empty($row->sell_line_id)) {
-                        $html .= '<br><small>('.__('stock_adjustment.stock_adjustment').'</small)>';
+                        $html .= '<br><small>('.__('stock_adjustment.stock_adjustment').')</small>';
                     }
                     if ($row->qty_returned > 0) {
                         $html .= '<small><i>(<span data-is_quantity="true" class="display_currency" data-currency_symbol=false>'.(float) $row->quantity.'</span> '.$row->unit.' '.__('lang_v1.returned').')</i></small>';
@@ -3927,29 +3955,25 @@ class ReportController extends Controller
 
                     return $html;
                 })
-                 ->editColumn('selling_price', function ($row) {
-                     $selling_price = ! empty($row->sell_line_id) ? $row->selling_price : $row->stock_adjustment_price;
+                ->editColumn('selling_price', function ($row) {
+                    $selling_price = ! empty($row->sell_line_id) ? $row->selling_price : $row->stock_adjustment_price;
 
-                     return '<span class="row_selling_price" data-orig-value="'.$selling_price.
-                      '">'.$this->transactionUtil->num_f($selling_price, true).'</span>';
-                 })
+                    return '<span class="row_selling_price" data-orig-value="'.$selling_price.'">'.$this->transactionUtil->num_f($selling_price, true).'</span>';
+                })
+                ->addColumn('subtotal', function ($row) {
+                    $selling_price = ! empty($row->sell_line_id) ? $row->selling_price : $row->stock_adjustment_price;
+                    $subtotal = $selling_price * $row->quantity;
 
-                 ->addColumn('subtotal', function ($row) {
-                     $selling_price = ! empty($row->sell_line_id) ? $row->selling_price : $row->stock_adjustment_price;
-                     $subtotal = $selling_price * $row->quantity;
-
-                     return '<span class="row_subtotal" data-orig-value="'.$subtotal.'">'.
-                     $this->transactionUtil->num_f($subtotal, true).'</span>';
-                 })
-                 ->editColumn('supplier', '@if(!empty($supplier_business_name))
+                    return '<span class="row_subtotal" data-orig-value="'.$subtotal.'">'.$this->transactionUtil->num_f($subtotal, true).'</span>';
+                })
+                ->editColumn('supplier', '@if(!empty($supplier_business_name))
                  {{$supplier_business_name}},<br> @endif {{$supplier}}')
-                 ->editColumn('customer', '@if(!empty($customer_business_name))
+                ->editColumn('customer', '@if(!empty($customer_business_name))
                  {{$customer_business_name}},<br> @endif {{$customer}}')
                 ->filterColumn('sale_invoice_no', function ($query, $keyword) {
                     $query->where('sale.invoice_no', 'like', ["%{$keyword}%"])
-                          ->orWhere('stock_adjustment.ref_no', 'like', ["%{$keyword}%"]);
+                        ->orWhere('stock_adjustment.ref_no', 'like', ["%{$keyword}%"]);
                 })
-
                 ->rawColumns(['subtotal', 'selling_price', 'quantity', 'purchase_price', 'sale_invoice_no', 'purchase_ref_no', 'supplier', 'customer'])
                 ->make(true);
         }
