@@ -260,6 +260,11 @@
 						@if(!empty($receipt_details->tax_info2))
 							<div>{{ $receipt_details->tax_label2 }}: {{ $receipt_details->tax_info2 }}</div>
 						@endif
+							@if(!empty($receipt_details->location_custom_fields))
+								@foreach(array_filter(array_map('trim', explode(',', $receipt_details->location_custom_fields))) as $custom_field)
+									<div>{{ $custom_field }}</div>
+								@endforeach
+							@endif
 					@endif
 				</td>
 				<td class="customer-info-box">
