@@ -218,6 +218,10 @@ class TransactionUtil extends Util
                 $invoice_scheme_id = !empty($input['invoice_scheme_id']) ? $input['invoice_scheme_id'] : null;
                 $invoice_no = $this->getInvoiceNumber($business_id, $input['status'], $transaction->location_id, $invoice_scheme_id);
             }
+        } elseif ($transaction->is_counter_sale && $change_invoice_number) {
+            // Switching a counter sale back to a regular sale requires a normal invoice number.
+            $invoice_scheme_id = !empty($input['invoice_scheme_id']) ? $input['invoice_scheme_id'] : null;
+            $invoice_no = $this->getInvoiceNumber($business_id, $input['status'], $transaction->location_id, $invoice_scheme_id);
         } elseif ($transaction->status != $input['status'] && $change_invoice_number) {
             $invoice_scheme_id = !empty($input['invoice_scheme_id']) ? $input['invoice_scheme_id'] : null;
             $invoice_no = $this->getInvoiceNumber($business_id, $input['status'], $transaction->location_id, $invoice_scheme_id);
