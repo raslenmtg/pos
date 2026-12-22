@@ -45,9 +45,17 @@ class TransactionUtil extends Util
         $sale_type = ! empty($input['type']) ? $input['type'] : 'sell';
         $invoice_scheme_id = ! empty($input['invoice_scheme_id']) ? $input['invoice_scheme_id'] : null;
 
-        // Allow skipping invoice number generation if skip_invoice_number flag is set
+        // Counter-sale invoice numbering is controlled independently from regular sales.
         if (!empty($input['counter_sale'])) {
-            $invoice_no = null;
+            $business = Business::find($business_id);
+            $pos_settings = !empty($business->pos_settings)
+                ? json_decode($business->pos_settings, true)
+                : [];
+            $show_counter_sale_invoice_no = !empty($pos_settings['counter_sale_invoice_no']);
+
+            $invoice_no = $show_counter_sale_invoice_no
+                ? (!empty($input['invoice_no']) ? $input['invoice_no'] : $this->getInvoiceNumber($business_id, $input['status'], $input['location_id'], $invoice_scheme_id, $sale_type))
+                : null;
         } else {
             $invoice_no = ! empty($input['invoice_no']) ? $input['invoice_no'] : $this->getInvoiceNumber($business_id, $input['status'], $input['location_id'], $invoice_scheme_id, $sale_type);
         }
