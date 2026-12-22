@@ -196,18 +196,6 @@
                 <div class="checkbox">
                 <br>
                   <label>
-                    {!! Form::checkbox('pos_settings[counter_sale_timbre]', 1, !empty($pos_settings['counter_sale_timbre']), ['class' => 'input-icheck']); !!}
-                      Activer timbre fiscal au vente au comptoir
-                  </label>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-sm-4">
-            <div class="form-group">
-                <div class="checkbox">
-                <br>
-                  <label>
                     {!! Form::checkbox('pos_settings[is_pos_subtotal_editable]', 1,  
                     empty($pos_settings['is_pos_subtotal_editable']) ? 0 : 1 , 
                     [ 'class' => 'input-icheck']); !!} {{ __( 'lang_v1.subtotal_editable' ) }}
