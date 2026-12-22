@@ -36,6 +36,8 @@
                     <button type="button" class="tw-font-bold tw-text-white tw-cursor-pointer tw-text-xs md:tw-text-sm tw-bg-red-600 tw-p-2 tw-rounded-md tw-w-[5.5rem] tw-flex tw-flex-row tw-items-center tw-justify-center tw-gap-1" id="pos-cancel"> <i
                             class="fas fa-window-close"></i> @lang('sale.cancel')</button>
                 @else
+                    <button type="button" class="tw-flex tw-flex-row tw-items-center tw-justify-center tw-gap-1 tw-font-bold tw-text-white tw-cursor-pointer tw-text-xs md:tw-text-sm tw-bg-red-600 tw-rounded-md tw-p-2 tw-w-[5.5rem]"
+                        id="pos-cancel"><i class="fas fa-window-close"></i> @lang('sale.cancel')</button>
                     <button type="button" class="btn-danger tw-dw-btn hide tw-dw-btn-xs" id="pos-delete"
                         @if (!empty($only_payment)) disabled @endif> <i class="fas fa-trash-alt"></i>
                         @lang('messages.delete')</button>
@@ -108,6 +110,9 @@
                         class="tw-font-bold tw-text-white tw-cursor-pointer tw-text-xs md:tw-text-sm tw-bg-red-600 tw-p-2 tw-rounded-md tw-w-[8.5rem] tw-hidden md:tw-flex lg:tw-flex lg:tw-flex-row lg:tw-items-center lg:tw-justify-center lg:tw-gap-1"
                         id="pos-cancel"> <i class="fas fa-window-close"></i> @lang('sale.cancel')</button>
                 @else
+                    <button type="button"
+                        class="tw-font-bold tw-text-white tw-cursor-pointer tw-text-xs md:tw-text-sm tw-bg-red-600 tw-p-2 tw-rounded-md tw-w-[8.5rem] tw-hidden md:tw-flex lg:tw-flex lg:tw-flex-row lg:tw-items-center lg:tw-justify-center lg:tw-gap-1"
+                        id="pos-cancel"><i class="fas fa-window-close"></i> @lang('sale.cancel')</button>
                     <button type="button"
                         class="tw-font-bold tw-text-white tw-cursor-pointer tw-text-xs md:tw-text-sm tw-bg-red-600 tw-p-2 tw-rounded-md tw-w-[8.5rem] tw-hidden md:tw-flex lg:tw-flex lg:tw-flex-row lg:tw-items-center lg:tw-justify-center lg:tw-gap-1 hide"
                         id="pos-delete" @if (!empty($only_payment)) disabled @endif> <i
