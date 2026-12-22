@@ -153,27 +153,40 @@
             </div>
         </div>
 
-        <div class="col-sm-4">
-            <div class="form-group">
-                <div class="checkbox">
-                <br>
-                  <label>
-                    {!! Form::checkbox('pos_settings[activate_counter_sale]', 1,  $pos_settings['activate_counter_sale'] ,
-                    [ 'class' => 'input-icheck']); !!} {{ __( 'lang_v1.activate_counter_sale' ) }}
-                  </label>
-                    @show_tooltip(__('lang_v1.activate_counter_sale_help_text'))
+        <div class="col-sm-12">
+            <div class="row">
+                <div class="col-md-4 col-sm-4">
+                    <div class="form-group">
+                        <div class="checkbox">
+                            <label>
+                                {!! Form::checkbox('pos_settings[activate_counter_sale]', 1, $pos_settings['activate_counter_sale'], ['class' => 'input-icheck']); !!}
+                                {{ __('lang_v1.activate_counter_sale') }}
+                            </label>
+                            @show_tooltip(__('lang_v1.activate_counter_sale_help_text'))
+                        </div>
+                    </div>
                 </div>
-            </div>
-        </div>
 
-        <div class="col-sm-4">
-            <div class="form-group">
-                <div class="checkbox">
-                <br>
-                  <label>
-                    {!! Form::checkbox('pos_settings[counter_sale_invoice_no]', 1, !empty($pos_settings['counter_sale_invoice_no']), ['class' => 'input-icheck']); !!}
-                    Activer Numérotation du vente au comptoir
-                  </label>
+                <div class="col-md-4 col-sm-4">
+                    <div class="form-group">
+                        <div class="checkbox">
+                            <label>
+                                {!! Form::checkbox('pos_settings[counter_sale_invoice_no]', 1, !empty($pos_settings['counter_sale_invoice_no']), ['class' => 'input-icheck']); !!}
+                                Activer Numérotation du vente au comptoir
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4 col-sm-4">
+                    <div class="form-group">
+                        <div class="checkbox">
+                            <label>
+                                {!! Form::checkbox('pos_settings[counter_sale_timbre]', 1, !empty($pos_settings['counter_sale_timbre']), ['class' => 'input-icheck']); !!}
+                                Activer timbre fiscal au vente au comptoir
+                            </label>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
