@@ -164,6 +164,15 @@ function pos_discount(e) {
 function pos_order_tax(e, t) {
     var a = $('#tax_rate_id').val(), n = __read_number($('#tax_calculation_amount')), _ = e - t, i = 0,
         o = __read_number($('#timbre_value'));
+
+    // Counter-sale timbre is controlled by its dedicated POS setting.
+    // Keep the business-wide timbre behavior unchanged for all other sales.
+    var is_counter_sale = $('input[name="counter_sale"]').is(':checked');
+    var counter_sale_timbre_enabled = $('#counter_sale_timbre_enabled').val() == '1';
+    if (is_counter_sale && !counter_sale_timbre_enabled) {
+        o = 0;
+    }
+
     return o > 0 && (i += o), a && (i += __calculate_amount('percentage', n, _)), $('span#order_tax').text(__currency_trans_from_en(i, !1)), i;
 }
 
@@ -438,7 +447,11 @@ function set_search_fields() {
 }
 
 $(document).ready((function() {
-    customer_set = !1, $('form').on('keyup keypress', (function(e) {
+    customer_set = !1,
+    $('input[name="counter_sale"]').on('ifChanged change', function() {
+        pos_total_row();
+    }),
+    $('form').on('keyup keypress', (function(e) {
         if (13 === (e.keyCode || e.which) && 'TEXTAREA' != e.target.tagName) return e.preventDefault(), !1;
     })), $('form#edit_pos_sell_form').length > 0 ? (pos_total_row(), pos_form_obj = $('form#edit_pos_sell_form')) : pos_form_obj = $('form#add_pos_sell_form'), ($('form#edit_pos_sell_form').length > 0 || $('form#add_pos_sell_form').length > 0) && initialize_printer(), $('select#select_location_id').change((function() {
         reset_pos_form();
