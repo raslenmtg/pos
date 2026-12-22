@@ -666,7 +666,12 @@ $(document).ready((function() {
         $(this).parents('tr').remove(), pos_total_row();
     })), $('button#pos-cancel').click((function() {
         swal({ title: LANG.sure, icon: 'warning', buttons: !0, dangerMode: !0 }).then((e => {
-            e && reset_pos_form();
+            if (!e) return;
+            if ($('form#edit_pos_sell_form').length > 0) {
+                window.location = $('input#pos_redirect_url').val();
+            } else {
+                reset_pos_form();
+            }
         }));
     })), $('button#pos-draft').click((function() {
         if ($('table#pos_table tbody').find('.product_row').length <= 0) return toastr.warning(LANG.no_products_added), !1;
