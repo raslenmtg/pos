@@ -394,6 +394,12 @@ class SellPosController extends Controller
                     $exclude_counter_sale_timbre
                 );
 
+                // Keep the persisted total consistent with the server-side total
+                // when counter-sale timbre is disabled.
+                if ($exclude_counter_sale_timbre) {
+                    $input['final_total'] = $invoice_total['final_total'];
+                }
+
                 DB::beginTransaction();
 
                 if (empty($request->input('transaction_date'))) {
