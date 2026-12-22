@@ -14,6 +14,7 @@
         @if ($business_details->enable_timbre)
             <input type="hidden" id="timbre_value" value="{{ $business_details->timbre_value }}">
         @endif
+        <input type="hidden" id="counter_sale_timbre_enabled" value="{{ !empty($pos_settings['counter_sale_timbre']) ? 1 : 0 }}">
         @php
             $is_discount_enabled = $pos_settings['disable_discount'] != 1 ? true : false;
             $is_rp_enabled = session('business.enable_rp') == 1 ? true : false;

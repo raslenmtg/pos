@@ -52,6 +52,15 @@
 		</div>
 	</div>
 	@endif
+    @if(!empty($pos_settings['activate_counter_sale']))
+        <div class="col-md-4 col-sm-6">
+            <div class="form-group">
+                <label>
+                    {!! Form::checkbox('counter_sale', 1, !empty($transaction->is_counter_sale), ['class' => 'input-icheck']); !!} @lang('lang_v1.counter_sale')
+                </label>
+            </div>
+        </div>
+    @endif
 	<input type="hidden" name="pay_term_number" id="pay_term_number" value="{{$transaction->pay_term_number}}">
 	<input type="hidden" name="pay_term_type" id="pay_term_type" value="{{$transaction->pay_term_type}}">
 	

@@ -441,7 +441,13 @@ class BusinessController extends Controller
             $business_details['keyboard_shortcuts'] = json_encode($shortcuts);
 
             //pos_settings
-            $pos_settings = $request->input('pos_settings');
+            $pos_settings = (array) $request->input('pos_settings', []);
+
+            // Unchecked counter-sale options are omitted by HTML checkboxes.
+            // Normalize them before applying defaults so a disabled timbre stays disabled.
+            $pos_settings['counter_sale_invoice_no'] = !empty($pos_settings['counter_sale_invoice_no']) ? 1 : 0;
+            $pos_settings['counter_sale_timbre'] = !empty($pos_settings['counter_sale_timbre']) ? 1 : 0;
+
             $default_pos_settings = $this->businessUtil->defaultPosSettings();
             foreach ($default_pos_settings as $key => $value) {
                 if (! isset($pos_settings[$key])) {

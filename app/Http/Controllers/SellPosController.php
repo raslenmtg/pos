@@ -375,7 +375,26 @@ class SellPosController extends Controller
                 $discount = ['discount_type' => $input['discount_type'],
                     'discount_amount' => $input['discount_amount'],
                 ];
-                $invoice_total = $this->productUtil->calculateInvoiceTotal($input['products'], $input['tax_rate_id'], $discount);
+                $business_details = $this->businessUtil->getDetails($business_id);
+                $pos_settings = empty($business_details->pos_settings)
+                    ? $this->businessUtil->defaultPosSettings()
+                    : json_decode($business_details->pos_settings, true);
+                $exclude_counter_sale_timbre = !empty($input['counter_sale'])
+                    && empty($pos_settings['counter_sale_timbre']);
+
+                $invoice_total = $this->productUtil->calculateInvoiceTotal(
+                    $input['products'],
+                    $input['tax_rate_id'],
+                    $discount,
+                    true,
+                    $exclude_counter_sale_timbre
+                );
+
+                // Keep the persisted total consistent with the server-side total
+                // when counter-sale timbre is disabled.
+                if ($exclude_counter_sale_timbre) {
+                    $input['final_total'] = $invoice_total['final_total'];
+                }
 
                 DB::beginTransaction();
 
@@ -1196,7 +1215,24 @@ class SellPosController extends Controller
                 $discount = ['discount_type' => $input['discount_type'],
                     'discount_amount' => $input['discount_amount'],
                 ];
-                $invoice_total = $this->productUtil->calculateInvoiceTotal($input['products'], $input['tax_rate_id'], $discount);
+                $business_details = $this->businessUtil->getDetails($business_id);
+                $pos_settings = empty($business_details->pos_settings)
+                    ? $this->businessUtil->defaultPosSettings()
+                    : json_decode($business_details->pos_settings, true);
+                $exclude_counter_sale_timbre = !empty($input['counter_sale'])
+                    && empty($pos_settings['counter_sale_timbre']);
+
+                $invoice_total = $this->productUtil->calculateInvoiceTotal(
+                    $input['products'],
+                    $input['tax_rate_id'],
+                    $discount,
+                    true,
+                    $exclude_counter_sale_timbre
+                );
+
+                if ($exclude_counter_sale_timbre) {
+                    $input['final_total'] = $invoice_total['final_total'];
+                }
 
                 if (!empty($request->input('transaction_date'))) {
                     $input['transaction_date'] = $this->productUtil->uf_date($request->input('transaction_date'), true);

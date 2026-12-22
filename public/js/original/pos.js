@@ -164,6 +164,15 @@ function pos_discount(e) {
 function pos_order_tax(e, t) {
     var a = $('#tax_rate_id').val(), n = __read_number($('#tax_calculation_amount')), _ = e - t, i = 0,
         o = __read_number($('#timbre_value'));
+
+    // Counter-sale timbre is controlled by its dedicated POS setting.
+    // Keep the business-wide timbre behavior unchanged for all other sales.
+    var is_counter_sale = $('input[name="counter_sale"]').is(':checked');
+    var counter_sale_timbre_enabled = $('#counter_sale_timbre_enabled').val() == '1';
+    if (is_counter_sale && !counter_sale_timbre_enabled) {
+        o = 0;
+    }
+
     return o > 0 && (i += o), a && (i += __calculate_amount('percentage', n, _)), $('span#order_tax').text(__currency_trans_from_en(i, !1)), i;
 }
 
@@ -184,12 +193,19 @@ function reset_pos_form() {
     if ($('form#edit_pos_sell_form').length > 0) return setTimeout((function() {
         window.location = $('input#pos_redirect_url').val();
     }), 4e3), !0;
-    $('#repair_defects').length > 0 && tagify_repair_defects.removeAllTags(), pos_form_obj[0] && pos_form_obj[0].reset(), sell_form[0] && sell_form[0].reset(), set_default_customer(), set_location(), $('tr.product_row').remove(), $('span.total_quantity, span.price_total, span#total_discount, span#order_tax, span#total_payable, span#shipping_charges_amount').text(0), $('span.total_payable_span', 'span.total_paying', 'span.balance_due').text(0), $('#modal_payment').find('.remove_payment_row').each((function() {
+    var counter_sale_was_checked = $('input[name="counter_sale"]').is(':checked');
+    $('#repair_defects').length > 0 && tagify_repair_defects.removeAllTags(), pos_form_obj[0] && pos_form_obj[0].reset(), sell_form[0] && sell_form[0].reset();
+    var $counter_sale = $('input[name="counter_sale"]');
+    if ($counter_sale.length) {
+        $counter_sale.prop('checked', counter_sale_was_checked);
+        $counter_sale.iCheck(counter_sale_was_checked ? 'check' : 'uncheck');
+    }
+    set_default_customer(), set_location(), $('tr.product_row').remove(), $('span.total_quantity, span.price_total, span#total_discount, span#order_tax, span#total_payable, span#shipping_charges_amount').text(0), $('span.total_payable_span', 'span.total_paying', 'span.balance_due').text(0), $('#modal_payment').find('.remove_payment_row').each((function() {
         $(this).closest('.payment_row').remove();
     })), $('#is_credit_sale').length && $('#is_credit_sale').val(0), __write_number($('input#discount_amount'), $('input#discount_amount').data('default')), $('input#discount_type').val($('input#discount_type').data('default')), $('input#tax_rate_id').val($('input#tax_rate_id').data('default')), __write_number($('input#tax_calculation_amount'), $('input#tax_calculation_amount').data('default')), $('select.payment_types_dropdown').val('cash').trigger('change'), $('#price_group').trigger('change'), __write_number($('input#shipping_charges'), $('input#shipping_charges').data('default')), $('input#shipping_details').val($('input#shipping_details').data('default')), $('input#shipping_address, input#shipping_status, input#delivered_to').val(''), $('input#is_recurring').length > 0 && $('input#is_recurring').iCheck('update'), $('#invoice_layout_id').length > 0 && $('#invoice_layout_id').trigger('change'), $('span#round_off_text').text(0), $('#repair_device_id').length > 0 && $('#repair_device_id').val('').trigger('change'), $('#status').length > 0 && $('#status').is(':visible') && $('#status').val('').trigger('change'), $('#transaction_date').length > 0 && $('#transaction_date').data('DateTimePicker').date(moment()), $('.paid_on').length > 0 && $('.paid_on').each((function() {
         var e = $(this).data('DateTimePicker');
         e && e.date(moment());
-    })), $('#commission_agent').length > 0 && $('#commission_agent').val('').trigger('change'), $('.contact_due_text').find('span').text(''), $('.contact_due_text').addClass('hide'), $(document).trigger('sell_form_reset');
+    })), $('#commission_agent').length > 0 && $('#commission_agent').val('').trigger('change'), $('.contact_due_text').find('span').text(''), $('.contact_due_text').addClass('hide'), pos_total_row(), $(document).trigger('sell_form_reset');
 }
 
 function set_default_customer() {
@@ -438,7 +454,29 @@ function set_search_fields() {
 }
 
 $(document).ready((function() {
-    customer_set = !1, $('form').on('keyup keypress', (function(e) {
+    customer_set = !1;
+    var $counter_sale_input = $('input[name="counter_sale"]');
+    $counter_sale_input.on('ifChanged change', function() {
+        try {
+            localStorage.setItem('pos_counter_sale', $(this).is(':checked') ? '1' : '0');
+        } catch (e) {
+            // Continue normally when browser storage is unavailable.
+        }
+        pos_total_row();
+    });
+    if ($counter_sale_input.length) {
+        try {
+            var saved_counter_sale = localStorage.getItem('pos_counter_sale');
+            if (saved_counter_sale !== null) {
+                $counter_sale_input.iCheck(saved_counter_sale === '1' ? 'check' : 'uncheck');
+                $counter_sale_input.prop('checked', saved_counter_sale === '1');
+            }
+        } catch (e) {
+            // Keep the server-rendered checkbox state when browser storage is unavailable.
+        }
+    }
+    
+    $('form').on('keyup keypress', (function(e) {
         if (13 === (e.keyCode || e.which) && 'TEXTAREA' != e.target.tagName) return e.preventDefault(), !1;
     })), $('form#edit_pos_sell_form').length > 0 ? (pos_total_row(), pos_form_obj = $('form#edit_pos_sell_form')) : pos_form_obj = $('form#add_pos_sell_form'), ($('form#edit_pos_sell_form').length > 0 || $('form#add_pos_sell_form').length > 0) && initialize_printer(), $('select#select_location_id').change((function() {
         reset_pos_form();
