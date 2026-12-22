@@ -455,9 +455,27 @@ function set_search_fields() {
 
 $(document).ready((function() {
     customer_set = !1,
-    $('input[name="counter_sale"]').on('ifChanged change', function() {
+    var $counter_sale_input = $('input[name="counter_sale"]');
+    $counter_sale_input.on('ifChanged change', function() {
+        try {
+            localStorage.setItem('pos_counter_sale', $(this).is(':checked') ? '1' : '0');
+        } catch (e) {
+            // Continue normally when browser storage is unavailable.
+        }
         pos_total_row();
-    }),
+    });
+    if ($counter_sale_input.length) {
+        try {
+            var saved_counter_sale = localStorage.getItem('pos_counter_sale');
+            if (saved_counter_sale !== null) {
+                $counter_sale_input.iCheck(saved_counter_sale === '1' ? 'check' : 'uncheck');
+                $counter_sale_input.prop('checked', saved_counter_sale === '1');
+            }
+        } catch (e) {
+            // Keep the server-rendered checkbox state when browser storage is unavailable.
+        }
+    }
+    
     $('form').on('keyup keypress', (function(e) {
         if (13 === (e.keyCode || e.which) && 'TEXTAREA' != e.target.tagName) return e.preventDefault(), !1;
     })), $('form#edit_pos_sell_form').length > 0 ? (pos_total_row(), pos_form_obj = $('form#edit_pos_sell_form')) : pos_form_obj = $('form#add_pos_sell_form'), ($('form#edit_pos_sell_form').length > 0 || $('form#add_pos_sell_form').length > 0) && initialize_printer(), $('select#select_location_id').change((function() {
