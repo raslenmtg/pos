@@ -454,7 +454,7 @@ function set_search_fields() {
 }
 
 $(document).ready((function() {
-    customer_set = !1,
+    customer_set = !1;
     var $counter_sale_input = $('input[name="counter_sale"]');
     $counter_sale_input.on('ifChanged change', function() {
         try {
