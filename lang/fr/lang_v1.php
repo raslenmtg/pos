@@ -382,7 +382,7 @@ return [
     'disable_order_tax' => 'Désactiver la taxe de commande',
     'counter_sale' => 'Vente au comptoir',
     'activate_counter_sale' => 'Ajouter choix du vente au comptoir',
-    'activate_counter_sale_help_text' => 'Vente sans numérotation',
+    'activate_counter_sale_help_text' => 'Activer choix du Vente au comptoir',
     'disable_pay_checkout' => 'Désactiver le paiement multiple',
     'disable_quotation' => 'Désactiver le devis',
     'disable_recurring_invoice' => 'Désactiver la facture récurrente',
