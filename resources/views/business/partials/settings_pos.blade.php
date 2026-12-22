@@ -172,7 +172,7 @@
                 <br>
                   <label>
                     {!! Form::checkbox('pos_settings[counter_sale_invoice_no]', 1, !empty($pos_settings['counter_sale_invoice_no']), ['class' => 'input-icheck']); !!}
-                    Invoice number for counter sales
+                    Activer Numérotation du vente au comptoir
                   </label>
                 </div>
             </div>
@@ -184,7 +184,7 @@
                 <br>
                   <label>
                     {!! Form::checkbox('pos_settings[counter_sale_timbre]', 1, !empty($pos_settings['counter_sale_timbre']), ['class' => 'input-icheck']); !!}
-                    Timbre fiscal for counter sales
+                      Activer timbre fiscal au vente au comptoir
                   </label>
                 </div>
             </div>
