@@ -74,6 +74,7 @@ class TransactionUtil extends Util
         $transaction = Transaction::create([
             'business_id' => $business_id,
             'location_id' => $input['location_id'],
+            'is_counter_sale' => !empty($input['counter_sale']) ? 1 : 0,
             'type' => $sale_type,
             'status' => $input['status'],
             'sub_status' => ! empty($input['sub_status']) ? $input['sub_status'] : null,
@@ -201,10 +202,24 @@ class TransactionUtil extends Util
             }
         }
 
-        //Update invoice number if changed from draft to finalize or vice-versa
+        // Keep counter-sale identity and invoice numbering consistent when editing.
+        $is_counter_sale = !empty($input['counter_sale']);
+        $business = Business::find($business_id);
+        $pos_settings = !empty($business->pos_settings)
+            ? json_decode($business->pos_settings, true)
+            : [];
+        $counter_sale_invoice_no_enabled = !empty($pos_settings['counter_sale_invoice_no']);
+
         $invoice_no = $transaction->invoice_no;
-        if ($transaction->status != $input['status'] && $change_invoice_number) {
-            $invoice_scheme_id = ! empty($input['invoice_scheme_id']) ? $input['invoice_scheme_id'] : null;
+        if ($is_counter_sale) {
+            if (!$counter_sale_invoice_no_enabled) {
+                $invoice_no = null;
+            } elseif (empty($invoice_no) || ($transaction->status != $input['status'] && $change_invoice_number)) {
+                $invoice_scheme_id = !empty($input['invoice_scheme_id']) ? $input['invoice_scheme_id'] : null;
+                $invoice_no = $this->getInvoiceNumber($business_id, $input['status'], $transaction->location_id, $invoice_scheme_id);
+            }
+        } elseif ($transaction->status != $input['status'] && $change_invoice_number) {
+            $invoice_scheme_id = !empty($input['invoice_scheme_id']) ? $input['invoice_scheme_id'] : null;
             $invoice_no = $this->getInvoiceNumber($business_id, $input['status'], $transaction->location_id, $invoice_scheme_id);
         }
         $final_total = $uf_data ? $this->num_uf($input['final_total']) : $input['final_total'];
@@ -221,7 +236,8 @@ class TransactionUtil extends Util
 
         $update_date = [
             'status' => $input['status'],
-            'invoice_no' => ! empty($input['invoice_no']) ? $input['invoice_no'] : $invoice_no,
+            'is_counter_sale' => $is_counter_sale ? 1 : 0,
+            'invoice_no' => $is_counter_sale ? $invoice_no : (!empty($input['invoice_no']) ? $input['invoice_no'] : $invoice_no),
             'contact_id' => $input['contact_id'],
             'customer_group_id' => $input['customer_group_id'],
             'total_before_tax' => $invoice_total['total_before_tax'],
