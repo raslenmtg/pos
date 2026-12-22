@@ -245,7 +245,7 @@ return [
     'cogs_help_text' => 'Coût des marchandises vendues = Inventaire de démarrage (stock d\'ouverture) + Achats - Inventaire de fin (stock de fermeture)',
     'col_name' => 'Nom de colonne',
     'col_no' => 'Numéro de colonne',
-    'columnize_taxes' => 'Colonne les taxes',
+    'columnize_taxes' => 'Expert',
     'combination_of_taxes' => 'Combinaison de plusieurs taxes',
     'combo' => 'Combo',
     'commission_agent' => 'Agent de commission',
