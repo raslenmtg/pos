@@ -245,9 +245,9 @@
                 @if(!empty($receipt_details->invoice_heading))
                     <h2>{!! $receipt_details->invoice_heading !!}</h2>
                 @endif
-                <p><span class="font-weight-bold">
+                    @if($receipt_details->invoice_no) <p><span class="font-weight-bold">
                   n°:
-                </span> {{$receipt_details->invoice_no}}</p>
+                </span> {{$receipt_details->invoice_no}}</p>   @endif
                     <p><span class="font-weight-bold">Date: </span> {{$receipt_details->invoice_date}}</p>
             </div>
         </header>

@@ -220,7 +220,7 @@
 			<tr>
 				<td style="width:50%; vertical-align:top;" >
 					<p class="font-30 color-555" style="margin:0 0 10px 0;"><b>{{$receipt_details->invoice_heading}}</b></p>
-					<p class="font-17">N°: {{ $receipt_details->invoice_no }}</p>
+					@if($receipt_details->invoice_no)<p class="font-17">N°: {{ $receipt_details->invoice_no }}</p>@endif
 					<p class="font-17">Date: {{ $receipt_details->invoice_date }}</p>
 				</td>
 				<td style="width:50%; vertical-align:top;text-align:right;">

@@ -89,7 +89,7 @@
                     @endif
 
                     <div style="font-weight: bold; font-size: 24px; margin-top: 8px;">
-                        {{$receipt_details->invoice_heading}} n°: {{$receipt_details->invoice_no}}
+                        {{$receipt_details->invoice_heading}}    @if($receipt_details->invoice_no)n°: {{$receipt_details->invoice_no}}  @endif
                     </div>
                 </td>
 
