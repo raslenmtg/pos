@@ -23,39 +23,42 @@
     </style>
     <![endif]-->
 
-    <title>Simplex Gestion - Gestion Commerciale tunisie</title>
-    <meta name="title" content="Simplex Gestion - Gestion Commerciale pour Fournisseurs, Grossistes et Distributeurs en Tunisie">
-    <meta name="description" content="Logiciel de gestion commerciale en ligne dédiée aux Fournisseurs, Grossistes et Distributeurs en tunisie. facturation, stock, Caisse digitale, achats, dépenses, retenue à la source, Multi-Dépôts, Multi-Tarifs">
-    <meta name="keywords" content="logiciel gestion ventes, gestion commerciale tunisie, logiciel facturation tunisie, gestion stock tunisie, pos tunisie, point de vente tunisie, logiciel commercial tunisie, gestion entreprise tunisie, logiciel comptabilité tunisie">
+    <title>Simplex Gestion - برنامج التصرّف التجاري في تونس</title>
+    <meta name="title" content="Simplex Gestion - برنامج تصرّف تجاري للمزوّدين وتجّار الجملة والموزّعين في تونس">
+    <meta name="description" content="برنامج تصرّف تجاري أونلاين للمزوّدين وتجّار الجملة والموزّعين في تونس: فاتورات، ستوك، كاسة، شراءات، مصاريف، الخصم من المورد، برشا مخازن وبرشا أسوام.">
+    <meta name="keywords" content="برنامج فاتورة تونس, برنامج تصرف في المخزون, برنامج كاسة تونس, logiciel gestion commerciale tunisie, logiciel facturation tunisie, gestion stock tunisie">
     <meta name="author" content="Simplex Gestion">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
     <meta name="googlebot" content="index, follow">
 
     <!-- Canonical URL -->
-    <link rel="canonical" href="https://simplexgestion.tn">
+    <link rel="canonical" href="https://simplexgestion.tn/ar">
+    <link rel="alternate" hreflang="ar-TN" href="https://simplexgestion.tn/ar">
+    <link rel="alternate" hreflang="fr-TN" href="https://simplexgestion.tn">
+    <link rel="alternate" hreflang="x-default" href="https://simplexgestion.tn">
 
     <!-- Language and Region -->
-    <meta name="language" content="French">
+    <meta name="language" content="Arabic">
     <meta name="geo.region" content="TN">
     <meta name="geo.placename" content="Tunisia">
 
     <!-- Open Graph / Facebook Meta Tags -->
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://simplexgestion.tn/">
-    <meta property="og:title" content="Simplex Gestion - Logiciel Gestion Commerciale en ligne">
-    <meta property="og:description" content="Logiciel de gestion commerciale en ligne dédiée aux Fournisseurs, Grossistes et Distributeurs en tunisie. facturation, stock, Caisse digitale, achats, dépenses, retenue à la source, Multi-Dépôts, Multi-Tarifs.">
-    <meta property="og:image" content="https://simplexgestion.tn/images/og-image.jpg">
+    <meta property="og:url" content="https://simplexgestion.tn/ar">
+    <meta property="og:title" content="Simplex Gestion - برنامج التصرّف التجاري في تونس">
+    <meta property="og:description" content="برنامج تصرّف تجاري أونلاين للمزوّدين وتجّار الجملة والموزّعين في تونس: فاتورات، ستوك، كاسة، شراءات، مصاريف، الخصم من المورد، برشا مخازن وبرشا أسوام.">
+    <meta property="og:image" content="https://simplexgestion.tn/img/logo.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:locale" content="fr_TN">
+    <meta property="og:locale" content="ar_TN">
     <meta property="og:site_name" content="Simplex Gestion">
 
     <!-- Twitter Card Meta Tags -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:url" content="https://simplexgestion.tn/">
-    <meta name="twitter:title" content="Simplex Gestion - Logiciel Gestion Commerciale en ligne">
-    <meta name="twitter:description" content="Logiciel de gestion commerciale en ligne dédiée aux Fournisseurs, Grossistes et Distributeurs en tunisie. facturation, stock, Caisse digitale, achats, dépenses, retenue à la source, Multi-Dépôts, Multi-Tarifs.">
-    <meta name="twitter:image" content="https://simplexgestion.tn/images/twitter-card.jpg">
+    <meta name="twitter:url" content="https://simplexgestion.tn/ar">
+    <meta name="twitter:title" content="Simplex Gestion - برنامج التصرّف التجاري في تونس">
+    <meta name="twitter:description" content="برنامج تصرّف تجاري أونلاين للمزوّدين وتجّار الجملة والموزّعين في تونس: فاتورات، ستوك، كاسة، شراءات، مصاريف، الخصم من المورد، برشا مخازن وبرشا أسوام.">
+    <meta name="twitter:image" content="https://simplexgestion.tn/img/logo.png">
 
     <!-- Favicon and App Icons -->
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
@@ -496,6 +499,12 @@
             animation: pulse 2s infinite;
         }
 
+        /* RTL fixes: check marks and icon spacing */
+        .feature-card .feature-list li { padding-left: 0; padding-right: 25px; }
+        .feature-card .feature-list li::before { left: auto; right: 0; }
+        .feature-list i { margin-right: 0; margin-left: 12px; }
+        .feature-card .feature-icon.me-3 { margin-right: 0 !important; margin-left: 1rem !important; }
+
         /* Responsiveness */
         @media (max-width: 991px) {
             .hero-title { font-size: 2.8rem; }
@@ -647,26 +656,25 @@
 
             <div class="col-lg-7" data-aos="fade-right">
                 <h1 class="hero-title">
-                    برنامج متكامل باش تنضم مشروعك
-                    موجّه لتجّار الجملة، الموزّعين، والمزوّدين<br>
+                    برنامج كامل للتصرّف التجاري، معمول للمزوّدين وتجّار الجملة والموزّعين.<br>
                 </h1>
                 <p class="hero-lead">
-                    الستوك و الحسابات و الفاتورات في بلاصة وحدة اربح الوقت وكبر خدمتك مع simplex gestion<br>
+                    الستوك والخدمة اليومية والفاتورات الكل ماشيين مع بعضهم. اربح وقتك وكبّر تجارتك مع Simplex Gestion.
 
                 </p>
                 <div class="d-flex flex-wrap gap-3">
                     <a  href="{{ route('business.getRegister') }}"  class="btn btn-primary btn-md">
-                      ابدأ تجربتك المجانية
+                      ابدا توّا
                     </a>
 
 
                 </div>
                 <div class="mt-4 text-muted small">
-                    <i class='bx bx-check-circle text-success'></i> إعداد الحساب بمعطياتك
+                    <i class='bx bx-check-circle text-success'></i> نحضّرولك الحساب معاك
                     <span class="mx-2">•</span>
-                    <i class='bx bx-check-circle text-success'></i> شرح البرنامج
+                    <i class='bx bx-check-circle text-success'></i> ديمو مباشرة
                     <span class="mx-2">•</span>
-                    <i class='bx bx-check-circle text-success'></i> دعم تقني 7/7
+                    <i class='bx bx-check-circle text-success'></i> خدمة الحرفاء 7/7
                 </div>
             </div>
 
@@ -680,7 +688,7 @@
                             <div class="bg-success bg-opacity-10 p-2 rounded-circle text-success"><i class='bx bx-trending-up fs-4'></i></div>
                             <div>
                                 <small class="text-muted d-block">رقم معملات اليوم</small>
-                                <span class="fw-bold">1,250DT</span>
+                                <span class="fw-bold">7,250DT</span>
                             </div>
                         </div>
                     </div>
@@ -689,7 +697,7 @@
                             <div class="bg-warning bg-opacity-10 p-2 rounded-circle text-warning"><i class='bx bx-bell fs-4'></i></div>
                             <div>
                                 <small class="text-muted d-block">تنبيه</small>
-                                <span class="fw-bold text-danger">3 مواد ناقصة</span>
+                                <span class="fw-bold text-danger">3 سلع قريب توفى</span>
                             </div>
                         </div>
                     </div>
@@ -704,7 +712,7 @@
     <div class="container">
         <div class="section-title text-center">
             <h3 style="font-size: 2.2rem;">مصمم خصيصًا للشركات التونسية</h3>
-            <p class="w-50 mx-auto text-white">Simplex Gestion يشمل جميع الخصائص الضريبية التونسية.</p>
+            <p class="w-50 mx-auto text-white">Simplex Gestion فيه الخصوصيات الجبائية التونسية الكل.</p>
         </div>
 
         <div class="compliance-badges">
@@ -723,30 +731,30 @@
     <div class="container py-5">
         <div class="text-center mb-5">
             <span class="badge bg-primary px-3 py-2 rounded-pill mb-3">تكنولوجيا</span>
-            <h2 class="fw-bold display-6">علاش تختار simplex gestion</h2>
-            <p class="fw-bold" style="font-size: 1.2em;">ادخل منين تحب، وقت ما تحب </p>
+            <h2 class="fw-bold display-6">علاش تعدّي لـ Simplex Gestion؟</h2>
+            <p class="fw-bold" style="font-size: 1.2em;">ادخل منين ما تكون، وقت ما تحب</p>
         </div>
 
         <div class="row g-4">
             <div class="col-md-4">
                 <div class="bg-white p-4 rounded-4 shadow-sm h-100">
                     <div class="mb-3 text-primary fs-1"><i class="bx bx-server"></i></div>
-                    <h4 class="fw-bold">من غير صبان</h4>
-                    <p class="text-secondary small">ما ثماش معدات، ما ثماش تقني. تدخل كان بالإنترنت وتخدم.</p>
+                    <h4 class="fw-bold">من غير تنصيب</h4>
+                    <p class="text-secondary small">ما تشري حتى ماتريال، وما تطلب حتى تقني كي تصير پانة. تكونكتي وتخدم.</p>
                 </div>
             </div>
             <div class="col-md-4">
                 <div class="bg-white p-4 rounded-4 shadow-sm h-100">
                     <div class="mb-3 text-primary fs-1"><i class="bx bx-lock-alt"></i></div>
                     <h4 class="fw-bold">أمان</h4>
-                    <p class="text-secondary small">معطياتك مشفّرة ومتخزّنة في سيرفرات آمنة.</p>
+                    <p class="text-secondary small">معطياتك مشفّرة وعندها نسخ احتياطية في سيرفرات آمنة.</p>
                 </div>
             </div>
             <div class="col-md-4">
                 <div class="bg-white p-4 rounded-4 shadow-sm h-100">
                     <div class="mb-3 text-primary fs-1"><i class="bx bx-refresh"></i></div>
-                    <h4 class="fw-bold">مواكب الحدث</h4>
-                    <p class="text-secondary small">آخر التحديثات والخاصيات توصلك أوتوماتيك ومن غير مصاريف.</p>
+                    <h4 class="fw-bold">ديما جديد</h4>
+                    <p class="text-secondary small">الخاصيات الجديدة والتحديثات توصلك طول، من غير ما تخلّص زايد.</p>
                 </div>
             </div>
         </div>
@@ -760,37 +768,37 @@
                 <img src="img/5a48e9c5e6ac71dd20df009ebd73fe69.jpg" loading="lazy" alt="Logiciel de caisse POS cloud sur tablette" class="img-fluid rounded-4 shadow-sm">
             </div>
             <div class="col-lg-6 order-lg-1" data-aos="fade-right">
-                <h2 class="feature-title">تبيع في المغازة ولا إنت متنقّل.</h2>
+                <h2 class="feature-title">بيع في الحانوت ولا وإنت في الثنية.</h2>
                 <p class="lead text-secondary mb-4">
-                    الموظفين موجودين في ميدان و لا في المحل ؟ Simplex Gestion يواكبك وين ما تمشي.
+                    التجاريين متاعك في الكياس؟ البيّاعة في الحانوت؟ Simplex يربط كل شي مع بعضو في وقتو.
                 </p>
                 <ul class="list-unstyled feature-list">
                     <li>
                         <i class='bx bxs-check-circle'></i>
                         <div>
-                            <strong>التزامن</strong>
-                            <p class="small mb-0">عملية بيع تصير في صفاقس، تتشاف فورًا في تونس.</p>
+                            <strong>كل شي يتحدّث في وقتو</strong>
+                            <p class="small mb-0">بيعة تصير في صفاقس، تشوفها طول في تونس. ما عادش تستنّى لآخر النهار.</p>
                         </div>
                     </li>
                     <li>
                         <i class='bx bxs-check-circle'></i>
                         <div>
-                            <strong>ادخل على التابليت، التليفون، والكمبيوتر</strong>
-                            <p class="small mb-0">اعمل devis عند الحريف من التليفون متاعك و عدي طلبية عن بعد.</p>
+                            <strong>يخدم على التابلات والتليفون والأورديناتور</strong>
+                            <p class="small mb-0">اعمل devis قدّام الحريف من تليفونك، وأكّد الطلبيات من بعيد.</p>
                         </div>
                     </li>
                     <li>
                         <i class='bx bxs-check-circle'></i>
                         <div>
-                            <strong>تحويل Devis → Facture بكليك وحدة</strong>
-                            <p class="small mb-0">ما تعاودش إدخل. devis يتحوّل لفاتورة في ثانية.</p>
+                            <strong>تحويل Devis → Facture بكليكة وحدة</strong>
+                            <p class="small mb-0">ما تعاودش تكتب حتى معلومة. الـ devis اللي يقبلو الحريف يولّي فاتورة طول.</p>
                         </div>
                     </li>
                     <li>
                         <i class='bx bxs-check-circle'></i>
                         <div>
-                            <strong>أسعار متعدّدة</strong>
-                            <p class="small mb-0">جملة، نصف جملة، تفصيل. السعر يتحدّد أوتوماتيك حسب نوع البيعة.</p>
+                            <strong>برشا أسوام</strong>
+                            <p class="small mb-0">سوم الجملة ونصف الجملة والتفصيل. كل حريف ياخو سومو أوتوماتيك حسب الصنف متاعو.</p>
                         </div>
                     </li>
                 </ul>
@@ -806,37 +814,37 @@
                 <img src="img/bb3d548ae26c998d987766d20f5a8d11.jpg" loading="lazy" alt="Gestion de Stock et Inventaire Tunisie" class="img-fluid rounded-4 shadow-sm">
             </div>
             <div class="col-lg-6" data-aos="fade-left">
-                <h2 class="feature-title">الستوك ديما واضح</h2>
+                <h2 class="feature-title">ستوك صحيح، ديما.</h2>
                 <p class="lead text-secondary mb-4">
-                    انسا مشكلة الستوك و نقصان على غفلة تبع سلعتك مليح و اعرف شنيا دخلت و شنيا خرجت
+                    وفى الستوك الوهمي والسلعة اللي تتقصّ على غفلة. اعرف بالواضح شنوّة دخل وشنوّة خرج.
                 </p>
                 <ul class="list-unstyled feature-list">
                     <li>
                         <i class='bx bxs-bell-ring'></i>
                         <div>
-                            <strong>تنبيهات إعادة التزويد</strong>
-                            <p class="small mb-0">حدّد حدّ أدنى والبرنامج ينبهك قبل ما ينقص الستوك.</p>
+                            <strong>تنبيهات باش تعاود تشري</strong>
+                            <p class="small mb-0">حطّ أقل كمية لكل سلعة، والبرنامج يعلمك قبل ما توفى.</p>
                         </div>
                     </li>
                     <li>
                         <i class='bx bxs-buildings'></i>
                         <div>
-                            <strong>مخازن متعدّدة</strong>
-                            <p class="small mb-0">اعمل تحويلات بين الفروع بسهولة.</p>
+                            <strong>برشا مخازن وتحويلات</strong>
+                            <p class="small mb-0">سيّر برشا حوانت ومخازن، واعمل bons de transfert بين الفروع وتبّعهم.</p>
                         </div>
                     </li>
                     <li>
                         <i class='bx bxs-layer'></i>
                         <div>
-                            <strong>Pack</strong>
-                            <p class="small mb-0">ركّب أكثر من منتوج في pack واحد، والستوك يتحسّب أوتوماتيك.</p>
+                            <strong>سلع مركّبة وpacks</strong>
+                            <p class="small mb-0">جمّع برشا سلع في pack واحد، وكي تبيعو ينقص ستوك كل مكوّن أوتوماتيك.</p>
                         </div>
                     </li>
                     <li>
                         <i class='bx bxs-barcode'></i>
                         <div>
-                            <strong>الجرد و اللاصقات</strong>
-                            <p class="small mb-0">اطبع باركوداتك بنفسك واعمل جرد كلي ولا جزئي بكل سهولة</p>
+                            <strong>الجرد والإتيكات</strong>
+                            <p class="small mb-0">اطبع الكودابار متاعك وحدك، واعمل جرد كامل ولا جزئي بالساهل.</p>
                         </div>
                     </li>
                 </ul>
@@ -852,40 +860,40 @@
                 <img src="img/tax_lock.jpg" loading="lazy" alt="Conformité Fiscale Tunisie Retenue à la source" class="img-fluid rounded-4 shadow-sm">
             </div>
             <div class="col-lg-6 order-lg-1" data-aos="fade-right">
-                <h2 class="feature-title">أرقد وضميرك مرتاح.</h2>
+                <h2 class="feature-title">أرقد مرتاح، أمورك قانونية.</h2>
                 <p class="lead text-secondary mb-4">
-                    القانون الجبائي التونسي معقد, simplex يتكفّل بكل شئ ويجنّبك المشاكل والمخالفات
+                    القانون الجبائي التونسي معقّد. Simplex يتلهّى بالحسابات ويبعّد عليك الخطايا.
                 </p>
                 <ul class="list-unstyled feature-list">
                     <li>
                         <i class='bx bxs-shield'></i>
                         <div>
-                            <strong>TVA والطابع الجبائي</strong>
-                            <p class="small mb-0">حساب الطابع الجبائي وتطبيق TVA حسب كل منتج.</p>
+                            <strong>الطابع الجبائي وTVA أوتوماتيك</strong>
+                            <p class="small mb-0">الطابع الجبائي يتحسب وحدو، ونسبة TVA تتطبّق حسب كل سلعة.</p>
                         </div>
                     </li>
                     <li>
                         <i class='bx bxs-file-pdf'></i>
                         <div>
-                            <strong>الخصم من المورد TEJ </strong>
+                            <strong>الخصم من المورد وTEJ</strong>
                             <p class="small mb-0">
-                                خرّج ملف التصريح RS بكليك وحدة، جاهز للتحميل على منصة TEJ.
+                                خرّج ملف التصريح RS بكليكة وحدة، حاضر باش تحطّو في منصّة TEJ.
                             </p>
                         </div>
                     </li>
                     <li>
                         <i class='bx bxs-user-account'></i>
                         <div>
-                            <strong>ديون الحرفاء</strong>
-                            <p class="small mb-0">حدّد سقف ديون، وإذا تعدّى الحريف الحد، الفوترة تتسكر أوتوماتيك.</p>
+                            <strong>كريدي الحرفاء</strong>
+                            <p class="small mb-0">حطّ سقف للكريدي لكل حريف، وكي يفوتو الفوترة تتبلوكا.</p>
                         </div>
                     </li>
                     <li>
                         <i class='bx bxs-report'></i>
                         <div>
-                            <strong>اعطي حساب للمحاسب متاعك</strong>
-                            <p class="small mb-0">حساب مجاني للمحاسب مع صلاحيات محدّدة،
-                                يطلّع على الوثائق من غير ما يزعجك.</p>
+                            <strong>استدعي الكونتابل متاعك</strong>
+                            <p class="small mb-0">اعمللو حساب بلاش وحدّد شنوّة ينجم يشوف.
+                                ياخو الوثائق متاعو من غير ما يقلّقك.</p>
                         </div>
                     </li>
                 </ul>
@@ -898,7 +906,7 @@
     <div class="container">
         <div class="section-title text-center">
             <h2>رؤية شاملة 360°</h2>
-            <p class="text-muted">أدوات قوية باش تنضم خدمتك.</p>
+            <p class="text-muted">أدوات قوية باش تسيّر خدمتك.</p>
         </div>
 
         <div class="row g-4">
@@ -906,23 +914,23 @@
                 <div class="feature-card">
                     <div class="d-flex align-items-center mb-4">
                         <div class="feature-icon mb-0 me-3" style="width: 60px; height: 60px; font-size: 1.5rem;"><i class="bx bx-cart"></i></div>
-                        <h3 class="mb-0">المبيعات</h3>
+                        <h3 class="mb-0">التصرّف في البيوعات</h3>
                     </div>
-                    <p> تبع المبيعات من devis للخلاص
+                    <p> من الـ devis حتى للخلاص، دورة البيع تمشي بالساهل. تصلح للتفصيل وللجملة.
                     </p>
                     <div class="row">
                         <div class="col-md-6">
                             <ul class="feature-list mt-0">
-                                <li>6 نماذج فواتير قابلة لتعديل</li>
-                                <li>طباعة فورية للفواتير والتذاكر</li>
-                                <li>أسعار مختلفة لنفس المنتج</li>
+                                <li>7 موديلات فاتورة تنجم تبدّل فيهم</li>
+                                <li>تطبع التيكي والفاتورة في وقتها</li>
+                                <li>أسوام خاصة لكل حريف</li>
                             </ul>
                         </div>
                         <div class="col-md-6">
                             <ul class="feature-list mt-0">
-                                <li>متابعة الخلاص في الوقت الحقيقي</li>
-                                <li>الديون وسقف دين</li>
-                                <li>تخفيضات وعروض موسمية</li>
+                                <li>تبّع الخلاص في وقتو</li>
+                                <li>اللي ما خلصوش وسقف الكريدي</li>
+                                <li>الصولد والبروموسيونات الموسمية</li>
                             </ul>
                         </div>
                     </div>
@@ -935,20 +943,20 @@
                         <div class="feature-icon mb-0 me-3" style="width: 60px; height: 60px; font-size: 1.5rem;"><i class="bx bx-package"></i></div>
                         <h3 class="mb-0">الستوك والتزويد</h3>
                     </div>
-                    <p>ما عادش نقص في البضاعة.</p>
+                    <p>ما عادش توفالك السلعة. تسيير يسبق المشكل باش خدمتك ما توقفش.</p>
                     <div class="row">
                         <div class="col-md-6">
                             <ul class="feature-list mt-0">
-                                <li>تنبيهات إعادة التزويد</li>
-                                <li>مخازن متعدّدة</li>
-                                <li> تتبّع كامل لحركات الستوك</li>
+                                <li>تنبيهات باش تعاود تشري</li>
+                                <li>برشا مخازن وتحويلات</li>
+                                <li>تتبّع كل حركة في الستوك</li>
                             </ul>
                         </div>
                         <div class="col-md-6">
                             <ul class="feature-list mt-0">
-                                <li>اصنع pack</li>
-                                <li>جرد فعلي وكلي</li>
-                                <li>احتساب الكلفة CMP</li>
+                                <li>سلع مركّبة وpacks</li>
+                                <li>الجرد الفعلي والكامل</li>
+                                <li>حساب الكلفة CMP (المعدّل المرجّح)</li>
                             </ul>
                         </div>
                     </div>
@@ -960,14 +968,14 @@
                     <div class="d-flex align-items-center mb-4">
                         <div class="feature-icon mb-0 me-3" style="width: 60px; height: 60px; font-size: 1.5rem;">
                             <i class="bx bx-purchase-tag"></i></div>
-                        <h3 class="mb-0">الشراء والمصاريف</h3>
+                        <h3 class="mb-0">الشراءات والمصاريف</h3>
                     </div>
-                    <p>تبع التكاليف وتعاملاتك مع المزوّدين.</p>
+                    <p>تحكّم في مصاريفك وسيّر علاقتك مع المزوّدين.</p>
                     <ul class="feature-list">
-                        <li>متابعة طلبيات المزوّدين والاستلام</li>
-                        <li>أرشيف كامل للمعاملات</li>
-                        <li>مصاريف ونفقات</li>
-                        <li>إرجاع المنتجات</li>
+                        <li>تبّع طلبيات المزوّدين والسلعة اللي وصلت</li>
+                        <li>تاريخ المعاملات الكل</li>
+                        <li>المصاريف وnotes de frais</li>
+                        <li>المرجوعات والـ avoirs</li>
                     </ul>
                 </div>
             </div>
@@ -978,14 +986,14 @@
                         <div class="feature-icon mb-0 me-3" style="width: 60px; height: 60px; font-size: 1.5rem;">
                             <i class="bx bx-stats"></i>
                         </div>
-                        <h3 class="mb-0">الإحصائيات</h3>
+                        <h3 class="mb-0">الإحصائيات والقرارات</h3>
                     </div>
-                    <p>أرقام واضحة باش تعرف وين تربح.</p>
+                    <p>رابورات واضحة باش تعرف بالضبط منين جاي ربحك.</p>
                     <ul class="feature-list">
-                        <li>متابعة الربح الصافي لحظة بلحظة</li>
-                        <li>مراقبة السيولة وإغلاق الكاسة</li>
-                        <li>اعرف أكثر المنتجات ربحية</li>
-                        <li>متابعة مبيعات الموكلين</li>
+                        <li>الربح والخسارة: الربح الصافي في وقتو</li>
+                        <li>رابور الكاسة: الفلوس وتسكير الكاسة</li>
+                        <li>اعرف السلعة اللي تربّحك أكثر</li>
+                        <li>تبّع البيوعات والعمولات</li>
                     </ul>
                 </div>
             </div>
@@ -997,8 +1005,8 @@
 <section class="py-5" id="contact">
     <div class="container">
         <div class="pricing-table text-center">
-            <h2 class="display-4 fw-bold mb-4">كل ما تحتاجه لتسيير مشروعك</h2>
-            <p class="lead text-white-50 mb-5">عرض محدود</p>
+            <h2 class="display-4 fw-bold mb-4">العرض الكامل</h2>
+            <p class="lead text-white-50 mb-5">كل ما تستحقّو باش تسيّر تجارتك، من غير مصاريف مخبّية.</p>
 
             <div class="row justify-content-center">
                 <div class="col-lg-6">
@@ -1009,30 +1017,32 @@
                         <ul class="list-unstyled text-end mb-5 d-inline-block mx-auto">
                             <li class="mb-3">
                                 <i class='bx bxs-check-circle text-primary me-2'></i>
-                                <strong>نحضرولك البرنامج كامل من أوّلو لآخرو</strong>
+                                <strong>فريقنا يحضّرلك البرنامج من أوّلو لآخرو</strong>
                             </li>
                             <li class="mb-3">
                                 <i class='bx bxs-check-circle text-primary me-2'></i>
-                                <strong>نمشيو معاك خطوة بخطوة باش تنجح</strong>
+                                <strong>نرافقوك ديما باش تنجح</strong>
                             </li>
                             <li class="mb-3">
                                 <i class='bx bxs-check-circle text-primary me-2'></i>
-                                <strong>دورة تكوينية</strong>
+                                <strong>تكوين على قياسك</strong>
                             </li>
                             <li class="mb-3">
                                 <i class='bx bxs-check-circle text-primary me-2'></i>
-                                <strong>دعم سريع بالتليفون و بالواتساب</strong>
+                                <strong>مساعدة فيسع بالتليفون والواتساب</strong>
                             </li>
                             <li class="mb-3">
                                 <i class='bx bxs-check-circle text-primary me-2'></i>
-                                <strong>تحديثات وخصائص جديدة ديما مضمونة</strong>
+                                <strong>التحديثات والخاصيات الجديدة داخلين في السوم</strong>
                             </li>
                         </ul>
 
 
                         <div class="d-grid gap-3">
-                            <a href="https://wa.me/21693796501?text=Bonjour%20Simplex,%20je%20souhaite%20une%20démonstration%20pour%20mon%20projet." class="btn btn-primary btn-lg fw-bold">
-                                <i class='bx bxl-whatsapp me-2'></i>احجز ديمو متاعك
+                            <a href="https://wa.me/21693796501?text=Bonjour%20Simplex,%20je%20souhaite%20une%20démonstration%20pour%20mon%20commerce."
+                               onclick="fbq('track', 'Contact', {content_name: 'WhatsApp Inquiry', content_category: 'SaaS'});"
+                               target="_blank" class="btn btn-primary btn-lg fw-bold">
+                                <i class='bx bxl-whatsapp me-2'></i>احجز الديمو متاعك
                             </a>
                         </div>
                     </div>
@@ -1045,8 +1055,8 @@
 <section class="section py-5 bg-light">
     <div class="container">
         <div class="text-center mb-5">
-            <h2 class="fw-bold">الأسئلة</h2>
-            <p class="text-muted">كل ما تحتاج لمعرفته قبل أن تبدأ.</p>
+            <h2 class="fw-bold">أسئلة يسألوها برشا</h2>
+            <p class="text-muted">كل ما لازمك تعرفو قبل ما تبدا.</p>
         </div>
 
         <div class="row justify-content-center">
@@ -1060,19 +1070,20 @@
                         </h2>
                         <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
                             <div class="accordion-body">
-                                <strong>إي، أكيد.</strong> احنا نعطيوك فترة تجريبية بالمنتجات والزبائن متاعك انت. تجرب المنصة في ظروفك الحقيقية، مع مرافقتنا الكاملة. ما فماش حتى التزام.
+                                <strong>إي، أكيد.</strong> نحضّرولك فترة تجربة بالسلعة والحرفاء متاعك إنت. تجرّب البرنامج في خدمتك الحقيقية ونحنا معاك. ما ثماش حتى التزام حتى تقتنع.
                             </div>
+                    </div>
                     </div>
 
                     <div class="accordion-item">
                         <h2 class="accordion-header">
                             <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq5">
-                                هل معطياتي آمنة؟
+                                معطياتي في أمان؟
                             </button>
                         </h2>
                         <div id="faq5" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
                             <div class="accordion-body">
-                                نعم. نستخدم خوادم عالية الأمان مع تشفير البيانات ونقوم بعمل نسخ احتياطية .
+                                إي. نخدمو بسيرفرات آمنة برشا، المعطيات مشفّرة، ونعملو نسخ احتياطية أوتوماتيك كل يوم.
                             </div>
                         </div>
                     </div>
@@ -1081,12 +1092,12 @@
                     <div class="accordion-item">
                         <h2 class="accordion-header">
                             <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq4">
-                                نجم نستخدم معطياتي القديمة؟
+                                نجم نسترجع معطياتي القديمة؟
                             </button>
                         </h2>
                         <div id="faq4" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
                             <div class="accordion-body">
-                                نعم يمكنك استيراد قائمة عملائك ومورديك و منتجاتك (بما في ذلك المخزون الأولي) في دقائق.
+                                إي، عنّا خاصية import من Excel. تنجم تدخّل الحرفاء والمزوّدين والسلعة (بالستوك الأولاني) في دقايق.
                             </div>
                         </div>
                     </div>
@@ -1100,7 +1111,8 @@
                         </h2>
                         <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faqAccordion">
                             <div class="accordion-body">
-                                نعم يمكنك إلغاء اشتراكك متى شئت على راحتك    </div>
+                                <strong>إي، بكل حرية.</strong> ما ثماش التزام بمدّة. توقّف الاشتراك وقت ما تحب، من غير مصاريف مخبّية ولا خطايا.
+                            </div>
                         </div>
                     </div>
 
@@ -1111,7 +1123,7 @@
         </div>
     </div>
 </section>
-<a href="https://wa.me/21693796501" class="whatsapp-float" target="_blank" title="Contactez-nous sur WhatsApp">
+<a href="https://wa.me/21693796501" class="whatsapp-float" target="_blank" title="كلّمنا على الواتساب">
     <i class='bx bxl-whatsapp'></i>
 </a>
 <footer class="bg-dark text-white pt-5 pb-3">
@@ -1120,7 +1132,7 @@
             <div class="col-lg-4 mb-4">
                 <h3 class="fw-bold mb-4">Simplex<span class="text-primary">Gestion</span></h3>
                 <p class="text-secondary">
-                    برنامج إدارة التجارة المتكامل المصمم خصيصاً للسوق التونسية. يشمل إصدار الفواتير، وإدارة المخزون، ونظام كاسة، والمحاسبة.
+                    برنامج تصرّف تجاري كامل معمول للسوق التونسية: فاتورات، ستوك، كاسة وحسابات.
                 </p>
                 <div class="d-flex gap-3 mt-4">
                     <a href="https://www.facebook.com/simplexgestion" aria-label="Facebook" class="text-white fs-4"><i class='bx bxl-facebook-circle'></i></a>
@@ -1132,10 +1144,10 @@
             <div class="col-lg-2 col-6 mb-4">
                 <h5 class="fw-bold mb-3">اختصارات</h5>
                 <ul class="list-unstyled text-secondary p-0">
-                    <li class="mb-2"><a href="#accueil" class="text-decoration-none text-secondary hover-white">إستقبال</a></li>
-                    <li class="mb-2"><a href="#ventes" class="text-decoration-none text-secondary hover-white">مبيعات</a></li>
+                    <li class="mb-2"><a href="#accueil" class="text-decoration-none text-secondary hover-white">الاستقبال</a></li>
+                    <li class="mb-2"><a href="#ventes" class="text-decoration-none text-secondary hover-white">البيوعات</a></li>
                     <li class="mb-2"><a href="#stock" class="text-decoration-none text-secondary hover-white">الستوك</a></li>
-                    <li class="mb-2"><a href="#legal" class="text-decoration-none text-secondary hover-white">ضريبة</a></li>
+                    <li class="mb-2"><a href="#legal" class="text-decoration-none text-secondary hover-white">الجباية</a></li>
                     <li class="mb-2"><a href="#contact" class="text-decoration-none text-secondary hover-white">اتصل بنا</a></li>
                 </ul>
             </div>
@@ -1147,14 +1159,59 @@
                 </ul>
             </div>
         </div>
+        <div class="row">
+            <div class="col-md-3 col-6 mb-4">
+                <h5 class="fw-bold mb-3">الخاصيات</h5>
+                <ul class="list-unstyled text-secondary p-0">
+                    <li class="mb-2"><a href="/fonctionnalites/gestion-ventes" class="text-decoration-none text-secondary hover-white">البيوعات</a></li>
+                    <li class="mb-2"><a href="/fonctionnalites/gestion-stock" class="text-decoration-none text-secondary hover-white">الستوك</a></li>
+                    <li class="mb-2"><a href="/fonctionnalites/gestion-achats" class="text-decoration-none text-secondary hover-white">الشراءات</a></li>
+                    <li class="mb-2"><a href="/fonctionnalites/gestion-depenses" class="text-decoration-none text-secondary hover-white">المصاريف</a></li>
+                    <li class="mb-2"><a href="/fonctionnalites/caisse-enregistreuse" class="text-decoration-none text-secondary hover-white">الكاسة</a></li>
+                    <li class="mb-2"><a href="/fonctionnalites/e-commerce" class="text-decoration-none text-secondary hover-white">البيع أونلاين</a></li>
+                    <li class="mb-2"><a href="/fonctionnalites/fabrication" class="text-decoration-none text-secondary hover-white">التصنيع</a></li>
+                    <li class="mb-2"><a href="/fonctionnalites/gestion-client-fournisseur" class="text-decoration-none text-secondary hover-white">الحرفاء والمزوّدين</a></li>
+                    <li class="mb-2"><a href="/fonctionnalites/rapports-statistiques" class="text-decoration-none text-secondary hover-white">الرابورات والإحصائيات</a></li>
+                </ul>
+            </div>
+            <div class="col-md-3 col-6 mb-4">
+                <h5 class="fw-bold mb-3">حلول لـ</h5>
+                <ul class="list-unstyled text-secondary p-0">
+                    <li class="mb-2"><a href="/solution/grossiste-fournisseur-distributeur" class="text-decoration-none text-secondary hover-white">المزوّدين وتجّار الجملة والموزّعين</a></li>
+                    <li class="mb-2"><a href="/solution/detaillant" class="text-decoration-none text-secondary hover-white">تجّار التفصيل</a></li>
+                    <li class="mb-2"><a href="/solution/vente-en-camion" class="text-decoration-none text-secondary hover-white">البيع بالكميونة</a></li>
+                </ul>
+            </div>
+            <div class="col-md-3 col-6 mb-4">
+                <h5 class="fw-bold mb-3">موارد</h5>
+                <ul class="list-unstyled text-secondary p-0">
+                    <li class="mb-2"><a href="/blog" class="text-decoration-none text-secondary hover-white">المدوّنة</a></li>
+                    <li class="mb-2"><a href="/pricing" class="text-decoration-none text-secondary hover-white">الأسوام</a></li>
+                    <li class="mb-2"><a href="/compare" class="text-decoration-none text-secondary hover-white">المقارنات</a></li>
+                    <li class="mb-2"><a href="/faq" class="text-decoration-none text-secondary hover-white">الأسئلة</a></li>
+                    <li class="mb-2"><a href="/affiliate" class="text-decoration-none text-secondary hover-white">برنامج الشراكة</a></li>
+                    <li class="mb-2"><a href="/jobs" class="text-decoration-none text-secondary hover-white">الخدمة معانا</a></li>
+                </ul>
+            </div>
+            <div class="col-md-3 col-6 mb-4">
+                <h5 class="fw-bold mb-3">على Simplex</h5>
+                <ul class="list-unstyled text-secondary p-0">
+                    <li class="mb-2"><a href="/about" class="text-decoration-none text-secondary hover-white">شكون أحنا</a></li>
+                    <li class="mb-2"><a href="/contact" class="text-decoration-none text-secondary hover-white">اتصل بنا</a></li>
+                    <li class="mb-2"><a href="/legal" class="text-decoration-none text-secondary hover-white">الإشعارات القانونية</a></li>
+                    <li class="mb-2"><a href="/privacy" class="text-decoration-none text-secondary hover-white">سياسة الخصوصية</a></li>
+                    <li class="mb-2"><a href="/cgu" class="text-decoration-none text-secondary hover-white">شروط الاستعمال</a></li>
+                </ul>
+            </div>
+        </div>
         <hr class="border-secondary my-4 opacity-25">
         <div class="row align-items-center">
             <div class="col-md-6 text-center text-md-start text-secondary small">
                 &copy; 2026 Simplex Gestion جميع الحقوق محفوظة
             </div>
             <div class="col-md-6 text-center text-md-end text-secondary small">
-                <a href="/cgu" class="text-secondary text-decoration-none me-3">Mentions Légales</a>
-                <a href="/privacy" class="text-secondary text-decoration-none">Politique de Confidentialité</a>
+                <a href="/cgu" class="text-secondary text-decoration-none me-3">الإشعارات القانونية</a>
+                <a href="/privacy" class="text-secondary text-decoration-none">سياسة الخصوصية</a>
             </div>
         </div>
     </div>

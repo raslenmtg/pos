@@ -34,6 +34,9 @@
 
     <!-- Canonical URL -->
     <link rel="canonical" href="https://simplexgestion.tn">
+    <link rel="alternate" hreflang="fr-TN" href="https://simplexgestion.tn">
+    <link rel="alternate" hreflang="ar-TN" href="https://simplexgestion.tn/ar">
+    <link rel="alternate" hreflang="x-default" href="https://simplexgestion.tn">
 
     <!-- Language and Region -->
     <meta name="language" content="French">
@@ -664,7 +667,7 @@
                     Solution de Gestion Commerciale dédiée aux Fournisseurs, Grossistes et Distributeurs.<br>
                 </h1>
                 <p class="hero-lead">
-                    Synchronisez vos stocks, vos operations et votre facturation. Gagnez du temps et développez votre activité avec Simplex Gestion.
+                    Synchronisez vos stocks, vos opérations et votre facturation. Gagnez du temps et développez votre activité avec Simplex Gestion.
                 </p>
                 <div class="d-flex flex-wrap gap-3">
                     <a href="{{ route('business.getRegister') }}" class="btn btn-primary btn-md">
@@ -870,7 +873,7 @@
                         <i class='bx bxs-shield'></i>
                         <div>
                             <strong>Timbre & TVA Automatiques</strong>
-                            <p class="small mb-0">Calcul automatique du Timbre fiscale et application des taux de TVA selon l'article.</p>
+                            <p class="small mb-0">Calcul automatique du Timbre fiscal et application des taux de TVA selon l'article.</p>
                         </div>
                     </li>
                     <li>
@@ -922,7 +925,7 @@
                     <div class="row">
                         <div class="col-md-6">
                             <ul class="feature-list mt-0">
-                                <li>7 Modèles du facture personnalisables</li>
+                                <li>7 Modèles de facture personnalisables</li>
                                 <li>Impression tickets/factures instantanée</li>
                                 <li>Grilles tarifaires par client</li>
                             </ul>
