@@ -121,6 +121,7 @@
     <script src="{{ asset('js/product.js?v=' . $asset_v) }}"></script>
     <script src="{{ asset('js/opening_stock.js?v=' . $asset_v) }}"></script>
     @include('sale_pos.partials.keyboard_shortcuts')
+    @include('sale_pos.partials.toastr_config')
     <!-- include module js -->
     @if (!empty($pos_module_data))
         @foreach ($pos_module_data as $key => $value)
