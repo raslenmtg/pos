@@ -94,6 +94,10 @@
 	<script src="{{ asset('js/product.js?v=' . $asset_v) }}"></script>
 	<script src="{{ asset('js/opening_stock.js?v=' . $asset_v) }}"></script>
 	@include('sale_pos.partials.keyboard_shortcuts')
+    <script type="text/javascript">
+        // Keep POS notifications on their normal timeout even while hovered.
+        toastr.options.closeOnHover = false;
+    </script>
     <script src="{{ asset('js/thermal-printer-client.js?v=' . $asset_v) }}"></script>
     <script src="{{ asset('js/pos-thermal-print.js?v=' . $asset_v) }}"></script>
     <!-- include module js -->
