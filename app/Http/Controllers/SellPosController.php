@@ -790,7 +790,7 @@ class SellPosController extends Controller
             return $output;
         }*/
 
-        $output['print_title'] = $receipt_details->invoice_no;
+        $output['print_title'] =($is_delivery_note? 'Bon de livraison ':'Vente ') .'n°'.$receipt_details->invoice_no;
 
         if($receipt_details->design=='slim2'||$receipt_details->design=='slim'){
             // Client-side thermal printer for SaaS (supports mobile Bluetooth like RPP02N, desktop USB/WiFi)
