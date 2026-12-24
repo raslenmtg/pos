@@ -31,14 +31,20 @@
 
 
 
-	    			<a href="{{action([\App\Http\Controllers\SellPosController::class, 'printInvoice'], [$transaction->id,'delivery_note'=>true])}}" class="print-invoice-link tw-dw-btn tw-dw-btn-sm tw-p-1 tw-dw-btn-outline tw-dw-btn-success ">
+	    			@if(!in_array($transaction_status, ['quotation', 'draft']))
+<a href="{{action([\App\Http\Controllers\SellPosController::class, 'printInvoice'], [$transaction->id,'delivery_note'=>true])}}" class="print-invoice-link tw-dw-btn tw-dw-btn-sm tw-p-1 tw-dw-btn-outline tw-dw-btn-success ">
 	    				<i class="fa fa-print text-muted" aria-hidden="true"></i>
                         @lang('lang_v1.delivery_note')
 	    			</a>
+@endif
 
 						<a href="{{action([\App\Http\Controllers\SellPosController::class, 'printInvoice'], [$transaction->id])}}" class="print-invoice-link tw-dw-btn tw-dw-btn-sm tw-p-1 tw-dw-btn-outline tw-dw-btn-success">
 	    				<i class="fa fa-print text-muted" aria-hidden="true" title="{{__('lang_v1.click_to_print')}}"></i>
-                        @lang('invoice.invoice')
+                        @if(in_array($transaction_status, ['quotation', 'draft']))
+                            @lang('lang_v1.quotation')
+                        @else
+                            @lang('invoice.invoice')
+                        @endif
 	    			</a>
 
                     @if(auth()->user()->can('sell.delete') || auth()->user()->can('direct_sell.delete'))
