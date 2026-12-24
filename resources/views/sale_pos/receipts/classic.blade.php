@@ -442,9 +442,9 @@
                     {!! $receipt_details->footer_text !!}
                 @endif
             </div>
-             @if( $receipt_details->show_qr_code)
-               	<div style="width: 100%; text-align: center;  display:flex;justify-content:center">
-                        <img src="data:image/png;base64,{{DNS2D::getBarcodePNG($receipt_details->qr_code_text, 'QRCODE', 3, 3, [39, 48, 54])}}">
+             @if(!empty($receipt_details->show_qr_code) && !empty($receipt_details->qr_code_text))
+                <div style="width: 100%; text-align: center; display:flex;justify-content:center">
+                    <img src="data:image/png;base64,{{ DNS2D::getBarcodePNG($receipt_details->qr_code_text, 'QRCODE', 3, 3, [39, 48, 54]) }}">
                 </div>
             @endif
         </footer>

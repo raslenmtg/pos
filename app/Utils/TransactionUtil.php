@@ -1081,7 +1081,11 @@ class TransactionUtil extends Util
         $transaction = Transaction::find($transaction_id);
         $transaction_type = $transaction->type;
 
+        // Keep optional receipt fields available for drafts and other non-final sales.
         $output = [
+            'qr_code_text' => '',
+            'all_due' => null,
+            'previous_due' => null,
             'header_text' => isset($il->header_text) ? $il->header_text : '',
             'business_name' => ($il->show_business_name == 1) ? $business_details->name : '',
             'location_name' => ($il->show_location_name == 1) ? $location_details->name : '',
