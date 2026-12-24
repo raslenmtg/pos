@@ -121,7 +121,10 @@
     <script src="{{ asset('js/product.js?v=' . $asset_v) }}"></script>
     <script src="{{ asset('js/opening_stock.js?v=' . $asset_v) }}"></script>
     @include('sale_pos.partials.keyboard_shortcuts')
-    @include('sale_pos.partials.toastr_config')
+    <script type="text/javascript">
+        // Keep POS notifications on their normal timeout even while hovered.
+        toastr.options.closeOnHover = false;
+    </script>
     <!-- include module js -->
     @if (!empty($pos_module_data))
         @foreach ($pos_module_data as $key => $value)
