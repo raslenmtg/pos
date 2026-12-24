@@ -1970,7 +1970,7 @@ class SellPosController extends Controller
             ->get();
 
         return view('sale_pos.partials.recent_transactions')
-            ->with(compact('transactions', 'transaction_sub_type'));
+            ->with(compact('transactions', 'transaction_sub_type', 'transaction_status'));
     }
 
     /**
