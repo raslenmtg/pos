@@ -150,9 +150,21 @@
     </url>
     <url>
         <loc>https://simplexgestion.tn/blog</loc>
-        <lastmod>2026-04-22</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.2</priority>
+    </url>
+    <url>
+        <loc>https://simplexgestion.tn/blog/gestion-stock-tunisie</loc>
+        <lastmod>2026-12-25</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.5</priority>
+    </url>
+    <url>
+        <loc>https://simplexgestion.tn/blog/logiciel-gestion-en-ligne-vs-local-tunisie</loc>
+        <lastmod>2026-12-25</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.5</priority>
     </url>
     <url>
         <loc>https://simplexgestion.tn/jobs</loc>
