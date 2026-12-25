@@ -6,7 +6,6 @@
     <meta name="robots" content="index, follow, max-image-preview:large">
     <title>Logiciel de gestion local ou en ligne : critères pour choisir</title>
     <meta name="description" content="Logiciel de gestion local ou en ligne en Tunisie ? Comparez investissement initial, accès à distance, sauvegardes et propriété des données avant de choisir pour votre commerce.">
-    <meta name="author" content="Rédaction">
     <meta name="keywords" content="logiciel de gestion Tunisie, logiciel de gestion commerciale Tunisie, logiciel de gestion en ligne, logiciel de gestion local, logiciel grossiste Tunisie, logiciel fournisseur, logiciel cloud">
     <link rel="canonical" href="https://simplexgestion.tn/blog/logiciel-gestion-en-ligne-vs-local-tunisie">
 
@@ -17,7 +16,6 @@
     <meta property="og:title" content="Logiciel de gestion en ligne ou local en Tunisie : que choisir ?">
     <meta property="og:description" content="Investissement initial, liberté d'accès et maîtrise des données : les critères à comparer avant de choisir un logiciel de gestion pour votre commerce.">
     <meta property="og:image" content="https://simplexgestion.tn/img/logo.png">
-    <meta property="article:published_time" content="2026-12-25">
     <meta property="article:modified_time" content="2026-12-25">
     <meta property="article:section" content="Logiciel de gestion commerciale">
     <meta property="article:tag" content="Logiciel de gestion en ligne">
@@ -30,6 +28,8 @@
     <meta name="twitter:image" content="https://simplexgestion.tn/img/logo.png">
 
     <link rel="icon" type="image/x-icon" href="/img/favicon.ico">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/boxicons/2.1.4/css/boxicons.min.css" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -47,8 +47,6 @@
                 },
                 "headline": "Logiciel de gestion en ligne ou logiciel local en Tunisie : que choisir pour votre commerce ?",
                 "description": "Comparaison des logiciels de gestion locaux et des solutions en ligne pour les commerçants, fournisseurs, grossistes et distributeurs en Tunisie.",
-                "datePublished": "2026-12-25",
-                "dateModified": "2026-12-25",
                 "inLanguage": "fr-TN",
                 "articleSection": "Logiciel de gestion commerciale",
                 "keywords": [
@@ -58,10 +56,6 @@
                     "logiciel de gestion local",
                     "logiciel grossiste Tunisie"
                 ],
-                "author": {
-                    "@type": "Organization",
-                    "name": "Rédaction"
-                },
                 "publisher": {
                     "@type": "Organization",
                     "name": "Simplex Gestion",
@@ -129,13 +123,6 @@
         body { margin:0; color:var(--ink); background:var(--paper); font-family:'DM Sans',sans-serif; line-height:1.8; -webkit-font-smoothing:antialiased; }
         a { color:var(--blue); text-decoration:none; }
         a:hover { text-decoration:underline; }
-        .site-header { border-bottom:1px solid var(--line); background:rgba(255,255,255,.96); }
-        .header-inner { max-width:1160px; margin:auto; padding:18px 24px; display:flex; justify-content:space-between; align-items:center; gap:20px; }
-        .brand { display:inline-flex; align-items:center; gap:10px; color:var(--ink); font-family:Manrope,sans-serif; font-weight:800; font-size:20px; }
-        .brand img { width:38px; height:38px; object-fit:contain; }
-        .header-links { display:flex; align-items:center; gap:24px; font-size:14px; font-weight:600; }
-        .header-links a { color:var(--ink); }
-        .header-cta { padding:10px 16px; border-radius:9px; color:#fff!important; background:var(--blue); }
         .article-shell { max-width:940px; margin:0 auto; padding:54px 24px 82px; }
         .breadcrumb { color:var(--muted); font-size:13px; margin-bottom:28px; }
         .breadcrumb a { color:var(--muted); }
@@ -143,7 +130,6 @@
         h1,h2,h3 { font-family:Manrope,sans-serif; line-height:1.25; letter-spacing:-.035em; }
         h1 { max-width:880px; margin:20px 0 18px; font-size:clamp(34px,5vw,53px); font-weight:800; }
         .lead { color:#4e5a70; font-size:19px; line-height:1.65; max-width:820px; }
-        .byline { display:flex; flex-wrap:wrap; gap:10px 20px; color:var(--muted); font-size:13px; margin:26px 0 34px; }
         .cover { min-height:285px; border-radius:18px; overflow:hidden; display:flex; align-items:end; padding:36px; color:#fff; background:radial-gradient(circle at 78% 18%,rgba(114,139,255,.85),transparent 27%),linear-gradient(125deg,#14234d,#2948ff 62%,#7b91ff); }
         .cover-label { max-width:610px; font-family:Manrope,sans-serif; font-size:clamp(25px,4vw,39px); line-height:1.2; font-weight:800; }
         .article-content { max-width:760px; margin:46px auto 0; font-size:17px; }
@@ -175,10 +161,7 @@
         .site-footer { border-top:1px solid var(--line); padding:28px 24px; color:var(--muted); font-size:13px; }
         .footer-inner { max-width:1160px; margin:auto; display:flex; justify-content:space-between; gap:15px; flex-wrap:wrap; }
         @media(max-width:640px) {
-            .header-inner { padding:14px 18px; }
-            .header-links { gap:12px; font-size:12px; }
-            .header-links .optional { display:none; }
-            .article-shell { padding:36px 18px 58px; }
+            .article-shell { padding:135px 18px 58px; }
             .cover { min-height:220px; padding:24px; }
             .article-content { margin-top:34px; font-size:16px; }
             .article-content h2 { font-size:25px; }
@@ -187,18 +170,7 @@
     </style>
 </head>
 <body>
-<header class="site-header">
-    <div class="header-inner">
-        <a class="brand" href="/" aria-label="Simplex Gestion - Accueil">
-            <img src="/img/logo.png" alt="Simplex Gestion">
-            <span>Simplex Gestion</span>
-        </a>
-        <nav class="header-links" aria-label="Navigation principale">
-            <a class="optional" href="/">Accueil</a>
-            <a href="/blog">Blog</a>
-        </nav>
-    </div>
-</header>
+@include('seo.navbar')
 
 <main class="article-shell">
     <nav class="breadcrumb" aria-label="Fil d’Ariane">
@@ -209,11 +181,6 @@
         <span class="category">Gestion commerciale</span>
         <h1>Logiciel de gestion en ligne ou logiciel local en Tunisie : que choisir pour votre commerce ?</h1>
         <p class="lead">Faut-il investir plusieurs milliers de dinars dans un logiciel installé sur un ordinateur du dépôt, ou choisir une solution de gestion accessible en ligne ? Pour un commerçant, un fournisseur ou un grossiste tunisien, la réponse ne dépend pas uniquement du prix : elle concerne aussi la trésorerie, l'accès aux informations et la maîtrise des données.</p>
-        <div class="byline">
-            <span>Par <strong>Simplex Gestion</strong></span>
-            <time datetime="2026-12-25">25 décembre 2026</time>
-            <span>9 min de lecture</span>
-        </div>
         <div class="cover" role="img" aria-label="Illustration comparant un logiciel de gestion installé localement et une solution de gestion accessible en ligne">
             <div class="cover-label">Votre logiciel doit accompagner votre commerce. Pas le retenir au même endroit.</div>
         </div>
