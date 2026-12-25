@@ -392,7 +392,7 @@
 
                             @if(!empty($receipt_details->total_line_discount ))
                             <tr>
-                                <td>TOTAL REM.</td>
+                                <td>TOTAL REM.P</td>
                                 <td>{{$receipt_details->total_line_discount }}</td>
                             </tr>
                             @endif
@@ -407,7 +407,7 @@
                             </tr>
 							@if(!empty($receipt_details->discount ))
 								<tr>
-									<td>REMISE</td>
+									<td>{{strtoupper( $receipt_details->discount_label )}}</td>
 									<td>{{$receipt_details->discount }}</td>
 								</tr>
 							@endif
