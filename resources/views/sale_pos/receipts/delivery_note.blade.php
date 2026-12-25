@@ -195,7 +195,7 @@
     @if($show_prices)
         <tr><td>Sous-total TTC</td><td class="text-right">{{ $receipt_details->subtotal }}</td></tr>
         @if(!empty($receipt_details->discount))
-            <tr><td>Remise</td><td class="text-right">(-) {{ $receipt_details->discount }}</td></tr>
+            <tr><td>{{ $receipt_details->discount_label }}</td><td class="text-right"> {{ $receipt_details->discount }}</td></tr>
         @endif
         @if(!empty($receipt_details->shipping_charges))
             <tr><td>{!! $receipt_details->shipping_charges_label !!}</td><td class="text-right">(+) {{ $receipt_details->shipping_charges }}</td></tr>

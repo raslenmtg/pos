@@ -390,11 +390,8 @@ class SellPosController extends Controller
                     $exclude_counter_sale_timbre
                 );
 
-                // Keep the persisted total consistent with the server-side total
-                // when counter-sale timbre is disabled.
-                if ($exclude_counter_sale_timbre) {
-                    $input['final_total'] = $invoice_total['final_total'];
-                }
+                // Keep the complete POS-calculated total. calculateInvoiceTotal()
+                // does not include shipping, packing, additional expenses or rounding.
 
                 DB::beginTransaction();
 
@@ -1229,10 +1226,8 @@ class SellPosController extends Controller
                     true,
                     $exclude_counter_sale_timbre
                 );
-
-                if ($exclude_counter_sale_timbre) {
-                    $input['final_total'] = $invoice_total['final_total'];
-                }
+                // Keep the complete POS-calculated total. calculateInvoiceTotal()
+                // does not include shipping, packing, additional expenses or rounding.
 
                 if (!empty($request->input('transaction_date'))) {
                     $input['transaction_date'] = $this->productUtil->uf_date($request->input('transaction_date'), true);
