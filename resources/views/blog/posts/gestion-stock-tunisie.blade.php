@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="index, follow, max-image-preview:large">
-    <title>Gestion de stock en Tunisie : méthodes et conseils | Simplex Gestion</title>
-    <meta name="description" content="Découvrez comment mieux gérer votre stock en Tunisie : suivi des entrées et sorties, inventaire, prévention des ruptures et outils de gestion adaptés.">
-    <meta name="author" content="Simplex Gestion">
+    <title>Gestion de stock : méthodes, inventaire et réapprovisionnement</title>
+    <meta name="description" content="Méthodes pratiques pour fiabiliser les entrées et sorties, organiser les inventaires, calculer les seuils de réapprovisionnement et réduire les stocks dormants.">
+    <meta name="author" content="Rédaction">
     <link rel="canonical" href="https://simplexgestion.tn/blog/gestion-stock-tunisie">
 
     <meta property="og:type" content="article">
@@ -40,8 +40,8 @@
                     "@type": "WebPage",
                     "@id": "https://simplexgestion.tn/blog/gestion-stock-tunisie"
                 },
-                "headline": "Gestion de stock en Tunisie : méthodes et conseils pour mieux piloter votre activité",
-                "description": "Découvrez comment mieux gérer votre stock en Tunisie : suivi des entrées et sorties, inventaire, prévention des ruptures et outils de gestion adaptés.",
+                "headline": "Gestion de stock : méthodes, inventaire et réapprovisionnement",
+                "description": "Méthodes pratiques pour fiabiliser les mouvements, organiser les inventaires et calculer les seuils de réapprovisionnement.",
                 "datePublished": "2026-12-25",
                 "dateModified": "2026-12-25",
                 "author": {
@@ -134,7 +134,6 @@
         <nav class="header-links" aria-label="Navigation principale">
             <a class="optional" href="/">Accueil</a>
             <a href="/blog">Blog</a>
-            <a class="header-cta" href="/contact">Nous contacter</a>
         </nav>
     </div>
 </header>
@@ -168,7 +167,9 @@
                     <li><a href="#mouvements">Enregistrer chaque mouvement</a></li>
                     <li><a href="#inventaire">Organiser les inventaires</a></li>
                     <li><a href="#indicateurs">Suivre les bons indicateurs</a></li>
-                    <li><a href="#outil">Quand utiliser un logiciel de gestion ?</a></li>
+                    <li><a href="#reappro">Définir un seuil de réapprovisionnement</a></li>
+                    <li><a href="#rotation">Repérer les stocks dormants et les produits prioritaires</a></li>
+                    <li><a href="#outil">Choisir ses outils de suivi</a></li>
                 </ol>
             </div>
 
@@ -204,19 +205,30 @@
             </ul>
             <p>Ces indicateurs doivent être interprétés selon les délais fournisseurs, la saisonnalité et les habitudes de vos clients. Un seuil identique ne convient pas nécessairement à tous les produits.</p>
 
-            <h2 id="outil">5. Quand utiliser un logiciel de gestion ?</h2>
-            <p>Un fichier Excel peut suffire au démarrage, lorsque le catalogue est réduit et que les mouvements sont peu nombreux. Mais lorsque plusieurs personnes vendent, que les dépôts se multiplient ou que les opérations s’enchaînent, les mises à jour manuelles deviennent plus difficiles à contrôler.</p>
-            <p>Un logiciel de gestion commerciale centralise les achats, les ventes et les mouvements de stock. Il permet de retrouver plus facilement l’historique d’un produit, de consulter les quantités disponibles et de limiter les ressaisies.</p>
-            <p>Avant de choisir un outil, vérifiez qu’il correspond à votre manière de travailler : gestion multi-dépôts si nécessaire, accès pour les collaborateurs, documents adaptés à votre activité et possibilité d’exporter vos données.</p>
+            <h2 id="reappro">5. Définir un seuil de réapprovisionnement</h2>
+            <p>Le seuil de réapprovisionnement correspond au niveau de stock à partir duquel il devient nécessaire de préparer une nouvelle commande. Il doit tenir compte de la vitesse de vente et du délai réel entre la commande et la réception.</p>
+            <div class="note"><strong>Repère de calcul :</strong> seuil de réapprovisionnement = consommation moyenne pendant le délai fournisseur + stock de sécurité.</div>
+            <p>Exemple : si un article se vend en moyenne 4 unités par jour et que le fournisseur livre en 5 jours, il faut environ 20 unités pour couvrir le délai normal. Si l'entreprise décide de conserver 8 unités de sécurité pour absorber les retards ou une hausse ponctuelle de la demande, le seuil indicatif devient 28 unités.</p>
+            <p>Ce calcul reste une estimation. Il faut l'ajuster selon les variations de ventes, les jours non ouvrés, les quantités minimales de commande, la fiabilité du fournisseur et la saisonnalité. Un seuil trop élevé immobilise de la trésorerie ; un seuil trop bas augmente le risque de rupture.</p>
+
+            <h2 id="rotation">6. Repérer les stocks dormants et les produits prioritaires</h2>
+            <p>Tous les articles ne méritent pas le même niveau de contrôle. Une méthode simple consiste à classer les références selon leur contribution à la valeur ou au volume des ventes :</p>
+            <ul>
+                <li><strong>Groupe A :</strong> un nombre limité de références qui représente une part importante de la valeur consommée ou du chiffre d'affaires. Elles demandent un suivi fréquent.</li>
+                <li><strong>Groupe B :</strong> des références intermédiaires, suivies à un rythme régulier.</li>
+                <li><strong>Groupe C :</strong> de nombreuses références de faible contribution individuelle, qui peuvent être contrôlées avec une fréquence plus espacée.</li>
+            </ul>
+            <p>Cette classification, souvent appelée méthode ABC, ne remplace pas le jugement du responsable. Un article peu coûteux peut être critique s'il est indispensable à une commande ou s'il est difficile à remplacer.</p>
+            <p>Repérez aussi les produits qui n'ont enregistré aucune sortie depuis une période définie. Avant de les considérer comme invendables, vérifiez la saisonnalité, les commandes à venir, les erreurs de référence et les éventuels transferts entre dépôts. Une décision de déstockage doit s'appuyer sur ces éléments, pas uniquement sur l'ancienneté.</p>
+
+            <h2 id="outil">7. Choisir ses outils de suivi</h2>
+            <p>Un cahier ou un tableur peut convenir lorsque le catalogue est réduit, qu'un seul responsable enregistre les mouvements et que les opérations restent peu nombreuses. Pour éviter les erreurs, utilisez une référence unique par article, protégez les formules, limitez les personnes qui modifient les quantités et conservez un historique des corrections.</p>
+            <p>Lorsque plusieurs personnes effectuent des ventes ou des réceptions, que les dépôts sont multiples ou que les mouvements sont nombreux, un outil centralisé peut réduire les doubles saisies. Il doit toutefois refléter les règles réelles de l'entreprise : transferts entre dépôts, retours, articles composés, unités différentes et droits de validation.</p>
+            <p>Avant d'adopter un outil, testez-le sur un cycle complet : réception d'une commande, rangement, vente, retour client, transfert et inventaire. Vérifiez aussi si les données peuvent être exportées et si l'historique permet de comprendre l'origine d'un écart.</p>
 
             <h2>Conclusion</h2>
-            <p>Une bonne gestion de stock ne dépend pas d’une méthode compliquée. Elle repose sur des mouvements enregistrés, des inventaires organisés et des indicateurs réellement utiles. Commencez par fiabiliser ces habitudes, puis faites évoluer vos outils avec le volume de votre activité.</p>
-
-            <section class="cta-panel">
-                <h2>Besoin d’une meilleure visibilité sur votre stock ?</h2>
-                <p>Découvrez comment Simplex Gestion accompagne les fournisseurs, grossistes et distributeurs dans le suivi de leurs achats, ventes et stocks.</p>
-                <a class="cta-link" href="/solution/grossiste-fournisseur-distributeur">Découvrir la solution</a>
-            </section>
+            <p>La fiabilité du stock vient d'abord d'une méthode partagée : des références cohérentes, des mouvements enregistrés, des inventaires planifiés et des seuils adaptés aux délais d'approvisionnement. Les outils peuvent faciliter ce travail, mais ils ne remplacent ni les procédures ni la responsabilité de ceux qui manipulent les marchandises.</p>
+            <p>Commencez par identifier les trois causes d'écart les plus fréquentes dans votre activité. Corrigez une cause à la fois, mesurez les résultats, puis étendez progressivement la méthode au reste du catalogue.</p>
         </div>
     </article>
 </main>
