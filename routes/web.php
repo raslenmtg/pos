@@ -6,6 +6,7 @@ use App\Http\Controllers\AccountTypeController;
 use App\Http\Controllers\BackUpController;
 use App\Http\Controllers\BarcodeController;
 use App\Http\Controllers\BrandController;
+use App\Http\Controllers\BlogController;
 use App\Http\Controllers\BusinessController;
 use App\Http\Controllers\BusinessLocationController;
 use App\Http\Controllers\CashRegisterController;
@@ -163,9 +164,8 @@ Route::prefix('solution')->group(function () {
     Route::get('/pricing', function () {
         return view('seo.price');
     });
-    Route::get('/blog', function () {
-        return view('seo.blog');
-    });
+    Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
+    Route::get('/blog/{slug}', [BlogController::class, 'show'])->name('blog.show');
     Route::get('/jobs', function () {
         return view('seo.job');
     });
