@@ -19,20 +19,16 @@
     <link rel="icon" type="image/x-icon" href="/img/favicon.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/boxicons/2.1.4/css/boxicons.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         :root { --ink:#172033; --muted:#657087; --blue:#2948ff; --line:#e8ecf3; --soft:#f5f7fc; }
         * { box-sizing:border-box; }
         body { margin:0; color:var(--ink); background:#fff; font-family:'DM Sans',sans-serif; line-height:1.7; }
         a { color:inherit; text-decoration:none; }
-        .site-header { border-bottom:1px solid var(--line); }
-        .header-inner { max-width:1160px; margin:auto; padding:18px 24px; display:flex; justify-content:space-between; align-items:center; gap:20px; }
-        .brand { display:inline-flex; align-items:center; gap:10px; font-family:Manrope,sans-serif; font-weight:800; font-size:20px; }
-        .brand img { width:38px; height:38px; object-fit:contain; }
-        .nav-links { display:flex; align-items:center; gap:24px; font-size:14px; font-weight:600; }
-        .nav-links a:last-child { padding:10px 16px; border-radius:9px; color:#fff; background:var(--blue); }
         .hero { background:linear-gradient(135deg,#f5f7ff,#fff 65%); border-bottom:1px solid var(--line); }
-        .hero-inner { max-width:1160px; margin:auto; padding:76px 24px 68px; }
+        .hero-inner { max-width:1160px; margin:auto; padding:150px 24px 68px; }
         .eyebrow { color:var(--blue); font-size:12px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
         h1,h2,h3 { font-family:Manrope,sans-serif; line-height:1.25; letter-spacing:-.03em; }
         h1 { max-width:760px; margin:14px 0; font-size:clamp(38px,5vw,58px); font-weight:800; }
@@ -50,7 +46,6 @@
         .category { color:var(--blue); font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.08em; }
         .post-body h3 { margin:10px 0; font-size:21px; }
         .post-body p { margin:0 0 20px; color:var(--muted); font-size:14px; }
-        .post-meta { display:flex; gap:12px; margin-top:auto; color:var(--muted); font-size:12px; }
         .read-more { margin-top:18px; color:var(--blue); font-size:14px; font-weight:700; }
         .empty { padding:58px 24px; border:1px dashed #cbd3e2; border-radius:15px; text-align:center; background:var(--soft); }
         .empty h2 { margin:0 0 8px; font-size:24px; }
@@ -59,9 +54,6 @@
         .footer-inner { max-width:1160px; margin:auto; display:flex; justify-content:space-between; gap:15px; flex-wrap:wrap; }
         @media(max-width:850px) { .post-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
         @media(max-width:600px) {
-            .header-inner { padding:14px 18px; }
-            .nav-links { gap:12px; font-size:12px; }
-            .nav-links .optional { display:none; }
             .hero-inner { padding:55px 20px 48px; }
             .content { padding:38px 18px 60px; }
             .post-grid { grid-template-columns:1fr; }
@@ -71,19 +63,7 @@
     </style>
 </head>
 <body>
-<header class="site-header">
-    <div class="header-inner">
-        <a class="brand" href="/" aria-label="Simplex Gestion - Accueil">
-            <img src="/img/logo.png" alt="Simplex Gestion">
-            <span>Simplex Gestion</span>
-        </a>
-        <nav class="nav-links" aria-label="Navigation principale">
-            <a class="optional" href="/">Accueil</a>
-            <a href="/blog">Blog</a>
-            <a href="/contact">Contact</a>
-        </nav>
-    </div>
-</header>
+@include('seo.navbar')
 
 <main>
     <section class="hero">
@@ -110,12 +90,7 @@
                         <div class="post-body">
                             <span class="category">{{ $post['category'] }}</span>
                             <h3><a href="{{ route('blog.show', ['slug' => $post['slug']]) }}">{{ $post['title'] }}</a></h3>
-                            <p>{{ $post['excerpt'] }}</p>
-                            <div class="post-meta">
-                                <time datetime="{{ $post['published_at'] }}">{{ \Carbon\Carbon::parse($post['published_at'])->locale('fr')->translatedFormat('d F Y') }}</time>
-                                <span>{{ $post['reading_time'] }} min de lecture</span>
-                            </div>
-                            <a class="read-more" href="{{ route('blog.show', ['slug' => $post['slug']]) }}">Lire l’article →</a>
+                            <p>{{ $post['excerpt'] }}</p>                            <a class="read-more" href="{{ route('blog.show', ['slug' => $post['slug']]) }}">Lire l’article →</a>
                         </div>
                     </article>
                 @endforeach
