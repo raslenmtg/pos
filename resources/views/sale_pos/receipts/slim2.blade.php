@@ -1,508 +1,587 @@
 <!-- business information here -->
 <!DOCTYPE html>
 <html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <meta http-equiv="X-UA-Compatible" content="ie=edge">
-        <style>
-            /* Add this to your existing styles or replace the @media print section */
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta http-equiv="X-UA-Compatible" content="ie=edge">
+	<style>
+		/* === SCREEN STYLES === */
+		@media print {
+			@page {
+				size: 58mm auto;
+				margin: 0;
+			}
+			body {
+				width: 58mm;
+				max-width: 58mm;
+				font-size: 10px;
+				line-height: 1.3;
+				margin: 0 auto;
+				padding: 0;
+				font-family: "Courier New", monospace;
+			}
+			.logo {
+				max-width: 180px;
+				max-height: 100px;
+			}
+			.ticket {
+				width: 58mm;
+				max-width: 58mm;
+				margin: 0;
+				padding: 3mm;
+				word-wrap: break-word;
+				box-sizing: border-box;
+			}
 
-            @media print {
-                * {
-                    font-size: 10px !important;
-                    font-family: 'Times New Roman';
-                    word-break: break-word;
-                }
+			* {
+				box-sizing: border-box;
+			}
 
-                body {
-                    margin: 0;
-                    padding: 0;
-                    width: 58mm;
-                }
 
-                .f-8 {
-                    font-size: 7px !important;
-                }
 
-                .headings {
-                    font-size: 12px !important;
-                    font-weight: 700;
-                    text-transform: uppercase;
-                }
+			.centered {
+				text-align: center;
+			}
 
-                .sub-headings {
-                    font-size: 11px !important;
-                    font-weight: 700;
-                }
+			.f-8 {
+				font-size: 8px !important;
+			}
 
-                /* Fix image sizes */
-                img {
-                    max-width: 50px !important;
-                    height: auto !important;
-                    width: auto !important;
-                }
+			.headings {
+				font-size: 13px;
+				font-weight: 700;
+				text-transform: uppercase;
+			}
 
-                /* Simplify layout for narrow paper */
-                .ticket {
-                    width: 58mm;
-                    max-width: 58mm;
-                    padding: 2mm;
-                    box-sizing: border-box;
-                }
+			.sub-headings {
+				font-size: 11px;
+				font-weight: 700;
+			}
 
-                /* Stack textbox-info items vertically */
-                .textbox-info {
-                    width: 100%;
-                    margin-bottom: 2px;
-                }
+			/* === IMAGE SIZING === */
+			img {
+				max-width: 60px !important;
+				max-height: 60px !important;
+				display: block;
+				margin: 0 auto;
+			}
 
-                .textbox-info p {
-                    display: block;
-                    width: 100% !important;
-                    margin: 0;
-                    padding: 0;
-                    text-align: left;
-                }
+			/* === TEXT BOX INFO === */
+			.textbox-info {
+				width: 100%;
+				clear: both;
+				overflow: hidden;
+				margin-bottom: 2px;
+			}
 
-                .textbox-info .f-left {
-                    display: inline;
-                    font-weight: bold;
-                }
+			.textbox-info p {
+				margin: 0;
+				padding: 0;
+				line-height: 1.2;
+			}
 
-                .textbox-info .f-right {
-                    display: inline;
-                    float: none;
-                }
+			.textbox-info .f-left {
+				float: left;
+				width: 40%;
+				text-align: left;
+			}
 
-                /* Fix flex-box for narrow paper */
-                .flex-box {
-                    display: table;
-                    width: 100%;
-                    margin-bottom: 2px;
-                }
+			.textbox-info .f-right {
+				float: right;
+				width: 59%;
+				text-align: right;
+			}
 
-                .flex-box p {
-                    display: table-cell;
-                    width: 50%;
-                    padding: 1px 0;
-                    font-size: 9px !important;
-                }
+			/* === TABLE LAYOUT === */
+			table {
+				width: 100%;
+				border-collapse: collapse;
+				margin-top: 5px;
+				table-layout: fixed;
+			}
 
-                .flex-box .left,
-                .flex-box .width-50:first-child {
-                    text-align: left;
-                }
+			th, td {
+				padding: 2px 0;
+				vertical-align: top;
+				word-break: break-word;
+				font-size: 9px;
+			}
 
-                .flex-box .width-50:last-child {
-                    text-align: right;
-                }
+			thead th {
+				font-weight: 700;
+				border-bottom: 1px dashed #000;
+				padding-bottom: 3px;
+			}
 
-                /* Product table adjustments */
-                table {
-                    width: 100%;
-                    border-collapse: collapse;
-                }
+			/* Column widths for product table */
+			td.serial_number, th.serial_number {
+				width: 5%;
+				text-align: center;
+			}
 
-                td.description {
-                    width: 100%;
-                    max-width: 100%;
-                    padding: 2px 0;
-                }
+			td.description, th.description {
+				width: 40%;
+				text-align: left;
+			}
 
-                td.description > div {
-                    display: block !important;
-                    width: 100% !important;
-                }
+			td.quantity, th.quantity {
+				width: 12%;
+				text-align: right;
+			}
 
-                /* Stack quantity and price */
-                td.description p {
-                    display: block;
-                    width: 100% !important;
-                    margin: 1px 0 !important;
-                    font-size: 9px !important;
-                }
+			td.unit_price, th.unit_price {
+				width: 21%;
+				text-align: right;
+			}
 
-                .quantity {
-                    text-align: left !important;
-                }
+			td.price, th.price {
+				width: 22%;
+				text-align: right;
+			}
 
-                .price {
-                    text-align: right !important;
-                }
+			/* If discount columns are shown */
+			.table-f-12 th,
+			.table-f-12 td {
+				font-size: 9px;
+			}
 
-                /* Center aligned content */
-                .centered {
-                    text-align: center;
-                    display: block;
-                    width: 100%;
-                }
+			/* === BORDERS === */
+			.border-bottom-dotted {
+				border-bottom: 1px dotted #000;
+				padding-bottom: 2px;
+			}
 
-                /* Remove excessive spacing */
-                br {
-                    line-height: 0.5;
-                }
+			.border-top {
+				border-top: 1px solid #000;
+				padding-top: 2px;
+			}
 
-                .border-bottom {
-                    border-bottom: 1px solid #000;
-                    margin: 2px 0;
-                }
+			.border-bottom {
+				border-bottom: 1px solid #000;
+				padding-bottom: 2px;
+			}
 
-                .bb-lg {
-                    border-bottom: 1px dashed #000;
-                    padding-bottom: 2px;
-                }
+			/* === FLEX BOX FOR TOTALS === */
+			.flex-box {
+				display: flex;
+				justify-content: space-between;
+				width: 100%;
+				margin: 1px 0;
+			}
 
-                /* QR Code */
-                .centered img {
-                    max-width: 40mm !important;
-                    height: auto !important;
-                }
+			.flex-box p {
+				margin: 0;
+				padding: 0;
+				line-height: 1.3;
+			}
 
-                .hidden-print,
-                .hidden-print * {
-                    display: none !important;
-                }
+			.flex-box .left,
+			.flex-box .width-50:first-child {
+				width: 60%;
+				text-align: left;
+			}
 
-                /* Ensure no content overflows */
-                * {
-                    max-width: 54mm;
-                    box-sizing: border-box;
-                }
-            }
-        </style>
-		<title> Ticket n°_{{$receipt_details->invoice_no}}</title>
-    </head>
-    <body>
-        <div class="ticket">
-			@if(empty($receipt_details->letter_head))
+			.flex-box .width-50:last-child {
+				width: 39%;
+				text-align: right;
+			}
 
-				<div style="width:100%; text-align:center;">
-			
-					<!-- Header text -->
-					@if(!empty($receipt_details->header_text))
-						<span class="headings">{!! $receipt_details->header_text !!}</span>
-						<br/>
-					@endif
+			/* === ALIGNMENTS === */
+			.text-right { text-align: right; }
+			.text-left { text-align: left; }
+			.f-left { float: left; }
+			.f-right { float: right; }
 
-					<!-- business information here -->
-					@if(!empty($receipt_details->display_name))
-						<span class="headings">
+			/* === SPACING === */
+			.mb-10 { margin-bottom: 3px; }
+			.m-0 { margin: 0; }
+			.mt-5 { margin-top: 2px; }
+
+			br {
+				line-height: 1;
+			}
+
+			/* === QR CODE === */
+			.centered img[src*="base64"] {
+				max-width: 80px !important;
+				max-height: 80px !important;
+				margin: 5px auto;
+			}
+
+			/* === FOOTER === */
+			.footer {
+				margin-top: 8px;
+				text-align: center;
+				font-size: 9px;
+			}
+
+			/* === SMALL TEXT === */
+			small {
+				font-size: 8px;
+			}
+
+			/* === WIDTH UTILITIES === */
+			.width-100 { width: 100%; }
+			.width-60 { width: 60%; }
+			.width-50 { width: 50%; }
+			.width-40 { width: 40%; }
+
+			/* === HIDE NON-PRINT ELEMENTS === */
+			.hidden-print,
+			.hidden-print * {
+				display: none !important;
+			}
+
+			/* === RESPONSIVE TABLE ADJUSTMENTS === */
+			/* When discount column is present, adjust widths */
+			table.has-discount td.description,
+			table.has-discount th.description {
+				width: 28%;
+			}
+
+			table.has-discount td.quantity,
+			table.has-discount th.quantity {
+				width: 8%;
+			}
+
+			table.has-discount td.unit_price,
+			table.has-discount th.unit_price {
+				width: 15%;
+			}
+
+			table.has-discount td.price,
+			table.has-discount th.price {
+				width: 15%;
+			}
+
+			/* Discount column */
+			table.has-discount td.discount,
+			table.has-discount th.discount {
+				width: 12%;
+				text-align: right;
+			}
+
+			/* === ENSURE NO OVERFLOW === */
+			* {
+				max-width: 100%;
+			}
+
+			/* === LINE SPACING FOR READABILITY === */
+			tbody tr {
+				border-bottom: 1px dotted #ddd;
+			}
+
+			tbody tr:last-child {
+				border-bottom: none;
+			}
+
+			/* === PAYMENT SECTION === */
+			.payment-section {
+				margin-top: 5px;
+				border-top: 1px dashed #000;
+				padding-top: 3px;
+			}
+
+			/* === NOTES SECTION === */
+			.additional-notes {
+				margin-top: 5px;
+				font-size: 9px;
+				text-align: center;
+				border-top: 1px dashed #000;
+				padding-top: 3px;
+			}
+		}
+	</style>
+	<title> Ticket n°_{{$receipt_details->invoice_no}}</title>
+</head>
+<body>
+<div class="ticket">
+	@if(empty($receipt_details->letter_head))
+		<div class="text-box">
+			<!-- Logo -->
+			@if(!empty($receipt_details->logo))
+				<img class="logo" src="{{$receipt_details->logo}}" alt="Logo">
+			@endif
+			<p class="centered">
+				<!-- Header text -->
+				@if(!empty($receipt_details->header_text))
+					<span class="headings">{!! $receipt_details->header_text !!}</span>
+					<br/>
+				@endif
+
+				<!-- business information here -->
+				@if(!empty($receipt_details->display_name))
+					<span class="headings">
 							{{$receipt_details->display_name}}
 						</span>
-						<br/>
-					@endif
-					
-					@if(!empty($receipt_details->address))
-						{!! $receipt_details->address !!}
-						<br/>
-					@endif
+					<br/>
+				@endif
 
-					@if(!empty($receipt_details->contact))
-						<br/>{!! $receipt_details->contact !!}
-					@endif
-					@if(!empty($receipt_details->contact) && !empty($receipt_details->website))
-						, 
-					@endif
-					@if(!empty($receipt_details->website))
-						{{ $receipt_details->website }}
-					@endif
-					@if(!empty($receipt_details->location_custom_fields))
-						<br>{{ $receipt_details->location_custom_fields }}
-					@endif
+				@if(!empty($receipt_details->address))
+					{!! $receipt_details->address !!}
+					<br/>
+				@endif
 
-					@if(!empty($receipt_details->sub_heading_line1))
-						{{ $receipt_details->sub_heading_line1 }}<br/>
-					@endif
-					@if(!empty($receipt_details->sub_heading_line2))
-						{{ $receipt_details->sub_heading_line2 }}<br/>
-					@endif
-					@if(!empty($receipt_details->sub_heading_line3))
-						{{ $receipt_details->sub_heading_line3 }}<br/>
-					@endif
-					@if(!empty($receipt_details->sub_heading_line4))
-						{{ $receipt_details->sub_heading_line4 }}<br/>
-					@endif		
-					@if(!empty($receipt_details->sub_heading_line5))
-						{{ $receipt_details->sub_heading_line5 }}<br/>
-					@endif
-					@if(!empty($receipt_details->tax_info1))
-						<br>{{ $receipt_details->tax_label1 }}: {{ $receipt_details->tax_info1 }}
-					@endif
-					@if(!empty($receipt_details->invoice_no))
-						<br >Vente: {{$receipt_details->invoice_no}}
-					@endif
-				
-				
-				</div>
-			@endif
+				@if(!empty($receipt_details->contact))
+					{!! $receipt_details->contact !!}
+				@endif
+				@if(!empty($receipt_details->contact) && !empty($receipt_details->website))
+					,
+				@endif
+				@if(!empty($receipt_details->website))
+					{{ $receipt_details->website }}
+				@endif
+				@if(!empty($receipt_details->location_custom_fields))
+					<br>{{ $receipt_details->location_custom_fields }}
+				@endif
 
-		
-			<div class="textbox-info">
-				<p class="f-left"><strong>Date</strong></p>
-				<p class="f-right">
-					{{$receipt_details->invoice_date}}
-				</p>
-			</div>
-		
-	@if(!empty($receipt_details->sales_person))
+				@if(!empty($receipt_details->sub_heading_line1))
+					{{ $receipt_details->sub_heading_line1 }}<br/>
+				@endif
+				@if(!empty($receipt_details->sub_heading_line2))
+					{{ $receipt_details->sub_heading_line2 }}<br/>
+				@endif
+				@if(!empty($receipt_details->sub_heading_line3))
+					{{ $receipt_details->sub_heading_line3 }}<br/>
+				@endif
+				@if(!empty($receipt_details->sub_heading_line4))
+					{{ $receipt_details->sub_heading_line4 }}<br/>
+				@endif
+				@if(!empty($receipt_details->sub_heading_line5))
+					{{ $receipt_details->sub_heading_line5 }}<br/>
+				@endif
+				@if(!empty($receipt_details->tax_info1))
+					<br>{{ $receipt_details->tax_label1 }}: {{ $receipt_details->tax_info1 }}
+				@endif
+
+				@endif
+				@if(!empty($receipt_details->invoice_no))
+					<br/>Vente: {{$receipt_details->invoice_no}}
+				@endif
+			</p>
+		</div>
+
+
 		<div class="textbox-info">
+			<p class="f-left"><strong>Date: </strong></p>
+			<p class="f-right">
+				{{$receipt_details->invoice_date}}
+			</p>
+		</div>
+
+		@if(!empty($receipt_details->sales_person))
+			<div class="textbox-info">
 				<p class="f-left"><strong>{{ $receipt_details->sales_person_label }}: </strong></p>
 				<p class="f-right">
 					{{$receipt_details->sales_person}}
 				</p>
 			</div>
-								@endif
-								@if(!empty($receipt_details->commission_agent))
-								<div class="textbox-info">
+		@endif
+		@if(!empty($receipt_details->commission_agent))
+			<div class="textbox-info">
 				<p class="f-left"><strong>{{ $receipt_details->commission_agent_label }}: </strong></p>
 				<p class="f-right">
 					{{$receipt_details->commission_agent}}
 				</p>
 			</div>
-								
-								@endif
+
+		@endif
 
 
-			@if (!empty($receipt_details->sell_custom_field_1_value))
-				<div class="textbox-info">
-					<p class="f-left"><strong>{!! $receipt_details->sell_custom_field_1_label !!}</strong></p>
-					<p class="f-right">
-						{{$receipt_details->sell_custom_field_1_value}}
-					</p>
-				</div>
-			@endif
-			@if (!empty($receipt_details->sell_custom_field_2_value))
-				<div class="textbox-info">
-					<p class="f-left"><strong>{!! $receipt_details->sell_custom_field_2_label !!}</strong></p>
-					<p class="f-right">
-						{{$receipt_details->sell_custom_field_2_value}}
-					</p>
-				</div>
-			@endif
-			@if (!empty($receipt_details->sell_custom_field_3_value))
-				<div class="textbox-info">
-					<p class="f-left"><strong>{!! $receipt_details->sell_custom_field_3_label !!}</strong></p>
-					<p class="f-right">
-						{{$receipt_details->sell_custom_field_3_value}}
-					</p>
-				</div>
-			@endif
-			@if (!empty($receipt_details->sell_custom_field_4_value))
-				<div class="textbox-info">
-					<p class="f-left"><strong>{!! $receipt_details->sell_custom_field_4_label !!}</strong></p>
-					<p class="f-right">
-						{{$receipt_details->sell_custom_field_4_value}}
-					</p>
-				</div>
-			@endif
 
-	     	<div class="textbox-info">
-					<p class="f-left"><strong>Client:</strong></p>
-					<p class="f-right">
-						{!!$receipt_details->customer_info!!}
-					</p>
-				</div>
-			
-			@if(!empty($receipt_details->client_id))
-				<div class="textbox-info">
-					<p class="f-left"><strong>
+
+		<div class="textbox-info">
+			<p class="f-left"><strong>Client:</strong></p>
+			<p class="f-right">
+				{!!$receipt_details->customer_info!!}
+			</p>
+		</div>
+
+		@if(!empty($receipt_details->client_id))
+			<div class="textbox-info">
+				<p class="f-left"><strong>
 						Code client:
 					</strong></p>
-					<p class="f-right">
-						{{ $receipt_details->client_id }}
-					</p>
-				</div>
-			@endif
-			
-			@if(!empty($receipt_details->customer_tax_number))
-				<div class="textbox-info">
-					<p class="f-left"><strong>
+				<p class="f-right">
+					{{ $receipt_details->client_id }}
+				</p>
+			</div>
+		@endif
+
+		@if(!empty($receipt_details->customer_tax_number))
+			<div class="textbox-info">
+				<p class="f-left"><strong>
 						M.F
 					</strong></p>
-					<p class="f-right">
-						{{ $receipt_details->customer_tax_number }}
-					</p>
-				</div>
-			@endif
+				<p class="f-right">
+					{{ $receipt_details->customer_tax_number }}
+				</p>
+			</div>
+		@endif
 
-			@if(!empty($receipt_details->customer_custom_fields))
-				<div class="textbox-info">
-					<p class="centered">
-						{!! $receipt_details->customer_custom_fields !!}
-					</p>
-				</div>
-			@endif
-			
-			@if(!empty($receipt_details->customer_rp_label))
-				<div class="textbox-info">
-					<p class="f-left"><strong>
+		@if(!empty($receipt_details->customer_custom_fields))
+			<div class="textbox-info">
+				<p class="centered">
+					{!! $receipt_details->customer_custom_fields !!}
+				</p>
+			</div>
+		@endif
+
+		@if(!empty($receipt_details->customer_rp_label))
+			<div class="textbox-info">
+				<p class="f-left"><strong>
 						{{ $receipt_details->customer_rp_label }}
 					</strong></p>
-					<p class="f-right">
-						{{ $receipt_details->customer_total_rp }}
-					</p>
-				</div>
-			@endif
-			@if(!empty($receipt_details->shipping_custom_field_1_label))
-				<div class="textbox-info">
-					<p class="f-left"><strong>
-						{!!$receipt_details->shipping_custom_field_1_label!!} 
+				<p class="f-right">
+					{{ $receipt_details->customer_total_rp }}
+				</p>
+			</div>
+		@endif
+		@if(!empty($receipt_details->shipping_custom_field_1_label))
+			<div class="textbox-info">
+				<p class="f-left"><strong>
+						{!!$receipt_details->shipping_custom_field_1_label!!}
 					</strong></p>
-					<p class="f-right">
-						{!!$receipt_details->shipping_custom_field_1_value ?? ''!!}
-					</p>
-				</div>
-			@endif
-			@if(!empty($receipt_details->shipping_custom_field_2_label))
-				<div class="textbox-info">
-					<p class="f-left"><strong>
-						{!!$receipt_details->shipping_custom_field_2_label!!} 
+				<p class="f-right">
+					{!!$receipt_details->shipping_custom_field_1_value ?? ''!!}
+				</p>
+			</div>
+		@endif
+		@if(!empty($receipt_details->shipping_custom_field_2_label))
+			<div class="textbox-info">
+				<p class="f-left"><strong>
+						{!!$receipt_details->shipping_custom_field_2_label!!}
 					</strong></p>
-					<p class="f-right">
-						{!!$receipt_details->shipping_custom_field_2_value ?? ''!!}
-					</p>
-				</div>
-			@endif
-			@if(!empty($receipt_details->shipping_custom_field_3_label))
-				<div class="textbox-info">
-					<p class="f-left"><strong>
-						{!!$receipt_details->shipping_custom_field_3_label!!} 
+				<p class="f-right">
+					{!!$receipt_details->shipping_custom_field_2_value ?? ''!!}
+				</p>
+			</div>
+		@endif
+		@if(!empty($receipt_details->shipping_custom_field_3_label))
+			<div class="textbox-info">
+				<p class="f-left"><strong>
+						{!!$receipt_details->shipping_custom_field_3_label!!}
 					</strong></p>
-					<p class="f-right">
-						{!!$receipt_details->shipping_custom_field_3_value ?? ''!!}
-					</p>
-				</div>
-			@endif
-			@if(!empty($receipt_details->shipping_custom_field_4_label))
-				<div class="textbox-info">
-					<p class="f-left"><strong>
-						{!!$receipt_details->shipping_custom_field_4_label!!} 
+				<p class="f-right">
+					{!!$receipt_details->shipping_custom_field_3_value ?? ''!!}
+				</p>
+			</div>
+		@endif
+		@if(!empty($receipt_details->shipping_custom_field_4_label))
+			<div class="textbox-info">
+				<p class="f-left"><strong>
+						{!!$receipt_details->shipping_custom_field_4_label!!}
 					</strong></p>
-					<p class="f-right">
-						{!!$receipt_details->shipping_custom_field_4_value ?? ''!!}
-					</p>
-				</div>
-			@endif
-			@if(!empty($receipt_details->shipping_custom_field_5_label))
-				<div class="textbox-info">
-					<p class="f-left"><strong>
-						{!!$receipt_details->shipping_custom_field_5_label!!} 
+				<p class="f-right">
+					{!!$receipt_details->shipping_custom_field_4_value ?? ''!!}
+				</p>
+			</div>
+		@endif
+		@if(!empty($receipt_details->shipping_custom_field_5_label))
+			<div class="textbox-info">
+				<p class="f-left"><strong>
+						{!!$receipt_details->shipping_custom_field_5_label!!}
 					</strong></p>
-					<p class="f-right">
-						{!!$receipt_details->shipping_custom_field_5_value ?? ''!!}
-					</p>
-				</div>
-			@endif
-			@if(!empty($receipt_details->sale_orders_invoice_no))
-				<div class="textbox-info">
-					<p class="f-left"><strong>
-						@lang('restaurant.order_no')
-					</strong></p>
-					<p class="f-right">
-						{!!$receipt_details->sale_orders_invoice_no ?? ''!!}
-					</p>
-				</div>
-			@endif
+				<p class="f-right">
+					{!!$receipt_details->shipping_custom_field_5_value ?? ''!!}
+				</p>
+			</div>
+		@endif
 
-			@if(!empty($receipt_details->sale_orders_invoice_date))
-				<div class="textbox-info">
-					<p class="f-left"><strong>
-						@lang('lang_v1.order_dates')
-					</strong></p>
-					<p class="f-right">
-						{!!$receipt_details->sale_orders_invoice_date ?? ''!!}
-					</p>
-				</div>
-			@endif
-			
-            <table style="padding-top: 5px !important" class="border-bottom width-100 table-f-12 mb-10">
-                <tbody>
-                	@forelse($receipt_details->lines as $line)
-	                    <tr class="bb-lg">
-	                        <td class="description">
-	                        	<div style="display:flex; width: 100%;">
-	                        		
-	                        		<p class="text-left m-0 mt-5 pull-left">{{$line['name']}}  
-			                        	@if(!empty($line['sub_sku'])), {{$line['sub_sku']}} @endif @if(!empty($line['brand'])), {{$line['brand']}} @endif @if(!empty($line['cat_code'])), {{$line['cat_code']}}@endif
-
-
-
-			                            @if($receipt_details->show_base_unit_details && $line['quantity'] && $line['base_unit_multiplier'] !== 1)
-				                            <br><small>
-				                            	1 {{$line['units']}} = {{$line['base_unit_multiplier']}} {{$line['base_unit_name']}} <br> {{$line['quantity_uf']}} x {{$line['base_unit_multiplier']}} = {{$line['orig_quantity']}} {{$line['base_unit_name']}} <br>
-                            					{{$line['base_unit_price']}} x {{$line['orig_quantity']}} = {{$line['line_total']}}
-				                            </small>
-				                            @endif
-	                        		</p>
-	                        	</div>
-	                        	<div style="display:flex; width: 100%;">
-	                        		<p class="text-left width-60 quantity m-0 bw" style="direction: ltr;">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-	                        			{{$line['quantity']}} 
-	                        			@if(empty($receipt_details->hide_price))
-	                        			x {{$line['unit_price_before_discount']}}
-	                        			
-	                        			@if(!empty($line['total_line_discount']) && $line['total_line_discount'] != 0)
-	                        				- {{$line['total_line_discount']}}
-	                        			@endif
-	                        			@endif
-	                        		</p>
-	                        		@if(empty($receipt_details->hide_price))
-	                        		<p class="text-right width-40 price m-0 bw">{{$line['line_total']}}</p>
-	                        		@endif
-	                        	</div>
-	                        </td>
-	                    </tr>
-	                    @if(!empty($line['modifiers']))
-							@foreach($line['modifiers'] as $modifier)
-								<tr>
-									<td>
-										<div style="display:flex;">
-	                        				<p style="width: 28px;" class="m-0">
-	                        				</p>
-	                        				<p class="text-left width-60 m-0" style="margin:0;">
-	                        					{{$modifier['name']}} 
-	                        					@if(!empty($modifier['sub_sku'])), {{$modifier['sub_sku']}} @endif @if(!empty($modifier['cat_code'])), {{$modifier['cat_code']}}@endif
-			                            		@if(!empty($modifier['sell_line_note']))({!!$modifier['sell_line_note']!!}) @endif
-	                        				</p>
-	                        				<p class="text-right width-40 m-0">
-	                        					{{$modifier['variation']}}
-	                        				</p>
-	                        			</div>	
-	                        			<div style="display:flex;">
-	                        				<p style="width: 28px;"></p>
-	                        				<p class="text-left width-50 quantity">
-	                        					{{$modifier['quantity']}}
-	                        					@if(empty($receipt_details->hide_price))
-	                        					x {{$modifier['unit_price_inc_tax']}}
-	                        					@endif
-	                        				</p>
-	                        				<p class="text-right width-50 price">
-	                        					{{$modifier['line_total']}}
-	                        				</p>
-	                        			</div>		                             
-			                        </td>
-			                    </tr>
-							@endforeach
+		<table style="margin-top: 25px !important" class="border-bottom width-100 table-f-12 mb-10">
+			<thead class="border-bottom-dotted">
+			<tr>
+				<th class="description" width="30%">
+					Des
+				</th>
+				<th class="quantity text-right">
+					Qt
+				</th>
+				@if(empty($receipt_details->hide_price))
+					<th class="unit_price text-right">
+						P.U TTC
+					</th>
+					@if(!empty($receipt_details->item_discount_label))
+						<th class="text-right">{{$receipt_details->item_discount_label}}</th>
+					@endif
+					<th class="price text-right">total</th>
+				@endif
+			</tr>
+			</thead>
+			<tbody>
+			@forelse($receipt_details->lines as $line)
+				<tr>
+					<td class="description">
+						{{$line['name']}} {{$line['product_variation']}} {{$line['variation']}}
+					</td>
+					<td class="quantity text-right">{{$line['quantity_uf']}} @if($receipt_details->show_base_unit_details && $line['quantity'] && $line['base_unit_multiplier'] !== 1)
+							<br><small>
+								{{$line['quantity']}} x {{$line['base_unit_multiplier']}} = {{$line['orig_quantity']}} {{$line['base_unit_name']}}
+							</small>
+						@endif</td>
+					@if(empty($receipt_details->hide_price))
+						<td class="unit_price text-right">{{$line['unit_price_before_discount']}}</td>
+						@if(!empty($receipt_details->item_discount_label))
+							<td class="text-right">
+								{{$line['total_line_discount'] ?? '0.00'}}
+								@if(!empty($line['line_discount_percent']))
+									({{$line['line_discount_percent']}}%)
+								@endif
+							</td>
 						@endif
-                    @endforeach
-                </tbody>
-            </table>
-          
-			@if(empty($receipt_details->hide_price))
-            <div class="flex-box">
-                <p class="left text-left">
-                	<strong>Sous-total</strong>
-                </p>
-                <p class="width-50 text-right">
-                	<strong>{{$receipt_details->subtotal}}</strong>
-                </p>
-            </div>
+						<td class="price text-right">{{$line['line_total']}}</td>
+					@endif
+				</tr>
+				@if(!empty($line['modifiers']))
+					@foreach($line['modifiers'] as $modifier)
+						<tr>
+							<td>
+								&nbsp;
+							</td>
+							<td>
+								{{$modifier['name']}} {{$modifier['variation']}}
+								@if(!empty($modifier['sub_sku'])), {{$modifier['sub_sku']}} @endif @if(!empty($modifier['cat_code'])), {{$modifier['cat_code']}}@endif
+								@if(!empty($modifier['sell_line_note']))({!!$modifier['sell_line_note']!!}) @endif
+							</td>
+							<td class="text-right">{{$modifier['quantity']}} {{$modifier['units']}} </td>
+							@if(empty($receipt_details->hide_price))
+								<td class="text-right">{{$modifier['unit_price_inc_tax']}}</td>
+								@if(!empty($receipt_details->discounted_unit_price_label))
+									<td class="text-right">{{$modifier['unit_price_exc_tax']}}</td>
+								@endif
+								@if(!empty($receipt_details->item_discount_label))
+									<td class="text-right">0.00</td>
+								@endif
+								<td class="text-right">{{$modifier['line_total']}}</td>
+							@endif
+						</tr>
+					@endforeach
+				@endif
+				@endforeach
+				<tr>
+					<td @if(!empty($receipt_details->item_discount_label)) colspan="6" @else colspan="5" @endif>&nbsp;</td>
+					@if(!empty($receipt_details->discounted_unit_price_label))
+						<td></td>
+					@endif
+				</tr>
+			</tbody>
+		</table>
 
-            <!-- Shipping Charges -->
+		@if(empty($receipt_details->hide_price))
+			<div class="flex-box">
+				<p class="left text-right sub-headings">
+					Sous-Total:
+				</p>
+				<p class="width-50 text-right sub-headings">
+					{{$receipt_details->subtotal}}
+				</p>
+			</div>
+
+			<!-- Shipping Charges -->
 			@if(!empty($receipt_details->shipping_charges))
 				<div class="flex-box">
-					<p class="left text-left">
+					<p class="left text-right">
 						Livraison:
 					</p>
 					<p class="width-50 text-right">
@@ -515,24 +594,24 @@
 			<!-- Discount -->
 			@if( !empty($receipt_details->discount) )
 				<div class="flex-box">
-					<p class="width-50 text-left">
-						Remise:
+					<p class="width-50 text-right">
+						{{ $receipt_details->discount_label }}
 					</p>
 
 					<p class="width-50 text-right">
-						(-) {{$receipt_details->discount}}
+						-{{$receipt_details->discount}}
 					</p>
 				</div>
 			@endif
-			
+
 			@if( !empty($receipt_details->total_line_discount) )
 				<div class="flex-box">
 					<p class="width-50 text-right">
-						Remise lgn
+						Remise art
 					</p>
 
 					<p class="width-50 text-right">
-						(-) {{$receipt_details->total_line_discount}}
+						- {{$receipt_details->total_line_discount}}
 					</p>
 				</div>
 			@endif
@@ -553,8 +632,8 @@
 
 			@if(!empty($receipt_details->reward_point_label) )
 				<div class="flex-box">
-					<p class="width-50 text-left">
-						{!! $receipt_details->reward_point_label !!}
+					<p class="width-50 text-right">
+						{!! $receipt_details->reward_point_label !!}:
 					</p>
 
 					<p class="width-50 text-right">
@@ -565,7 +644,7 @@
 
 			@if( !empty($receipt_details->tax) )
 				<div class="flex-box">
-					<p class="width-50 text-left">
+					<p class="width-50 text-right">
 						{!! $receipt_details->tax_label !!}
 					</p>
 					<p class="width-50 text-right">
@@ -574,70 +653,54 @@
 				</div>
 			@endif
 
+
 			<div class="flex-box">
-				<p class="width-50 text-left">
-					<strong>Total:</strong>
+				<p class="width-50 text-right sub-headings">
+					Total TTC
 				</p>
-				<p class="width-50 text-right">
-					<strong>{{$receipt_details->total}}</strong>
+				<p class="width-50 text-right sub-headings">
+					{{$receipt_details->total}}
 				</p>
 			</div>
 			@if(!empty($receipt_details->total_in_words))
 				<p colspan="2" class="text-right mb-0">
 					<small>
-					({{$receipt_details->total_in_words}})
+						Arrêté la présente {!! $receipt_details->invoice_heading !!} à la somme de : {{$receipt_details->total_in_words}}
 					</small>
 				</p>
 			@endif
 			@if(!empty($receipt_details->payments))
-			Méthode paiement:
+				Méthode paiement:
 				@foreach($receipt_details->payments as $payment)
 					<div class="flex-box">
-						<p class="width-50 text-left">{{$payment['method']}} ({{$payment['date']}}) </p>
+						<p class="width-50 text-right">{{$payment['method']}} </p>
 						<p class="width-50 text-right">{{$payment['amount']}}</p>
 					</div>
 				@endforeach
 			@endif
-			
-			@endif
-           
-            @if(empty($receipt_details->hide_price) && !empty($receipt_details->tax_summary_label) )
-	            <!-- tax -->
-	            @if(!empty($receipt_details->taxes))
-	            	<table class="border-bottom width-100 table-f-12">
-	            		<tr>
-	            			<th colspan="2" class="text-center">{{$receipt_details->tax_summary_label}}</th>
-	            		</tr>
-	            		@foreach($receipt_details->taxes as $key => $val)
-	            			<tr>
-	            				<td class="left">{{$key}}</td>
-	            				<td class="right">{{$val}}</td>
-	            			</tr>
-	            		@endforeach
-	            	</table>
-	            @endif
-            @endif
-
-            @if(!empty($receipt_details->additional_notes))
-	            <p class="centered" >
-	            	{!! nl2br($receipt_details->additional_notes) !!}
-	            </p>
-            @endif
 
 
-			
+
+
+		@endif
+
+
+		@if(!empty($receipt_details->additional_notes))
+			<p class="centered">
+				{!! nl2br($receipt_details->additional_notes) !!}
+			</p>
+		@endif
+
 		@if(!empty($receipt_details->footer_text))
-						<div style="width:100%  text-align: center; margin-top:5px;margin-bottom:5px; display:flex;justify-content:center">
-							{!! $receipt_details->footer_text !!}
-						</div>
-						@endif
-        </div>
-        <!-- <button id="btnPrint" class="hidden-print">Print</button>
-        <script src="script.js"></script> -->
+			<div style="width:100%; text-align: center; margin-top:5px; margin-bottom:5px; display:flex; justify-content:center;">
+				{!! $receipt_details->footer_text !!}
+			</div>
+		@endif
 
-        <!-- Thermal Printer Client-Side Scripts for SaaS (Mobile Bluetooth RPP02N Support) -->
-        <script src="{{ asset('js/thermal-printer-client.js?v=' . $asset_v) }}"></script>
-        <script src="{{ asset('js/pos-thermal-print.js?v=' . $asset_v) }}"></script>
-    </body>
+</div>
+<!-- Thermal Printer Client-Side Scripts for SaaS (Mobile Bluetooth RPP02N Support) -->
+<script src="{{ asset('js/thermal-printer-client.js?v=' . $asset_v) }}"></script>
+<script src="{{ asset('js/pos-thermal-print.js?v=' . $asset_v) }}"></script>
+</body>
 </html>
 
