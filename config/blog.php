@@ -34,5 +34,16 @@ return [
             'view' => 'blog.posts.logiciel-gestion-en-ligne-vs-local-tunisie',
             'published' => true,
         ],
+        [
+            'slug' => 'tresorerie-engagements-financiers-commerce-tunisie',
+            'title' => 'Trésorerie d’un commerce : comment anticiper ses engagements financiers ?',
+            'excerpt' => 'Loyers, salaires, fournisseurs et crédits clients : comprendre les engagements financiers, suivre les encaissements et anticiper la trésorerie de son commerce.',
+            'category' => 'Gestion financière',
+            'published_at' => '2026-12-25',
+            'reading_time' => 8,
+            'author' => 'Rédaction',
+            'view' => 'blog.posts.tresorerie-engagements-financiers-commerce-tunisie',
+            'published' => true,
+        ],
     ],
 ];
