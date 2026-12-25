@@ -502,7 +502,7 @@ return [
     'example' => 'Exemple',
     'exempt' => 'Exempter',
     'exp_date_instructions' => 'Uniquement si l\'expiration du produit est activée. Vous pouvez activer l\'expiration des produits à partir de <br> <code> Paramètres d\'entreprise> Produit> Activer l\'expiration du produit </code>',
-    'expense' => 'Frais',
+    'expense' => 'Dépenses',
     'expense_for_contact' => 'Dépense de la part',
     'expense_payment' => 'Paiement des dépenses',
     'expense_tax' => 'Taxe sur les dépenses',
