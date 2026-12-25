@@ -6,7 +6,6 @@
     <meta name="robots" content="index, follow, max-image-preview:large">
     <title>Gestion de stock : méthodes, inventaire et réapprovisionnement</title>
     <meta name="description" content="Méthodes pratiques pour fiabiliser les entrées et sorties, organiser les inventaires, calculer les seuils de réapprovisionnement et réduire les stocks dormants.">
-    <meta name="author" content="Rédaction">
     <link rel="canonical" href="https://simplexgestion.tn/blog/gestion-stock-tunisie">
 
     <meta property="og:type" content="article">
@@ -16,8 +15,6 @@
     <meta property="og:title" content="Gestion de stock en Tunisie : méthodes et conseils">
     <meta property="og:description" content="Les méthodes concrètes pour mieux suivre votre stock, éviter les ruptures et garder une vision claire de votre activité.">
     <meta property="og:image" content="https://simplexgestion.tn/img/logo.png">
-    <meta property="article:published_time" content="2026-12-25">
-    <meta property="article:author" content="Simplex Gestion">
 
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Gestion de stock en Tunisie : méthodes et conseils">
@@ -25,6 +22,8 @@
     <meta name="twitter:image" content="https://simplexgestion.tn/img/logo.png">
 
     <link rel="icon" type="image/x-icon" href="/img/favicon.ico">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/boxicons/2.1.4/css/boxicons.min.css" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -42,13 +41,6 @@
                 },
                 "headline": "Gestion de stock : méthodes, inventaire et réapprovisionnement",
                 "description": "Méthodes pratiques pour fiabiliser les mouvements, organiser les inventaires et calculer les seuils de réapprovisionnement.",
-                "datePublished": "2026-12-25",
-                "dateModified": "2026-12-25",
-                "author": {
-                    "@type": "Organization",
-                    "name": "Simplex Gestion",
-                    "url": "https://simplexgestion.tn"
-                },
                 "publisher": {
                     "@type": "Organization",
                     "name": "Simplex Gestion",
@@ -79,21 +71,13 @@
         body { margin:0; color:var(--ink); background:var(--paper); font-family:'DM Sans',sans-serif; line-height:1.8; -webkit-font-smoothing:antialiased; }
         a { color:var(--blue); text-decoration:none; }
         a:hover { text-decoration:underline; }
-        .site-header { border-bottom:1px solid var(--line); background:rgba(255,255,255,.94); }
-        .header-inner { max-width:1160px; margin:auto; padding:18px 24px; display:flex; justify-content:space-between; align-items:center; gap:20px; }
-        .brand { display:inline-flex; align-items:center; gap:10px; color:var(--ink); font-family:Manrope,sans-serif; font-weight:800; font-size:20px; }
-        .brand img { width:38px; height:38px; object-fit:contain; }
-        .header-links { display:flex; align-items:center; gap:24px; font-size:14px; font-weight:600; }
-        .header-links a { color:var(--ink); }
-        .header-cta { padding:10px 16px; border-radius:9px; color:#fff!important; background:var(--blue); }
-        .article-shell { max-width:900px; margin:0 auto; padding:58px 24px 80px; }
+        .article-shell { max-width:900px; margin:0 auto; padding:150px 24px 80px; }
         .breadcrumb { color:var(--muted); font-size:13px; margin-bottom:28px; }
         .breadcrumb a { color:var(--muted); }
         .category { display:inline-block; padding:6px 11px; color:var(--blue); background:#eef1ff; border-radius:5px; font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
         h1,h2,h3 { font-family:Manrope,sans-serif; line-height:1.25; letter-spacing:-.035em; }
         h1 { max-width:850px; margin:20px 0 18px; font-size:clamp(34px,5vw,54px); font-weight:800; }
         .lead { color:#4e5a70; font-size:19px; line-height:1.65; max-width:790px; }
-        .byline { display:flex; flex-wrap:wrap; gap:10px 20px; color:var(--muted); font-size:13px; margin:26px 0 34px; }
         .cover { min-height:260px; border-radius:18px; overflow:hidden; display:flex; align-items:end; padding:34px; color:#fff; background:radial-gradient(circle at 78% 20%,rgba(91,125,255,.9),transparent 28%),linear-gradient(125deg,#14234d,#2948ff 62%,#7b91ff); }
         .cover-label { max-width:490px; font-family:Manrope,sans-serif; font-size:clamp(24px,4vw,38px); line-height:1.2; font-weight:800; }
         .article-content { max-width:740px; margin:48px auto 0; font-size:17px; }
@@ -113,10 +97,7 @@
         .site-footer { border-top:1px solid var(--line); padding:28px 24px; color:var(--muted); font-size:13px; }
         .footer-inner { max-width:1160px; margin:auto; display:flex; justify-content:space-between; gap:15px; flex-wrap:wrap; }
         @media(max-width:640px) {
-            .header-inner { padding:14px 18px; }
-            .header-links { gap:12px; font-size:12px; }
-            .header-links .optional { display:none; }
-            .article-shell { padding:36px 18px 58px; }
+            .article-shell { padding:135px 18px 58px; }
             .cover { min-height:210px; padding:24px; }
             .article-content { margin-top:34px; font-size:16px; }
             .article-content h2 { font-size:25px; }
@@ -125,18 +106,7 @@
     </style>
 </head>
 <body>
-<header class="site-header">
-    <div class="header-inner">
-        <a class="brand" href="/" aria-label="Simplex Gestion - Accueil">
-            <img src="/img/logo.png" alt="Simplex Gestion">
-            <span>Simplex Gestion</span>
-        </a>
-        <nav class="header-links" aria-label="Navigation principale">
-            <a class="optional" href="/">Accueil</a>
-            <a href="/blog">Blog</a>
-        </nav>
-    </div>
-</header>
+@include('seo.navbar')
 
 <main class="article-shell">
     <nav class="breadcrumb" aria-label="Fil d’Ariane">
@@ -147,11 +117,6 @@
         <span class="category">Gestion de stock</span>
         <h1>Gestion de stock en Tunisie : méthodes et conseils pour mieux piloter votre activité</h1>
         <p class="lead">Un stock mal suivi peut immobiliser votre trésorerie, provoquer des ruptures et compliquer le travail quotidien. Une bonne organisation commence par des règles simples, appliquées régulièrement.</p>
-        <div class="byline">
-            <span>Par <strong>Simplex Gestion</strong></span>
-            <time datetime="2026-12-25">25 décembre 2026</time>
-            <span>6 min de lecture</span>
-        </div>
         <div class="cover" role="img" aria-label="Illustration éditoriale sur l’organisation et le suivi des stocks">
             <div class="cover-label">Un stock maîtrisé. Des décisions plus claires.</div>
         </div>
