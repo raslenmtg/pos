@@ -1,3 +1,5 @@
+@php($posts = $posts ?? collect())
+
 <!DOCTYPE html>
 <html lang="fr-TN">
 <head>
