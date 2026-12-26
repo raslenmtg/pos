@@ -821,7 +821,7 @@ class TransactionUtil extends Util
         if ($transaction->type == 'purchase') {
             $prefix_type = 'purchase_payment';
         }
-        $contact_balance = Contact::where('id', $transaction->contact_id)->value('balance');
+        $advance_allocations = [];
         $denominations = [];
         foreach ($payments as $payment) {
             //Check if transaction_sell_lines_id is set.
@@ -830,9 +830,6 @@ class TransactionUtil extends Util
                 $this->editPaymentLine($payment, $transaction, $uf_data);
             } else {
                 $payment_amount = $uf_data ? $this->num_uf($payment['amount']) : $payment['amount'];
-                if ($payment['method'] == 'advance' && $payment_amount > $contact_balance) {
-                    throw new AdvanceBalanceNotAvailable(__('lang_v1.required_advance_balance_not_available'));
-                }
                 //If amount is 0 then skip.
                 if ($payment_amount != 0) {
                     $prefix_type = 'sell_payment';
@@ -877,13 +874,72 @@ class TransactionUtil extends Util
                         }
                     }
 
+                    // An "advance" payment on a transaction must consume an existing
+                    // contact advance. Link each allocated part to its source payment so
+                    // getContactDue() can reduce unallocated advance and invoice due together.
+                    if ($payment['method'] == 'advance') {
+                        $advance_parents = TransactionPayment::where('business_id', $transaction->business_id)
+                            ->where('payment_for', $transaction->contact_id)
+                            ->whereNull('transaction_id')
+                            ->where('is_advance', 1)
+                            ->orderBy('paid_on')
+                            ->orderBy('id')
+                            ->lockForUpdate()
+                            ->get();
+
+                        $available_by_parent = [];
+                        $available_total = 0;
+                        foreach ($advance_parents as $advance_parent) {
+                            $already_allocated = TransactionPayment::where('parent_id', $advance_parent->id)->sum('amount');
+                            $already_allocated += $advance_allocations[$advance_parent->id] ?? 0;
+                            $available = max(0, (float) $advance_parent->amount - (float) $already_allocated);
+                            if ($available > 0) {
+                                $available_by_parent[$advance_parent->id] = $available;
+                                $available_total += $available;
+                            }
+                        }
+
+                        if ($payment_amount > $available_total + 0.000001) {
+                            throw new AdvanceBalanceNotAvailable(__('lang_v1.required_advance_balance_not_available'));
+                        }
+
+                        $remaining_to_allocate = $payment_amount;
+                        $first_allocation = true;
+                        foreach ($advance_parents as $advance_parent) {
+                            $available = $available_by_parent[$advance_parent->id] ?? 0;
+                            if ($available <= 0 || $remaining_to_allocate <= 0) {
+                                continue;
+                            }
+
+                            $allocation_amount = min($available, $remaining_to_allocate);
+                            $allocation_data = $payment_data;
+                            $allocation_data['amount'] = $allocation_amount;
+                            $allocation_data['parent_id'] = $advance_parent->id;
+
+                            // A split allocation needs its own reference number.
+                            if (! $first_allocation) {
+                                $allocation_ref_count = $this->setAndGetReferenceCount($prefix_type, $business_id);
+                                $allocation_data['payment_ref_no'] = $this->generateReferenceNumber($prefix_type, $allocation_ref_count, $business_id);
+                            }
+
+                            $payments_formatted[] = new TransactionPayment($allocation_data);
+                            $allocation_data['transaction_type'] = $transaction->type;
+                            $account_transactions[$c] = $allocation_data;
+                            $c++;
+
+                            $advance_allocations[$advance_parent->id] = ($advance_allocations[$advance_parent->id] ?? 0) + $allocation_amount;
+                            $remaining_to_allocate -= $allocation_amount;
+                            $first_allocation = false;
+                        }
+
+                        continue;
+                    }
+
                     $payments_formatted[] = new TransactionPayment($payment_data);
 
                     if (! empty($payment['denominations'])) {
                         $denominations[$payment_ref_no] = $payment['denominations'];
                     }
-
-                    $account_transactions[$c] = [];
 
                     //create account transaction
                     $payment_data['transaction_type'] = $transaction->type;
@@ -973,9 +1029,82 @@ class TransactionUtil extends Util
         $payment['amount'] = $uf_data ? $this->num_uf($payment['amount']) : $payment['amount'];
 
         $tp = TransactionPayment::where('id', $payment_id)
-                            ->first();
+                            ->lockForUpdate()
+                            ->firstOrFail();
 
-        $transaction_type = ! empty($transaction->type) ? $transaction->type : null;
+        $old_method = $tp->method;
+        $new_method = $payment['method'];
+        $old_amount = (float) $tp->amount;
+        $new_amount = (float) $payment['amount'];
+
+        if ($old_method == 'advance' || $new_method == 'advance') {
+            if ($new_method == 'advance') {
+                $parent_payment = null;
+
+                if (! empty($tp->parent_id)) {
+                    $parent_payment = TransactionPayment::where('id', $tp->parent_id)
+                        ->where('business_id', $tp->business_id)
+                        ->where('payment_for', $tp->payment_for)
+                        ->whereNull('transaction_id')
+                        ->where('is_advance', 1)
+                        ->lockForUpdate()
+                        ->first();
+                }
+
+                // Older advance sale rows may not have been linked to their source advance.
+                if (empty($parent_payment)) {
+                    $candidate_parents = TransactionPayment::where('business_id', $tp->business_id)
+                        ->where('payment_for', $tp->payment_for)
+                        ->whereNull('transaction_id')
+                        ->where('is_advance', 1)
+                        ->orderBy('paid_on')
+                        ->orderBy('id')
+                        ->lockForUpdate()
+                        ->get();
+
+                    foreach ($candidate_parents as $candidate) {
+                        $allocated_to_others = TransactionPayment::where('parent_id', $candidate->id)
+                            ->where('id', '!=', $tp->id)
+                            ->sum('amount');
+                        if (((float) $candidate->amount - (float) $allocated_to_others) >= $new_amount - 0.000001) {
+                            $parent_payment = $candidate;
+                            break;
+                        }
+                    }
+                }
+
+                if (empty($parent_payment)) {
+                    throw new AdvanceBalanceNotAvailable(__('lang_v1.required_advance_balance_not_available'));
+                }
+
+                $allocated_to_others = TransactionPayment::where('parent_id', $parent_payment->id)
+                    ->where('id', '!=', $tp->id)
+                    ->sum('amount');
+                $available_for_this_payment = max(0, (float) $parent_payment->amount - (float) $allocated_to_others);
+
+                if ($new_amount > $available_for_this_payment + 0.000001) {
+                    throw new AdvanceBalanceNotAvailable(__('lang_v1.required_advance_balance_not_available'));
+                }
+
+                // Existing advance rows already deducted their amount from contacts.balance.
+                // Only apply the difference when the amount changes or the method is switched.
+                if ($old_method != 'advance' && empty($tp->parent_id)) {
+                    // A regular payment has no existing advance allocation.
+                    $this->updateContactBalance($tp->payment_for, $new_amount, 'deduct');
+                } elseif ($new_amount > $old_amount) {
+                    $this->updateContactBalance($tp->payment_for, $new_amount - $old_amount, 'deduct');
+                } elseif ($new_amount < $old_amount) {
+                    $this->updateContactBalance($tp->payment_for, $old_amount - $new_amount, 'add');
+                }
+
+                $payment['parent_id'] = $parent_payment->id;
+                $payment['account_id'] = null;
+            } elseif ($old_method == 'advance') {
+                // Switching away from advance releases the allocation back to the contact.
+                $this->updateContactBalance($tp->payment_for, $old_amount, 'add');
+                $payment['parent_id'] = null;
+            }
+        }
 
         $tp->update($payment);
 
@@ -1601,8 +1730,11 @@ class TransactionUtil extends Util
 
             if ($il->show_previous_bal == 1) {
                 $all_due = $this->getContactDue($transaction->contact_id);
+
+                // getContactDue() already includes allocated advance payments in
+                // the sale's paid total and the remaining unallocated advance as credit.
                 $output['all_due'] = $this->num_f($all_due, $show_currency, $business_details);
-                $output['previous_due']= $this->num_f($all_due-max($due,0), $show_currency, $business_details);
+                $output['previous_due'] = $this->num_f($all_due - max($due, 0), $show_currency, $business_details);
             }
 
             //Get payment details
@@ -6111,16 +6243,13 @@ class TransactionUtil extends Util
      */
     public function updateContactBalance($contact, $amount, $type = 'add')
     {
-        if (! is_object($contact)) {
-            $contact = Contact::findOrFail($contact);
-        }
+        $contact_id = is_object($contact) ? $contact->id : $contact;
 
         if ($type == 'add') {
-            $contact->balance += $amount;
+            Contact::where('id', $contact_id)->increment('balance', $amount);
         } elseif ($type == 'deduct') {
-            $contact->balance -= $amount;
+            Contact::where('id', $contact_id)->decrement('balance', $amount);
         }
-        $contact->save();
     }
 
     public function payContact($request, $format_data = true)
