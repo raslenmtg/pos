@@ -18,6 +18,13 @@ class BlogController extends Controller
                 'view' => 'blog.posts.gestion-stock-tunisie',
             ],
             [
+                'slug' => 'faire-le-point-fin-annee-gestion-commerciale',
+                'title' => 'Fin d’année : comment faire le point sur ses ventes, ses stocks et ses comptes avant de repartir ?',
+                'excerpt' => 'Comptes clients, règlements fournisseurs, caisse, dépenses et inventaire : une méthode concrète pour vérifier sa situation commerciale avant de commencer une nouvelle année.',
+                'category' => 'Gestion commerciale',
+                'view' => 'blog.posts.faire-le-point-fin-annee-gestion-commerciale',
+            ],
+            [
                 'slug' => 'logiciel-gestion-en-ligne-vs-local-tunisie',
                 'title' => 'Logiciel de gestion en ligne ou local en Tunisie : que choisir pour votre commerce ?',
                 'excerpt' => 'Comparer le coût total, l’accès, la continuité d’activité et la récupération des données avant de choisir un logiciel.',
