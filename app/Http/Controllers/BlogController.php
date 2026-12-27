@@ -18,6 +18,13 @@ class BlogController extends Controller
                 'view' => 'blog.posts.gestion-stock-tunisie',
             ],
             [
+                'slug' => 'preparer-controle-fiscal-documents-gestion-commerciale-tunisie',
+                'title' => 'Contrôle fiscal en Tunisie : comment préparer ses documents et ses informations commerciales ?',
+                'excerpt' => 'Factures, ventes, achats, comptes clients et fournisseurs, stock et justificatifs : les bons réflexes pour organiser les informations de son activité avec son comptable.',
+                'category' => 'Gestion commerciale',
+                'view' => 'blog.posts.preparer-controle-fiscal-documents-gestion-commerciale-tunisie',
+            ],
+            [
                 'slug' => 'faire-le-point-fin-annee-gestion-commerciale',
                 'title' => 'Fin d’année : comment faire le point sur ses ventes, ses stocks et ses comptes avant de repartir ?',
                 'excerpt' => 'Comptes clients, règlements fournisseurs, caisse, dépenses et inventaire : une méthode concrète pour vérifier sa situation commerciale avant de commencer une nouvelle année.',
