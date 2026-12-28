@@ -63,6 +63,33 @@ class ExampleTest extends TestCase
         $this->assertSame(2, (int) $result->day_of_week);
     }
 
+    public function test_sqlite_supports_grouped_invoice_ordering_and_overdue_dates(): void
+    {
+        $result = DB::selectOne("WITH transactions(id) AS (SELECT 1),
+            sales(invoice_no, transaction_date, grouped_invoice_id) AS (
+                SELECT 'INV-2', '2026-01-02', 1
+                UNION ALL
+                SELECT 'INV-1', '2026-01-01', 1
+            )
+            SELECT
+                (SELECT GROUP_CONCAT(cs.invoice_no, '|||') OVER (
+                    ORDER BY cs.transaction_date
+                    ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
+                )
+                FROM sales AS cs
+                WHERE cs.grouped_invoice_id = transactions.id
+                LIMIT 1) AS sales_invoices,
+                CASE
+                    WHEN 'days' = 'days'
+                        THEN date('2026-01-01', '+' || 30 || ' days') < date('2026-02-01')
+                    ELSE date('2026-01-01', '+' || 1 || ' months') < date('2026-02-01')
+                END AS is_overdue
+            FROM transactions");
+
+        $this->assertSame('INV-1|||INV-2', $result->sales_invoices);
+        $this->assertSame(1, (int) $result->is_overdue);
+    }
+
     public function test_upload_route_rejects_path_traversal(): void
     {
         $response = $this->get('/uploads/%2e%2e%2f.env');
