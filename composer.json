@@ -107,9 +107,7 @@
         "optimize-autoloader": true,
         "allow-plugins": {
             "ocramius/package-versions": true,
-            "php-http/discovery": true
-        },
-        "allowPlugins": {
+            "php-http/discovery": true,
             "wikimedia/composer-merge-plugin": true
         }
     },
