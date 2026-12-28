@@ -10,7 +10,7 @@ on:
       - feature/simplex-offline-foundation
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: offline-foundation-${{ github.ref }}
@@ -62,5 +62,35 @@ jobs:
           tools: composer:v2
           extensions: bcmath, ctype, curl, dom, fileinfo, gd, iconv, intl, json, mbstring, openssl, pdo, pdo_mysql, pdo_sqlite, sqlite3, tokenizer, xml, zip
           coverage: none
-      - name: Resolve the Laravel 12 desktop dependency graph without writing a lockfile
-        run: composer update --dry-run --no-install --no-scripts --no-interaction --prefer-dist
+      - name: Resolve and generate the reproducible dependency lockfile
+        run: composer update --no-install --no-scripts --no-interaction --prefer-dist
+      - name: Validate the generated lockfile and audit installed dependency versions
+        run: |
+          composer validate --no-check-publish
+          composer audit --locked
+      - name: Commit the lockfile to the offline branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/simplex-offline-foundation'
+        shell: bash
+        run: |
+          if git diff --quiet -- composer.lock; then
+            echo "composer.lock is already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add composer.lock
+          git commit -m "build: lock offline desktop dependencies"
+          git push
+      - name: Install the locked dependency graph
+        run: composer install --no-scripts --no-interaction --prefer-dist
+      - name: Boot Laravel and verify route registration
+        shell: bash
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+          mkdir -p database
+          touch database/database.sqlite
+          php artisan package:discover --ansi
+          php artisan route:list --no-ansi
+      - name: Run the current PHPUnit suite
+        run: vendor/bin/phpunit --no-coverage
