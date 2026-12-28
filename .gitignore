@@ -15,5 +15,4 @@ public/uploads/*
 storage/logs/laravel.log
 .phpunit.result.cache
 .claude/settings.local.json
-composer.lock
 storage/framework/cache/data/*
