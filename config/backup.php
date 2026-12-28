@@ -1,6 +1,6 @@
 <?php
 
-$include = [public_path('uploads'), base_path('.env')];
+$include = [storage_path('app/uploads'), base_path('.env')];
 
 
 
