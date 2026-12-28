@@ -82,7 +82,7 @@ use Illuminate\Support\Facades\Schema;
 
     Route::get('/', function () {
         if (config('offline.enabled') && config('offline.single_business')) {
-            $hasUsers = Schema::hasTable('users') && \\App\\User::query()->exists();
+            $hasUsers = Schema::hasTable('users') && \App\User::query()->exists();
 
             return $hasUsers
                 ? redirect()->route('login')
