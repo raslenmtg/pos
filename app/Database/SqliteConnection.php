@@ -1,8 +1,8 @@
 <?php
 
-namespace App\\Database;
+namespace App\Database;
 
-use Illuminate\\Database\\SQLiteConnection;
+use Illuminate\Database\SQLiteConnection;
 use PDO;
 
 class SqliteConnection extends SQLiteConnection
