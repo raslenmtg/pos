@@ -33,7 +33,7 @@ return new class extends Migration
             $table->boolean('enable_stock')->default(0);
             $table->decimal('alert_quantity', 22, 4)->default(0);
             $table->string('sku');
-            $table->enum('barcode_type', ['C39', 'C128', 'EAN-13', 'EAN-8', 'UPC-A', 'UPC-E', 'ITF-14']);
+            $table->enum('barcode_type', ['C39', 'C128', 'EAN13', 'EAN8', 'UPCA', 'UPCE'])->default('C128');
             $table->integer('created_by')->unsigned();
             $table->foreign('created_by')->references('id')->on('users')->onDelete('cascade');
             $table->timestamps();
