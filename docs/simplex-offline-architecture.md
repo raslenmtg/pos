@@ -7,9 +7,9 @@ Status: Accepted as the implementation direction; subject to build validation.
 
 Deliver three deployable targets without changing the SaaS production deployment:
 
-1. Existing web/SaaS application remains its own Laravel application and keeps MySQL.
-2. Windows desktop is a dedicated NativePHP Desktop v2 host application.
-3. Android/iOS are a separate NativePHP Mobile v4 host application.
+1. The existing `master` branch remains the SaaS application and keeps MySQL.
+2. This isolated feature branch becomes the Windows desktop product, using NativePHP Desktop v2.
+3. Android/iOS are a separate NativePHP Mobile v4 host application with its own Composer root.
 
 The desktop and mobile hosts may share extracted, framework-compatible Simplex business/domain code and tests. They must not share a Composer root that installs both NativePHP runtime packages.
 
@@ -21,16 +21,16 @@ Desktop v2 currently supports Laravel 11/12 and PHP 8.3/8.4. Mobile v4's documen
 
 ## Repository boundary
 
-The current root application is the SaaS application and must remain deployable independently. Work on this branch must not alter its production database defaults or force SQLite on SaaS.
+The `master` branch is the SaaS application and remains untouched. This feature branch is a separate product line: its root Laravel application will become the Windows desktop host. This avoids duplicating the entire legacy application just to create the first native target.
 
-The first native deliverable is Windows Desktop. Mobile is a separate host and follows only after the domain boundary and desktop workflows are proven.
+The first native deliverable is Windows Desktop. Mobile will be a separate host under `apps/mobile`, with its own Composer manifest/lock. Shared business logic will be extracted into `packages/simplex-core` only after it has stable tests and clear boundaries.
 
-Suggested monorepo layout (to be introduced incrementally, not as empty scaffolding):
+Target layout:
 
-- `apps/desktop`: NativePHP Desktop host, its own Composer manifest/lock and platform configuration.
-- `apps/mobile`: NativePHP Mobile host, its own Composer manifest/lock and platform configuration.
+- Repository root on this feature branch: NativePHP Desktop host.
+- `apps/mobile`: NativePHP Mobile host, independent Composer manifest/lock and platform configuration.
 - `packages/simplex-core`: extracted business rules and shared application services, with no NativePHP runtime dependency.
-- Existing root Laravel application: SaaS host, unchanged operationally.
+- `master`: SaaS host, unchanged operationally.
 
 Do not move controllers/models wholesale into a shared package. Extract business operations behind tested service interfaces in small slices. Keep host-specific authentication, sessions, routing, UI, printing, and file access in each host.
 
@@ -74,7 +74,7 @@ No release is marked complete until the relevant target-platform gates have actu
 
 ## Known blockers
 
-- Root `composer.json` targets Laravel 9 / PHP 8.0 and contains many packages that require individual compatibility review.
+- This branch's root `composer.json` targets Laravel 9 / PHP 8.0 and contains many packages that require individual compatibility review.
 - Root `.gitignore` originally ignored `composer.lock`; that ignore rule has now been removed on this branch. A lockfile still needs to be generated and validated by Composer.
 - No `.env.example` is tracked.
 - Existing tests do not characterize the financial and stock workflows.
