@@ -102,7 +102,9 @@ class BusinessController extends Controller
         $package_id = request()->package;
 
         $system_settings = System::getProperties(['superadmin_enable_register_tc', 'superadmin_register_tc'], true);
-        $this->sendFacebookApiEvent(request(), 'InitiateCheckout',['currency'=>'TND','value'=>90]);
+        if (! config('offline.enabled')) {
+            $this->sendFacebookApiEvent(request(), 'InitiateCheckout', ['currency' => 'TND', 'value' => 90]);
+        }
         return view('business.register', compact(
             'currencies',
             'timezone_list',
@@ -215,8 +217,10 @@ class BusinessController extends Controller
 
             DB::commit();
 
-            //Notify admin on Telegram (after commit, never blocks registration)
-            $this->businessUtil->notifyNewBusinessRegistered($business, $user, $business_location['mobile'] ?? null);
+            // Network notifications are not part of the standalone offline setup.
+            if (! config('offline.enabled')) {
+                $this->businessUtil->notifyNewBusinessRegistered($business, $user, $business_location['mobile'] ?? null);
+            }
 
             $customData = [
                 'content_name' => 'Business Registration',
@@ -230,7 +234,9 @@ class BusinessController extends Controller
                 'ln' => $user->last_name,
             ];
 
-            $this->sendFacebookApiEvent($request, 'Lead', $customData, $userData);
+            if (! config('offline.enabled')) {
+                $this->sendFacebookApiEvent($request, 'Lead', $customData, $userData);
+            }
 
             $output = ['success' => 1,
                 'msg' => __('business.business_created_succesfully'),
