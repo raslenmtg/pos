@@ -220,6 +220,5 @@ return [
         'Html' => Collective\Html\HtmlFacade::class,
         'Redis' => Illuminate\Support\Facades\Redis::class,
         'Menu' => Nwidart\Menus\Facades\Menu::class,
-        'Pesapal' => Knox\Pesapal\Facades\Pesapal::class,
     ])->toArray(),
 ];
