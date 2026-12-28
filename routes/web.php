@@ -80,7 +80,11 @@ use Illuminate\Support\Facades\Schema;
 
 
 
-    Route::get('/', function () {
+    Route::get('/uploads/{path}', [OfflineUploadController::class, 'show'])
+    ->where('path', '.*')
+    ->name('offline.uploads.show');
+
+Route::get('/', function () {
         if (config('offline.enabled') && config('offline.single_business')) {
             $hasUsers = Schema::hasTable('users') && \App\User::query()->exists();
 
