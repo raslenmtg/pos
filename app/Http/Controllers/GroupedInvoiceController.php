@@ -47,11 +47,12 @@ class GroupedInvoiceController extends Controller
             $is_admin = $this->businessUtil->is_admin(auth()->user());
 
             $salesInvoicesSql = DB::connection()->getDriverName() === 'sqlite'
-                ? "(SELECT GROUP_CONCAT(ordered_sales.invoice_no, '|||') FROM (
-                    SELECT cs.invoice_no FROM transactions AS cs
-                    WHERE cs.grouped_invoice_id = transactions.id
+                ? "(SELECT GROUP_CONCAT(cs.invoice_no, '|||') OVER (
                     ORDER BY cs.transaction_date
-                ) AS ordered_sales)"
+                    ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
+                ) FROM transactions AS cs
+                    WHERE cs.grouped_invoice_id = transactions.id
+                    LIMIT 1)"
                 : "(SELECT GROUP_CONCAT(cs.invoice_no ORDER BY cs.transaction_date SEPARATOR '|||')
                     FROM transactions AS cs WHERE cs.grouped_invoice_id = transactions.id)";
 
