@@ -13,7 +13,8 @@ return new class extends Migration
      */
     public function up()
     {
-        if (! Schema::hasColumn('transactions', 'adjustment_type')) {
+        if (DB::getDriverName() !== 'mysql' || ! Schema::hasColumn('transactions', 'adjustment_type')) {
+            // SQLite stores this enum-like field as TEXT already.
             return;
         }
 
