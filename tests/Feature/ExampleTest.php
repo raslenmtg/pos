@@ -38,7 +38,7 @@ class ExampleTest extends TestCase
             $response = $this->get('/uploads/test-offline-upload.txt');
 
             $response->assertOk();
-            $this->assertInstanceOf(\\Symfony\\Component\\HttpFoundation\\BinaryFileResponse::class, $response->baseResponse);
+            $this->assertInstanceOf(\Symfony\Component\HttpFoundation\BinaryFileResponse::class, $response->baseResponse);
             $this->assertSame(realpath($expectedPath), realpath($response->baseResponse->getFile()->getPathname()));
             $this->assertSame('offline-upload-ok', file_get_contents($expectedPath));
         } finally {
