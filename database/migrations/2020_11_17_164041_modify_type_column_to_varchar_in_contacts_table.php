@@ -14,7 +14,10 @@ return new class extends Migration
     public function up()
     {
         if (DB::getDriverName() === 'mysql') {
+            if (DB::getDriverName() === 'mysql') {
             DB::statement('ALTER TABLE contacts MODIFY COLUMN `type` VARCHAR(191) NOT NULL');
+        }
+        // SQLite stores enum columns as strings already.
         }
         // SQLite stores enum columns as strings already.
 
