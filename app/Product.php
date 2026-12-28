@@ -48,7 +48,7 @@ class Product extends Model
     public function getImagePathAttribute()
     {
         if (! empty($this->image)) {
-            $image_path = public_path('uploads').'/'.config('constants.product_img_path').'/'.$this->image;
+            $image_path = uploads_path(config('constants.product_img_path').'/'.$this->image);
         } else {
             $image_path = null;
         }
