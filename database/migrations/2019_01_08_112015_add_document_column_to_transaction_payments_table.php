@@ -46,7 +46,7 @@ return new class extends Migration
         $files = scandir(storage_path('app/public/'.$dir));
         // Identify directories
         $source = storage_path('app/public/'.$dir.'/');
-        $destination = public_path('uploads/'.$dir.'/');
+        $destination = uploads_path($dir.'/');
 
         if (! file_exists($destination)) {
             @mkdir($destination, 0775, true);
