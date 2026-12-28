@@ -1,20 +1,22 @@
 <?php
 
-namespace Tests\Feature;
+namespace Tests\\Feature;
 
-use Tests\TestCase;
+use Tests\\TestCase;
 
 class ExampleTest extends TestCase
 {
-    /**
-     * A basic test example.
-     *
-     * @return void
-     */
-    public function testBasicTest()
+    public function test_first_launch_redirects_to_local_business_setup(): void
     {
         $response = $this->get('/');
 
-        $response->assertStatus(200);
+        $response->assertRedirect(route('business.getRegister'));
+    }
+
+    public function test_login_page_is_renderable(): void
+    {
+        $response = $this->get('/login');
+
+        $response->assertOk();
     }
 }
