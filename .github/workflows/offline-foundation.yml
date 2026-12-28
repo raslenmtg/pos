@@ -1,9 +1,10 @@
 name: Offline foundation checks
 
 on:
+  workflow_dispatch:
   pull_request:
     branches:
-      - feature/simplex-offline-foundation
+      - master
   push:
     branches:
       - feature/simplex-offline-foundation
