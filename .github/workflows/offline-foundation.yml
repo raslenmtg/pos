@@ -54,6 +54,7 @@ jobs:
   composer-resolution:
     name: Desktop dependency resolution (PHP 8.4)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
@@ -82,7 +83,9 @@ jobs:
           git commit -m "build: lock offline desktop dependencies"
           git push
       - name: Install the locked dependency graph
-        run: composer install --no-scripts --no-interaction --prefer-dist
+        env:
+          COMPOSER_PROCESS_TIMEOUT: 300
+        run: composer install --no-scripts --no-interaction --prefer-dist --no-progress
       - name: Boot Laravel and verify route registration
         shell: bash
         run: |
