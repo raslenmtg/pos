@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\System;
+use App\Database\SqliteConnection;
+use Illuminate\Database\Connection;
 use App\Utils\ModuleUtil;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
