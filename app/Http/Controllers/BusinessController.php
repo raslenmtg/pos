@@ -198,11 +198,13 @@ class BusinessController extends Controller
 
             $business = $this->businessUtil->createNewBusiness($business_details);
 
-            try {
-                $superadminBase = new \Modules\Superadmin\Http\Controllers\BaseController();
-                $superadminBase->_add_subscription($business->id, 4, 'offline', 001, 1, true);
-            } catch (\Exception $ex) {
-               \Log::error('Error while adding subscription for business ID: '.($business->id ?? 'unknown').". Message: ".$ex->getMessage());
+            if (! config('offline.enabled')) {
+                try {
+                    $superadminBase = new \\Modules\\Superadmin\\Http\\Controllers\\BaseController();
+                    $superadminBase->_add_subscription($business->id, 4, 'offline', 1, 1, true);
+                } catch (\\Throwable $ex) {
+                    \\Log::error('Error while adding subscription for business ID: '.($business->id ?? 'unknown').". Message: ".$ex->getMessage());
+                }
             }
 
             //Update user with business id
