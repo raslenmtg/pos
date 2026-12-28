@@ -18,7 +18,11 @@ return new class extends Migration
             $table->text('combo_variations')->nullable()->comment('Contains the combo variation details');
         });
 
-        DB::statement("ALTER TABLE `products` CHANGE `type` `type` ENUM('single','variable','modifier','combo') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL;");
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE `products` CHANGE `type` `type` ENUM('single','variable','modifier','combo') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT NULL;");
+        }
+        // SQLite stores enum columns as strings and the base schema includes
+        // every supported product type.
 
         Schema::table('transaction_sell_lines', function (Blueprint $table) {
             $table->string('children_type')
