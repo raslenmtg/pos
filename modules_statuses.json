@@ -5,7 +5,7 @@
     "Cms": true,
     "Connector": false,
     "Crm": true,
-    "Ecommerce": true,
+    "Ecommerce": false,
     "FieldForce": true,
     "Manufacturing": true,
     "ProductCatalogue": true,
