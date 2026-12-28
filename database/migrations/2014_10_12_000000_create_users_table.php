@@ -18,9 +18,9 @@ return new class extends Migration
             $table->string('surname');
             $table->string('first_name');
             $table->string('last_name')->nullable();
-            $table->string('username')->unique();
+            $table->string('username')->nullable()->unique();
             $table->string('email')->nullable();
-            $table->string('password');
+            $table->string('password')->nullable();
             $table->char('language', 7)->default('en');
             $table->rememberToken();
             $table->softDeletes();
