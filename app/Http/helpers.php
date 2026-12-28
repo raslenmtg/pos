@@ -143,3 +143,38 @@ if (! function_exists('str_ordinal')) {
         return number_format($number).$suffix;
     }
 }
+
+
+/**
+ * Return the persistent uploads directory for the standalone desktop app.
+ *
+ * NativePHP maps Laravel's storage_path() to the per-user application-data
+ * directory, so uploaded business data survives app updates and reinstalls.
+ */
+if (! function_exists('uploads_path')) {
+    function uploads_path($path = '')
+    {
+        $root = storage_path('app/uploads');
+
+        if ($path === '' || $path === null) {
+            return $root;
+        }
+
+        $relative = ltrim(str_replace(['/', '\\\\'], DIRECTORY_SEPARATOR, $path), DIRECTORY_SEPARATOR);
+
+        return $root.DIRECTORY_SEPARATOR.$relative;
+    }
+}
+
+if (! function_exists('ensure_uploads_directory')) {
+    function ensure_uploads_directory($path = '')
+    {
+        $directory = uploads_path($path);
+
+        if (! is_dir($directory)) {
+            mkdir($directory, 0775, true);
+        }
+
+        return $directory;
+    }
+}
