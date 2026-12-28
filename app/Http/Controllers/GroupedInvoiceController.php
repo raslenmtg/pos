@@ -46,6 +46,15 @@ class GroupedInvoiceController extends Controller
         if (request()->ajax()) {
             $is_admin = $this->businessUtil->is_admin(auth()->user());
 
+            $salesInvoicesSql = DB::connection()->getDriverName() === 'sqlite'
+                ? "(SELECT GROUP_CONCAT(ordered_sales.invoice_no, '|||') FROM (
+                    SELECT cs.invoice_no FROM transactions AS cs
+                    WHERE cs.grouped_invoice_id = transactions.id
+                    ORDER BY cs.transaction_date
+                ) AS ordered_sales)"
+                : "(SELECT GROUP_CONCAT(cs.invoice_no ORDER BY cs.transaction_date SEPARATOR '|||')
+                    FROM transactions AS cs WHERE cs.grouped_invoice_id = transactions.id)";
+
             $groupedInvoices = Transaction::leftJoin('contacts', 'transactions.contact_id', '=', 'contacts.id')
                 ->leftJoin('business_locations AS bl', 'transactions.location_id', '=', 'bl.id')
                 ->where('transactions.business_id', $business_id)
@@ -60,7 +69,7 @@ class GroupedInvoiceController extends Controller
                     DB::raw("IF(contacts.contact_type = 'business', contacts.supplier_business_name, contacts.name) as contact_name"),
                     'bl.name as location_name',
                     DB::raw(self::PAID_FROM_SALES_SQL . ' as total_paid'),
-                    DB::raw("(SELECT GROUP_CONCAT(cs.invoice_no ORDER BY cs.transaction_date SEPARATOR '|||') FROM transactions AS cs WHERE cs.grouped_invoice_id = transactions.id) as sales_invoices")
+                    DB::raw($salesInvoicesSql . ' as sales_invoices')
                 );
 
             $permitted_locations = auth()->user()->permitted_locations();
