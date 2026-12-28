@@ -384,11 +384,13 @@
               <td><span class="display_currency pull-right" >{{ $purchase->additional_expense_value_4 }}</span></td>
             </tr>
           @endif
+          @if($purchase->timbre_amount > 0)
           <tr>
             <th>Timbre fiscale:</th>
             <td>(+)</td>
-            <td><span class="display_currency pull-right" data-currency_symbol="true" >1</span></td>
+            <td><span class="display_currency pull-right" data-currency_symbol="true" >{{ $purchase->timbre_amount }}</span></td>
           </tr>
+          @endif
           @php
             $purchaseTaxCodes = [
                 "RS3_000001" => 20, "RS8_000001" => 20, "RS6_000001" => 2.5, "RS6_000002" => 2.5,
@@ -400,8 +402,7 @@
             $rs_rate = $purchaseTaxCodes[$purchase->code_rs] ?? 0;
             $amount_rs = 0;
             if($rs_rate > 0) {
-                $business_details = session('business');
-                $timbre_value = (!empty($business_details['enable_timbre']) && $business_details['enable_timbre'] == 1) ? ($business_details['timbre_value'] ?? 0) : 0;
+                $timbre_value = (float) $purchase->timbre_amount;
                  if($rs_rate < 100) {
                      $base_amount = ($purchase->final_total - $timbre_value) / (1 - ($rs_rate/100));
                      $amount_rs = $base_amount * ($rs_rate/100);

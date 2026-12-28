@@ -19,9 +19,10 @@
 	<input type="hidden" id="p_symbol" value="{{$currency_details->symbol}}">
 	<input type="hidden" id="p_thousand" value="{{$currency_details->thousand_separator}}">
 	<input type="hidden" id="p_decimal" value="{{$currency_details->decimal_separator}}">
-	@if($business_details->enable_timbre)
-		<input type="hidden" id="timbre_value" value="{{ $business_details->timbre_value }}">
-	@endif
+	@php
+		$timbre_amount = (float) ($business_details->timbre_value ?: 1);
+	@endphp
+	<input type="hidden" id="timbre_value" value="{{ $timbre_amount }}" data-amount="{{ $timbre_amount }}">
 
 	@include('layouts.partials.error')
 
@@ -370,15 +371,13 @@
 						<span id="tax_calculated_amount" class="display_currency">0</span>
 					</td>
 				</tr>
-				@if($business_details->enable_timbre)
 				<tr>
 					<td colspan="3">&nbsp;</td>
 					<td>
-						<b>Timbre fiscale:</b>(+)
-						<span id="timbre_calculated_amount" class="display_currency">{{ $business_details->timbre_value }}</span>
+						<label>{!! Form::checkbox('apply_timbre', 1, true, ['class' => 'input-icheck', 'id' => 'apply_timbre']); !!} <b>Timbre fiscale:</b></label> (+)
+						<span id="timbre_calculated_amount" class="display_currency">{{ $timbre_amount }}</span>
 					</td>
 				</tr>
-				@endif
 
 				<tr>
 					<td colspan="4">
@@ -806,6 +805,14 @@
 			if ($('#is_rs').length && $('#is_rs').is(':checked')) {
 				calculatePurchaseRSDeduction();
 			}
+		});
+
+		// Timbre fiscal is optional (e.g. not applied for international suppliers)
+		$('#apply_timbre').on('ifChanged', function() {
+		  var amount = this.checked ? $('#timbre_value').data('amount') : 0;
+		  $('#timbre_value').val(amount);
+		  $('#timbre_calculated_amount').text(__currency_trans_from_en(amount, true, true));
+		  update_grand_total();
 		});
 
 		$('#is_rs').on('ifChecked', function() {
