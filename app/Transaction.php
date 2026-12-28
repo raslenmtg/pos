@@ -3,6 +3,7 @@
 namespace App;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 class Transaction extends Model
 {
@@ -353,10 +354,41 @@ class Transaction extends Model
 
     public function scopeOverDue($query)
     {
-        return $query->whereIn('transactions.payment_status', ['due', 'partial'])
-                    ->whereNotNull('transactions.pay_term_number')
-                    ->whereNotNull('transactions.pay_term_type')
-                    ->whereRaw("IF(transactions.pay_term_type='days', DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number DAY) < CURDATE(), DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number MONTH) < CURDATE())");
+        $query->whereIn('transactions.payment_status', ['due', 'partial'])
+            ->whereNotNull('transactions.pay_term_number')
+            ->whereNotNull('transactions.pay_term_type');
+
+        if (DB::connection()->getDriverName() === 'sqlite') {
+            $today = now()->toDateString();
+
+            return $query->whereRaw("CASE
+                WHEN transactions.pay_term_type = 'days'
+                    THEN date(transactions.transaction_date, '+' || transactions.pay_term_number || ' days') < date(?)
+                ELSE date(transactions.transaction_date, '+' || transactions.pay_term_number || ' months') < date(?)
+            END", [$today, $today]);
+        }
+
+        return $query->whereRaw("IF(transactions.pay_term_type='days', DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number DAY) < CURDATE(), DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number MONTH) < CURDATE())");
+    }
+
+    public function scopeDueWithinDays($query, int $days = 7)
+    {
+        $today = now()->toDateString();
+
+        if (DB::connection()->getDriverName() === 'sqlite') {
+            return $query->whereRaw("date(
+                transactions.transaction_date,
+                '+' || CASE
+                    WHEN transactions.pay_term_type = 'days' THEN transactions.pay_term_number
+                    ELSE 30 * transactions.pay_term_number
+                END || ' days'
+            ) <= date(?, ?)", [$today, '+'.$days.' days']);
+        }
+
+        return $query->whereRaw(
+            "DATEDIFF(DATE_ADD(transactions.transaction_date, INTERVAL IF(transactions.pay_term_type = 'days', transactions.pay_term_number, 30 * transactions.pay_term_number) DAY), ?) <= ?",
+            [$today, $days]
+        );
     }
 
     public static function sell_statuses()
