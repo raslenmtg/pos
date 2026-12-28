@@ -367,8 +367,6 @@ class PurchaseController extends Controller
             $transaction_data['shipping_charges'] = $this->productUtil->num_uf($transaction_data['shipping_charges'], $currency_details) ;
             $transaction_data['final_total'] = $this->productUtil->num_uf($transaction_data['final_total'], $currency_details) ;
 
-            $transaction_data['timbre_amount'] = $request->has('apply_timbre') ? $this->getTimbreAmount($business_id) : 0;
-
             $transaction_data['business_id'] = $business_id;
             $transaction_data['created_by'] = $user_id;
             $transaction_data['type'] = 'purchase';
@@ -653,8 +651,14 @@ class PurchaseController extends Controller
             ->get()
             ->keyBy('id');
 
+        $has_timbre = $purchase->purchaseHasTimbre(
+            (float) ($business_details->timbre_value ?: 1),
+            (float) $this->purchaseGetRSRate($purchase->code_rs)
+        );
+
         return view('purchase.edit')
             ->with(compact(
+                'has_timbre',
                 'taxes',
                 'purchase',
                 'orderStatuses',
@@ -752,11 +756,6 @@ class PurchaseController extends Controller
             $update_data['shipping_charges'] = $this->productUtil->num_uf($update_data['shipping_charges'], $currency_details) * $exchange_rate;
             $update_data['final_total'] = $this->productUtil->num_uf($update_data['final_total'], $currency_details) * $exchange_rate;
             //unformat input values ends
-
-            //Keep the amount already saved on this purchase, if any
-            $update_data['timbre_amount'] = $request->has('apply_timbre')
-                ? ($transaction->timbre_amount > 0 ? $transaction->timbre_amount : $this->getTimbreAmount($business_id))
-                : 0;
 
             $update_data['custom_field_1'] = $request->input('custom_field_1', null);
             $update_data['custom_field_2'] = $request->input('custom_field_2', null);
@@ -1826,14 +1825,6 @@ class PurchaseController extends Controller
         ]);
 
         return implode(', ', $addressParts);
-    }
-
-    /**
-     * Timbre fiscal amount for a purchase (1 DT when the business has no value set).
-     */
-    private function getTimbreAmount($business_id)
-    {
-        return (float) (\App\Business::where('id', $business_id)->value('timbre_value') ?: 1);
     }
 
     /**

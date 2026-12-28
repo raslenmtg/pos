@@ -20,8 +20,7 @@
   <input type="hidden" id="p_thousand" value="{{$currency_details->thousand_separator}}">
   <input type="hidden" id="p_decimal" value="{{$currency_details->decimal_separator}}">
   @php
-    $has_timbre = $purchase->timbre_amount > 0;
-    $timbre_amount = (float) ($has_timbre ? $purchase->timbre_amount : ($business_details->timbre_value ?: 1));
+    $timbre_amount = (float) ($business_details->timbre_value ?: 1);
   @endphp
   <input type="hidden" id="timbre_value" value="{{ $has_timbre ? $timbre_amount : 0 }}" data-amount="{{ $timbre_amount }}">
 

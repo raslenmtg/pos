@@ -408,5 +408,29 @@ class Transaction extends Model
         return $sales_orders;
     }
 
-   
+    /**
+     * Whether a saved purchase included the timbre fiscal. It is not stored, so it is
+     * deduced: saved total minus the total without timbre (after RS) equals the timbre.
+     */
+    public function purchaseHasTimbre($timbre, $rs_rate = 0)
+    {
+        $subtotal = $this->purchase_lines->sum(function ($line) {
+            return $line->quantity * $line->purchase_price_inc_tax;
+        });
+
+        $discount = 0;
+        if ($this->discount_type == 'fixed') {
+            $discount = $this->discount_amount;
+        } elseif ($this->discount_type == 'percentage') {
+            $discount = $subtotal * $this->discount_amount / 100;
+        }
+
+        $total = $subtotal - $discount + $this->tax_amount + $this->shipping_charges
+            + $this->additional_expense_value_1 + $this->additional_expense_value_2
+            + $this->additional_expense_value_3 + $this->additional_expense_value_4;
+
+        $difference = $this->final_total - $total * (1 - $rs_rate / 100);
+
+        return abs($difference - $timbre) < $timbre / 2;
+    }
 }
