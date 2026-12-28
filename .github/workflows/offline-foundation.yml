@@ -95,5 +95,7 @@ jobs:
           touch database/database.sqlite
           php artisan package:discover --ansi
           php artisan route:list --no-ansi
+      - name: Apply the full schema to a fresh SQLite database
+        run: php artisan migrate:fresh --force --no-interaction
       - name: Run the current PHPUnit suite
         run: vendor/bin/phpunit --no-coverage
