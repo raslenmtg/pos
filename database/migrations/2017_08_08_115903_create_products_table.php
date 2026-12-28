@@ -31,7 +31,7 @@ return new class extends Migration
             $table->foreign('tax')->references('id')->on('tax_rates');
             $table->enum('tax_type', ['inclusive', 'exclusive']);
             $table->boolean('enable_stock')->default(0);
-            $table->decimal('alert_quantity', 22, 4)->default(0);
+            $table->decimal('alert_quantity', 22, 4)->nullable()->default(0);
             $table->string('sku');
             $table->enum('barcode_type', ['C39', 'C128', 'EAN13', 'EAN8', 'UPCA', 'UPCE'])->default('C128');
             $table->integer('created_by')->unsigned();
