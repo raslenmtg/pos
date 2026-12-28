@@ -32,12 +32,18 @@ class ExampleTest extends TestCase
     {
         Storage::disk('local')->put('test-offline-upload.txt', 'offline-upload-ok');
 
-        $response = $this->get('/uploads/test-offline-upload.txt');
+        $expectedPath = Storage::disk('local')->path('test-offline-upload.txt');
 
-        $response->assertOk();
-        $response->assertSee('offline-upload-ok');
+        try {
+            $response = $this->get('/uploads/test-offline-upload.txt');
 
-        Storage::disk('local')->delete('test-offline-upload.txt');
+            $response->assertOk();
+            $this->assertInstanceOf(\\Symfony\\Component\\HttpFoundation\\BinaryFileResponse::class, $response->baseResponse);
+            $this->assertSame(realpath($expectedPath), realpath($response->baseResponse->getFile()->getPathname()));
+            $this->assertSame('offline-upload-ok', file_get_contents($expectedPath));
+        } finally {
+            Storage::disk('local')->delete('test-offline-upload.txt');
+        }
     }
 
     public function test_upload_route_rejects_path_traversal(): void
