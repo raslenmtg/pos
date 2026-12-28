@@ -86,7 +86,7 @@
     {{-- HEADER --}}
     <div class="top">
         <div>
-            @if(!empty($business->logo) && file_exists(public_path('uploads/business_logos/'.$business->logo)))
+            @if(!empty($business->logo) && file_exists(uploads_path('business_logos/'.$business->logo)))
                 <img class="logo" src="{{ asset('uploads/business_logos/'.$business->logo) }}" alt="">
             @endif
             <div class="biz-name">{{ $business->name }}</div>
