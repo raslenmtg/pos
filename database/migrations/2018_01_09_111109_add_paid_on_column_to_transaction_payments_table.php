@@ -15,7 +15,7 @@ return new class extends Migration
     {
         Schema::table('transaction_payments', function (Blueprint $table) {
             $table->dateTime('paid_on')->nullable()->after('bank_account_number');
-            $table->integer('created_by')->after('paid_on');
+            $table->integer('created_by')->nullable()->after('paid_on');
 
             //Indexing
             $table->index('created_by');
