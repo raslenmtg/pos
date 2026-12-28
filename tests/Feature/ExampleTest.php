@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
@@ -13,10 +14,36 @@ class ExampleTest extends TestCase
         $response->assertRedirect(route('business.getRegister'));
     }
 
+    public function test_first_run_business_registration_page_is_renderable(): void
+    {
+        $response = $this->get(route('business.getRegister'));
+
+        $response->assertOk();
+    }
+
     public function test_login_page_is_renderable(): void
     {
         $response = $this->get('/login');
 
         $response->assertOk();
+    }
+
+    public function test_uploads_are_served_from_persistent_local_storage(): void
+    {
+        Storage::disk('local')->put('test-offline-upload.txt', 'offline-upload-ok');
+
+        $response = $this->get('/uploads/test-offline-upload.txt');
+
+        $response->assertOk();
+        $response->assertSee('offline-upload-ok');
+
+        Storage::disk('local')->delete('test-offline-upload.txt');
+    }
+
+    public function test_upload_route_rejects_path_traversal(): void
+    {
+        $response = $this->get('/uploads/%2e%2e%2f.env');
+
+        $response->assertNotFound();
     }
 }
