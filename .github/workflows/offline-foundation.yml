@@ -65,7 +65,7 @@ jobs:
         with:
           php-version: '8.4'
           tools: composer:v2
-          extensions: bcmath, ctype, curl, dom, fileinfo, gd, iconv, intl, json, mbstring, openssl, pdo, pdo_mysql, pdo_sqlite, sqlite3, tokenizer, xml, zip
+          extensions: bcmath, ctype, curl, dom, fileinfo, gd, iconv, intl, json, mbstring, openssl, pdo, pdo_mysql, pdo_sqlite, sodium, sqlite3, tokenizer, xml, zip
           coverage: none
       - name: Resolve and generate the reproducible dependency lockfile
         run: composer update --no-install --no-scripts --no-interaction --prefer-dist
@@ -175,6 +175,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: simplex-offline-windows-x64
-          path: nativephp/electron/dist/
+          path: vendor/nativephp/desktop/resources/build/
           if-no-files-found: error
           retention-days: 14
