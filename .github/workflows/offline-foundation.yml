@@ -90,16 +90,32 @@ jobs:
         env:
           COMPOSER_PROCESS_TIMEOUT: 300
         run: composer install --no-scripts --no-interaction --prefer-dist --no-progress
-      - name: Install NativePHP Desktop runtime
-        run: php artisan native:install --force --no-interaction --installer=npm
-      - name: Boot Laravel and verify route registration
+      - name: Prepare the Laravel environment and discover packages
         shell: bash
         run: |
           cp .env.example .env
           php artisan key:generate --force
+          php artisan package:discover --ansi
+      - name: Install NativePHP Desktop runtime
+        run: php artisan native:install --force --no-interaction --installer=npm
+      - name: Commit NativePHP installer scaffolding
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/simplex-offline-foundation'
+        shell: bash
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "NativePHP scaffolding is already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "build: add NativePHP desktop scaffolding"
+          git push
+      - name: Boot Laravel and verify route registration
+        shell: bash
+        run: |
           mkdir -p database
           touch database/database.sqlite
-          php artisan package:discover --ansi
           php artisan route:list --no-ansi
       - name: Apply the full schema to a fresh SQLite database
         run: php artisan migrate:fresh --force --no-interaction
