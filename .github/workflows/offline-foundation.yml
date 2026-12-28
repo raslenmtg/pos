@@ -8,13 +8,16 @@ on:
   push:
     branches:
       - feature/simplex-offline-foundation
+    paths-ignore:
+      - config/nativephp.php
+      - app/Providers/NativeAppServiceProvider.php
 
 permissions:
   contents: write
 
 concurrency:
   group: offline-foundation-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   php-lint:
@@ -102,7 +105,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/feature/simplex-offline-foundation'
         shell: bash
         run: |
-          git add config/nativephp.php app/Providers/NativeAppServiceProvider.php composer.json
+          git add config/nativephp.php app/Providers/NativeAppServiceProvider.php
           if git diff --cached --quiet; then
             echo "NativePHP scaffolding is already current."
             exit 0
