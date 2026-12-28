@@ -14,7 +14,10 @@ return new class extends Migration
      */
     public function up()
     {
-        DB::statement('ALTER TABLE bookings MODIFY COLUMN `booking_status` VARCHAR(191) NOT NULL;');
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement('ALTER TABLE bookings MODIFY COLUMN `booking_status` VARCHAR(191) NOT NULL;');
+        }
+        // SQLite stores this status as text already.
         Schema::table('bookings', function (Blueprint $table) {
             $table->index('booking_status');
         });
