@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: offline-foundation-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   php-lint:
     name: PHP 8.4 syntax
@@ -26,14 +30,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mapfile -d '' files < <(git ls-files -z '*.php')
-          for file in "${files[@]}"; do
-            php -l "$file" >/dev/null || {
-              echo "PHP syntax error: $file"
+          git ls-files -z '*.php' | xargs -0 -r -n 1 -P 8 sh -c '
+            php -l "$1" >/dev/null || {
+              echo "PHP syntax error: $1"
               exit 1
             }
-          done
-          echo "Syntax OK for ${#files[@]} tracked PHP files."
+          ' _
+          echo "PHP syntax checks passed."
 
   composer-manifest:
     name: Composer manifest validation
