@@ -28,7 +28,7 @@
     },
     "autoload": {
         "psr-4": {
-            "Nwidart\\\\Menus\\\\": "src/"
+            "Nwidart\\Menus\\": "src/"
         }
     },
     "extra": {
