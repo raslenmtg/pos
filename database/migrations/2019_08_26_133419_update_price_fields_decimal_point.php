@@ -12,7 +12,13 @@ return new class extends Migration
      */
     public function up()
     {
-        //Get all columns with type decimal(20, 2)
+        // SQLite does not enforce DECIMAL precision or scale. Its NUMERIC
+        // affinity already accepts the 4-decimal values used by the POS.
+        if (DB::getDriverName() !== 'mysql') {
+            return;
+        }
+
+        // Get all columns with type decimal(20, 2)
         $db_name = env('DB_DATABASE');
 
         $columns = DB::select("SELECT distinct table_name, 
