@@ -12,8 +12,8 @@ class GeminiOcrService
 
     public function __construct()
     {
-        $this->apiKey = config('services.gemini.api_key');
-        $this->model  = config('services.gemini.model', 'gemini-1.5-flash');
+        $this->apiKey = (string) config('services.gemini.api_key', '');
+        $this->model  = (string) config('services.gemini.model', 'gemini-2.5-flash');
     }
 
     /**
@@ -26,6 +26,17 @@ class GeminiOcrService
      */
     public function extractAndMap(string $imagePath, array $catalog): array
     {
+        // OCR is an optional online integration. The offline desktop must boot
+        // and operate without an API key or network access.
+        if ($this->apiKey === '') {
+            Log::notice('Gemini OCR is unavailable: no API key is configured.');
+            return [];
+        }
+
+        if (! is_file($imagePath) || ! is_readable($imagePath)) {
+            Log::warning('GeminiOcrService: Invoice file is missing or unreadable.');
+            return [];
+        }
 
         $imageData = base64_encode(file_get_contents($imagePath));
         $mimeType  = mime_content_type($imagePath);
