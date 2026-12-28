@@ -1,6 +1,6 @@
 <?php
 
-namespace App\\Database;
+namespace App\Database;
 
 use DateTimeImmutable;
 use PDO;
@@ -14,7 +14,7 @@ class SqliteCompatibility
     public static function register(PDO $pdo): void
     {
         if (! method_exists($pdo, 'sqliteCreateFunction')) {
-            throw new \\RuntimeException('The SQLite PDO extension is required for Simplex Offline.');
+            throw new \RuntimeException('The SQLite PDO extension is required for Simplex Offline.');
         }
 
         self::$registeredConnections ??= new WeakMap();
