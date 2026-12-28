@@ -16,3 +16,7 @@ storage/logs/laravel.log
 .phpunit.result.cache
 .claude/settings.local.json
 storage/framework/cache/data/*
+
+# Local offline business data must never be committed.
+database/*.sqlite
+database/*.sqlite-*
