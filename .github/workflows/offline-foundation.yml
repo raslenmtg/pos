@@ -149,6 +149,13 @@ jobs:
         env:
           COMPOSER_PROCESS_TIMEOUT: 300
         run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Verify SQLite migrations and tests on Windows
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force database | Out-Null
+          New-Item -ItemType File -Force database/database.sqlite | Out-Null
+          php artisan migrate:fresh --force --no-interaction
+          vendor/bin/phpunit --no-coverage
       - name: Install NativePHP Desktop
         run: php artisan native:install --force --no-interaction --installer=npm
       - name: Set production environment for packaging
