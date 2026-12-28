@@ -408,5 +408,54 @@ class Transaction extends Model
         return $sales_orders;
     }
 
-   
+    /**
+     * Timbre fiscal saved inside tax_amount on a purchase (0 when none).
+     */
+    public function timbreInTaxAmount($timbre)
+    {
+        $extra = $this->tax_amount - $this->purchaseOrderTax();
+
+        return abs($extra - $timbre) < $timbre / 2 ? $timbre : 0;
+    }
+
+    /**
+     * Whether a saved purchase included the timbre fiscal. Purchases saved before the
+     * timbre went into tax_amount only have it in final_total (after RS).
+     */
+    public function purchaseHasTimbre($timbre, $rs_rate = 0)
+    {
+        if ($this->timbreInTaxAmount($timbre) > 0) {
+            return true;
+        }
+
+        $total = $this->purchaseSubtotalAfterDiscount() + $this->purchaseOrderTax() + $this->shipping_charges
+            + $this->additional_expense_value_1 + $this->additional_expense_value_2
+            + $this->additional_expense_value_3 + $this->additional_expense_value_4;
+
+        $difference = $this->final_total - $total * (1 - $rs_rate / 100);
+
+        return abs($difference - $timbre) < $timbre / 2;
+    }
+
+    private function purchaseSubtotalAfterDiscount()
+    {
+        $subtotal = $this->purchase_lines->sum(function ($line) {
+            return $line->quantity * $line->purchase_price_inc_tax;
+        });
+
+        if ($this->discount_type == 'fixed') {
+            return $subtotal - $this->discount_amount;
+        }
+
+        if ($this->discount_type == 'percentage') {
+            return $subtotal - $subtotal * $this->discount_amount / 100;
+        }
+
+        return $subtotal;
+    }
+
+    private function purchaseOrderTax()
+    {
+        return $this->tax ? $this->purchaseSubtotalAfterDiscount() * $this->tax->amount / 100 : 0;
+    }
 }

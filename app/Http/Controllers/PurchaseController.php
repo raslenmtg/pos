@@ -367,6 +367,11 @@ class PurchaseController extends Controller
             $transaction_data['shipping_charges'] = $this->productUtil->num_uf($transaction_data['shipping_charges'], $currency_details) ;
             $transaction_data['final_total'] = $this->productUtil->num_uf($transaction_data['final_total'], $currency_details) ;
 
+            //Timbre fiscal is saved in tax_amount (final_total already includes it)
+            if ($request->has('apply_timbre')) {
+                $transaction_data['tax_amount'] += $this->getTimbreAmount($business_id);
+            }
+
             $transaction_data['business_id'] = $business_id;
             $transaction_data['created_by'] = $user_id;
             $transaction_data['type'] = 'purchase';
@@ -498,12 +503,14 @@ class PurchaseController extends Controller
 
         $payment_methods = $this->productUtil->payment_types($purchase->location_id, true);
 
+        //tax_amount also holds the timbre, which is shown on its own line
+        $order_tax = $purchase->tax_amount - $purchase->timbreInTaxAmount($this->getTimbreAmount($business_id));
         $purchase_taxes = [];
         if (! empty($purchase->tax)) {
             if ($purchase->tax->is_tax_group) {
-                $purchase_taxes = $this->transactionUtil->sumGroupTaxDetails($this->transactionUtil->groupTaxDetails($purchase->tax, $purchase->tax_amount));
+                $purchase_taxes = $this->transactionUtil->sumGroupTaxDetails($this->transactionUtil->groupTaxDetails($purchase->tax, $order_tax));
             } else {
-                $purchase_taxes[$purchase->tax->name] = $purchase->tax_amount;
+                $purchase_taxes[$purchase->tax->name] = $order_tax;
             }
         }
 
@@ -651,8 +658,14 @@ class PurchaseController extends Controller
             ->get()
             ->keyBy('id');
 
+        $has_timbre = $purchase->purchaseHasTimbre(
+            $this->getTimbreAmount($business_id),
+            (float) $this->purchaseGetRSRate($purchase->code_rs)
+        );
+
         return view('purchase.edit')
             ->with(compact(
+                'has_timbre',
                 'taxes',
                 'purchase',
                 'orderStatuses',
@@ -746,7 +759,9 @@ class PurchaseController extends Controller
                 $update_data['discount_amount'] = 0;
             }
 
-            $update_data['tax_amount'] = $this->productUtil->num_uf($update_data['tax_amount'], $currency_details) * $exchange_rate;
+            //Timbre fiscal is saved in tax_amount (final_total already includes it)
+            $timbre_amount = $request->has('apply_timbre') ? $this->getTimbreAmount($business_id) : 0;
+            $update_data['tax_amount'] = ($this->productUtil->num_uf($update_data['tax_amount'], $currency_details) + $timbre_amount) * $exchange_rate;
             $update_data['shipping_charges'] = $this->productUtil->num_uf($update_data['shipping_charges'], $currency_details) * $exchange_rate;
             $update_data['final_total'] = $this->productUtil->num_uf($update_data['final_total'], $currency_details) * $exchange_rate;
             //unformat input values ends
@@ -1490,12 +1505,14 @@ class PurchaseController extends Controller
             $payment_methods = $this->productUtil->payment_types(null, false, $business_id);
 
             // new line add from show function to show purchase text
+            //tax_amount also holds the timbre, which is shown on its own line
+            $order_tax = $purchase->tax_amount - $purchase->timbreInTaxAmount($this->getTimbreAmount($business_id));
             $purchase_taxes = [];
             if (! empty($purchase->tax)) {
                 if ($purchase->tax->is_tax_group) {
-                    $purchase_taxes = $this->transactionUtil->sumGroupTaxDetails($this->transactionUtil->groupTaxDetails($purchase->tax, $purchase->tax_amount));
+                    $purchase_taxes = $this->transactionUtil->sumGroupTaxDetails($this->transactionUtil->groupTaxDetails($purchase->tax, $order_tax));
                 } else {
-                    $purchase_taxes[$purchase->tax->name] = $purchase->tax_amount;
+                    $purchase_taxes[$purchase->tax->name] = $order_tax;
                 }
             }
 
@@ -1819,6 +1836,14 @@ class PurchaseController extends Controller
         ]);
 
         return implode(', ', $addressParts);
+    }
+
+    /**
+     * Timbre fiscal amount for a purchase (1 DT when the business has no value set).
+     */
+    private function getTimbreAmount($business_id)
+    {
+        return (float) (\App\Business::where('id', $business_id)->value('timbre_value') ?: 1);
     }
 
     /**
