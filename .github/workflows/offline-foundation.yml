@@ -82,10 +82,16 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "build: lock offline desktop dependencies"
           git push
+      - name: Set up Node.js 22 for NativePHP
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Install the locked dependency graph
         env:
           COMPOSER_PROCESS_TIMEOUT: 300
         run: composer install --no-scripts --no-interaction --prefer-dist --no-progress
+      - name: Install NativePHP Desktop runtime
+        run: php artisan native:install --force --installer=npm
       - name: Boot Laravel and verify route registration
         shell: bash
         run: |
