@@ -12,11 +12,15 @@ return new class extends Migration
      */
     public function up()
     {
-        DB::statement("ALTER TABLE purchase_lines MODIFY COLUMN quantity DECIMAL(22, 4) NOT NULL DEFAULT  '0'");
+        // SQLite's NUMERIC affinity does not enforce DECIMAL precision/scale.
+        // It can store the 4-decimal quantities without a MySQL ALTER TABLE.
+        if (DB::getDriverName() !== 'mysql') {
+            return;
+        }
 
-        DB::statement("ALTER TABLE transaction_sell_lines MODIFY COLUMN quantity DECIMAL(22, 4) NOT NULL DEFAULT  '0'");
-
-        DB::statement("ALTER TABLE transactions MODIFY COLUMN discount_amount DECIMAL(22, 4) DEFAULT  '0'");
+        DB::statement("ALTER TABLE purchase_lines MODIFY COLUMN quantity DECIMAL(22, 4) NOT NULL DEFAULT '0'");
+        DB::statement("ALTER TABLE transaction_sell_lines MODIFY COLUMN quantity DECIMAL(22, 4) NOT NULL DEFAULT '0'");
+        DB::statement("ALTER TABLE transactions MODIFY COLUMN discount_amount DECIMAL(22, 4) DEFAULT '0'");
     }
 
     /**
