@@ -160,7 +160,7 @@ if (! function_exists('uploads_path')) {
             return $root;
         }
 
-        $relative = ltrim(str_replace(['/', '\\\\'], DIRECTORY_SEPARATOR, $path), DIRECTORY_SEPARATOR);
+        $relative = ltrim(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $path), DIRECTORY_SEPARATOR);
 
         return $root.DIRECTORY_SEPARATOR.$relative;
     }
