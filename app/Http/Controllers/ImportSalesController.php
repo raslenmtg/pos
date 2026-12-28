@@ -130,7 +130,7 @@ class ImportSalesController extends Controller
 
     public function __parseData($file_name)
     {
-        $array = Excel::toArray([], public_path('uploads/temp/'.$file_name))[0];
+        $array = Excel::toArray([], uploads_path('temp/'.$file_name))[0];
 
         //remove blank columns from headers
         $headers = array_filter($array[0]);
@@ -171,7 +171,7 @@ class ImportSalesController extends Controller
             $location_id = $request->input('location_id');
             $business_id = $request->session()->get('user.business_id');
 
-            $file_path = public_path('uploads/temp/'.$file_name);
+            $file_path = uploads_path('temp/'.$file_name);
             $parsed_array = $this->__parseData($file_name);
             //Remove header row
             unset($parsed_array[0]);
