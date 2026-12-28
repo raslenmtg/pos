@@ -13,7 +13,10 @@ return new class extends Migration
      */
     public function up()
     {
-        DB::statement('ALTER TABLE transactions MODIFY COLUMN `status` VARCHAR(191) NOT NULL;');
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement('ALTER TABLE transactions MODIFY COLUMN `status` VARCHAR(191) NOT NULL;');
+        }
+        // SQLite stores enum columns as strings already.
 
         Transaction::where('type', 'sell_transfer')
                 ->update(['status' => 'final']);
