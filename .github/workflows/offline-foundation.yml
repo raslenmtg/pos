@@ -102,7 +102,7 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/feature/simplex-offline-foundation'
         shell: bash
         run: |
-          git add -A
+          git add config/nativephp.php app/Providers/NativeAppServiceProvider.php composer.json
           if git diff --cached --quiet; then
             echo "NativePHP scaffolding is already current."
             exit 0
@@ -121,3 +121,45 @@ jobs:
         run: php artisan migrate:fresh --force --no-interaction
       - name: Run the current PHPUnit suite
         run: vendor/bin/phpunit --no-coverage
+
+  windows-desktop:
+    name: Build Windows desktop app (x64)
+    runs-on: windows-latest
+    needs: composer-resolution
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/simplex-offline-foundation
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          extensions: bcmath, ctype, curl, dom, fileinfo, gd, iconv, intl, mbstring, openssl, pdo, pdo_sqlite, sqlite3, tokenizer, xml, zip
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare environment
+        shell: pwsh
+        run: |
+          Copy-Item .env.example .env
+          php artisan key:generate --force
+      - name: Install locked dependencies
+        env:
+          COMPOSER_PROCESS_TIMEOUT: 300
+        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Install NativePHP Desktop
+        env:
+          NATIVEPHP_BIN_SOURCE: local
+        run: php artisan native:install --force --no-interaction --installer=npm
+      - name: Build Windows x64 application
+        env:
+          NATIVEPHP_BIN_SOURCE: local
+        run: php artisan native:build win x64
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: simplex-offline-windows-x64
+          path: vendor/nativephp/desktop/resources/build/
+          if-no-files-found: error
+          retention-days: 14
