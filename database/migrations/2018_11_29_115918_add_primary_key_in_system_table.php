@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
@@ -13,9 +14,13 @@ return new class extends Migration
      */
     public function up()
     {
-        Schema::table('system', function (Blueprint $table) {
-            $table->increments('id')->first();
-        });
+        if (! Schema::hasColumn('system', 'id')) {
+            if (DB::getDriverName() === 'mysql') {
+                Schema::table('system', function (Blueprint $table) {
+                    $table->increments('id')->first();
+                });
+            }
+        }
     }
 
     /**
