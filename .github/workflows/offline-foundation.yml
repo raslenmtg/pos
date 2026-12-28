@@ -1,0 +1,48 @@
+name: Offline foundation checks
+
+on:
+  pull_request:
+    branches:
+      - feature/simplex-offline-foundation
+  push:
+    branches:
+      - feature/simplex-offline-foundation
+
+permissions:
+  contents: read
+
+jobs:
+  php-lint:
+    name: PHP 8.4 syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Lint tracked PHP files
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' files < <(git ls-files -z '*.php')
+          for file in "${files[@]}"; do
+            php -l "$file" >/dev/null || {
+              echo "PHP syntax error: $file"
+              exit 1
+            }
+          done
+          echo "Syntax OK for ${#files[@]} tracked PHP files."
+
+  composer-manifest:
+    name: Composer manifest validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+      - name: Validate Composer manifest
+        run: composer validate --no-check-publish --no-check-lock
