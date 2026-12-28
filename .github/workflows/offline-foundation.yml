@@ -144,15 +144,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Prepare environment
+        shell: pwsh
+        run: Copy-Item .env.example .env
       - name: Install locked dependencies
         env:
           COMPOSER_PROCESS_TIMEOUT: 300
         run: composer install --no-interaction --prefer-dist --no-progress
-      - name: Prepare environment
-        shell: pwsh
-        run: |
-          Copy-Item .env.example .env
-          php artisan key:generate --force
+      - name: Generate application key
+        run: php artisan key:generate --force
       - name: Verify SQLite migrations and tests on Windows
         shell: pwsh
         run: |
