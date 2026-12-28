@@ -46,7 +46,8 @@
         "srmklive/paypal": "^3.0",
         "stripe/stripe-php": "^17.0",
         "yajra/laravel-datatables-oracle": "^12.0",
-        "prabowosd/laravel-collective-html": "^1.2"
+        "prabowosd/laravel-collective-html": "^1.2",
+        "nativephp/desktop": "^2.6"
     },
     "require-dev": {
         "barryvdh/laravel-debugbar": "^3.15",
@@ -54,7 +55,8 @@
         "mockery/mockery": "^1.6.12",
         "nunomaduro/collision": "^8.8",
         "phpunit/phpunit": "^11.5",
-        "spatie/laravel-ignition": "^2.9"
+        "spatie/laravel-ignition": "^2.9",
+        "nativephp/php-bin": "^1.2"
     },
     "autoload": {
         "files": [
