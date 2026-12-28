@@ -65,6 +65,7 @@ use App\Http\Controllers\VariationTemplateController;
 use App\Http\Controllers\WarrantyController;
 use App\Http\Controllers\InvoiceScanController;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 
 /*
 |--------------------------------------------------------------------------
@@ -80,6 +81,14 @@ use Illuminate\Support\Facades\Route;
 
 
     Route::get('/', function () {
+        if (config('offline.enabled') && config('offline.single_business')) {
+            $hasUsers = Schema::hasTable('users') && \\App\\User::query()->exists();
+
+            return $hasUsers
+                ? redirect()->route('login')
+                : redirect()->route('business.getRegister');
+        }
+
         return view('welcome');
     });
     Route::get('/cgu', function () {
