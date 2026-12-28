@@ -1035,10 +1035,6 @@ class ExpenseController extends Controller
         }
 
         $directory = ensure_uploads_directory('documents');
-        if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) {
-            throw new \RuntimeException('The expense document directory is not writable.');
-        }
-
         $new_name = (string) Str::uuid() . '.' . $allowed_types[$mime_type];
         if (file_put_contents($directory . DIRECTORY_SEPARATOR . $new_name, $response_body, LOCK_EX) === false) {
             throw new \RuntimeException('Unable to save the imported expense document.');
