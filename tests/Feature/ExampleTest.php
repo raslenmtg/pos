@@ -46,6 +46,22 @@ class ExampleTest extends TestCase
         }
     }
 
+    public function test_sqlite_supports_legacy_mysql_functions_used_by_pos_queries(): void
+    {
+        $result = DB::selectOne("SELECT
+            IF(1, 'yes', 'no') as conditional_value,
+            CONCAT('Simplex', ' ', 'Gestion') as concatenated_value,
+            DATE_FORMAT('2026-12-28 14:35:00', '%Y-%m-%d %H:%i') as formatted_value,
+            DAYNAME('2026-12-28') as day_name,
+            DAYOFWEEK('2026-12-28') as day_of_week");
+
+        $this->assertSame('yes', $result->conditional_value);
+        $this->assertSame('Simplex Gestion', $result->concatenated_value);
+        $this->assertSame('2026-12-28 14:35', $result->formatted_value);
+        $this->assertSame('Monday', $result->day_name);
+        $this->assertSame(2, (int) $result->day_of_week);
+    }
+
     public function test_upload_route_rejects_path_traversal(): void
     {
         $response = $this->get('/uploads/%2e%2e%2f.env');
