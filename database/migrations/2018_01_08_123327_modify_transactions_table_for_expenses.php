@@ -14,8 +14,17 @@ return new class extends Migration
      */
     public function up()
     {
-        DB::statement("ALTER TABLE transactions MODIFY COLUMN type ENUM('purchase','sell', 'expense')");
-        DB::statement('ALTER TABLE transactions MODIFY COLUMN contact_id INT(11) UNSIGNED DEFAULT NULL');
+        if (DB::getDriverName() === 'mysql') {
+            // Preserve the original MySQL schema behavior for existing SaaS installs.
+            DB::statement("ALTER TABLE transactions MODIFY COLUMN type ENUM('purchase','sell', 'expense')");
+            DB::statement('ALTER TABLE transactions MODIFY COLUMN contact_id INT(11) UNSIGNED DEFAULT NULL');
+        } else {
+            // SQLite stores enum columns as strings; only contact_id nullability
+            // needs changing for expense transactions.
+            Schema::table('transactions', function (Blueprint $table) {
+                $table->unsignedInteger('contact_id')->nullable()->change();
+            });
+        }
 
         Schema::table('transactions', function (Blueprint $table) {
             $table->integer('expense_category_id')->nullable()->unsigned()->after('final_total');
