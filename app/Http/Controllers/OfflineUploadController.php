@@ -1,17 +1,16 @@
 <?php
 
-namespace App\\Http\\Controllers;
+namespace App\Http\Controllers;
 
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\Storage;
+use Illuminate\Support\Facades\Storage;
 
 class OfflineUploadController extends Controller
 {
     /**
      * Serve a file from the persistent uploads disk.
      *
-     * This route is intentionally limited to business upload files; it never
-     * exposes the rest of Laravel's storage directory.
+     * This route is limited to business upload files and never exposes the
+     * rest of Laravel's storage directory.
      */
     public function show(string $path)
     {
@@ -29,8 +28,8 @@ class OfflineUploadController extends Controller
             abort(404);
         }
 
+        $basePath = realpath(ensure_uploads_directory());
         $disk = Storage::disk('local');
-        $basePath = realpath(uploads_path());
         $filePath = realpath($disk->path($path));
 
         if (! $basePath || ! $filePath || ! is_file($filePath)) {
