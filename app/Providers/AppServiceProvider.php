@@ -244,7 +244,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register()
     {
-        //
+        Connection::resolverFor('sqlite', function ($connection, $database, $prefix, $config) {
+            return new SqliteConnection($connection, $database, $prefix, $config);
+        });
+
         Passport::ignoreRoutes();
     }
 
