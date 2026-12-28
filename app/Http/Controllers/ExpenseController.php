@@ -1034,7 +1034,7 @@ class ExpenseController extends Controller
             throw new \RuntimeException('The remote document must be a JPEG, PNG, GIF, WebP image or PDF.');
         }
 
-        $directory = public_path('uploads/documents');
+        $directory = ensure_uploads_directory('documents');
         if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) {
             throw new \RuntimeException('The expense document directory is not writable.');
         }
