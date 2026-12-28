@@ -2,10 +2,10 @@
 
 namespace App\Database;
 
-use Illuminate\Database\SQLiteConnection;
+use Illuminate\Database\SQLiteConnection as BaseSQLiteConnection;
 use PDO;
 
-class SqliteConnection extends SQLiteConnection
+class SqliteConnection extends BaseSQLiteConnection
 {
     public function getPdo()
     {
