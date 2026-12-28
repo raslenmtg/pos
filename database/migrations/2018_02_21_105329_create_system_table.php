@@ -15,6 +15,7 @@ return new class extends Migration
     public function up()
     {
         Schema::create('system', function (Blueprint $table) {
+            $table->increments('id');
             $table->string('key');
             $table->text('value')->nullable();
         });
