@@ -3,7 +3,6 @@
 namespace App\Exceptions;
 
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
-use Illuminate\Session\TokenMismatchException;
 use Throwable;
 
 class Handler extends ExceptionHandler
@@ -38,31 +37,6 @@ class Handler extends ExceptionHandler
         'password',
         'password_confirmation',
     ];
-
-    /**
-     * Report or log an exception.
-     *
-     * @param  \Throwable  $e
-     * @return void
-     */
-    public function report(Throwable $e)
-    {
-        if ($this->shouldReport($e)) {
-            \Log::error('Global Exception - File: ' . $e->getFile() . ' Line: ' . $e->getLine() . ' Message: ' . $e->getMessage());
-        }
-
-        // Always send every exception to Sentry explicitly so that exceptions
-        // suppressed by Laravel's internal $internalDontReport list
-        // (e.g. ValidationException, AuthenticationException, 404s) are still
-        // captured when desired, and so that EMERGENCY-logged exceptions that
-        // are caught inside controllers also reach Sentry.
-        if (app()->environment('production') && $this->shouldReport($e)) {
-       // if (app()->environment('production')) {
-            app('sentry')->captureException($e);
-        }
-
-        parent::report($e);
-    }
 
     /**
      * Register the exception handling callbacks for the application.
