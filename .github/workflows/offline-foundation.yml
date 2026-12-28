@@ -91,7 +91,7 @@ jobs:
           COMPOSER_PROCESS_TIMEOUT: 300
         run: composer install --no-scripts --no-interaction --prefer-dist --no-progress
       - name: Install NativePHP Desktop runtime
-        run: php artisan native:install --force --installer=npm
+        run: php artisan native:install --force --no-interaction --installer=npm
       - name: Boot Laravel and verify route registration
         shell: bash
         run: |
