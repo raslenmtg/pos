@@ -53,7 +53,7 @@ return [
     'channels' => [
         'stack' => [
             'driver' => 'stack',
-            'channels' => ['single', 'sentry'],
+            'channels' => ['single'],
             'ignore_exceptions' => false,
         ],
 
@@ -114,11 +114,7 @@ return [
             'handler' => NullHandler::class,
         ],
 
-        'sentry' => [
-            'driver' => 'sentry_logs',
-            'level' => env('LOG_LEVEL', 'error'), // send error and above to Sentry
-            'bubble' => true,
-        ],
+
 
         'emergency' => [
             'path' => storage_path('logs/laravel.log'),
