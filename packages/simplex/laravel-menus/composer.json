@@ -1,0 +1,46 @@
+{
+    "name": "nwidart/laravel-menus",
+    "description": "Laravel Menu management",
+    "keywords": [
+        "laravel",
+        "menus",
+        "navigation",
+        "nav",
+        "bootstrap"
+    ],
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Nicolas Widart",
+            "email": "n.widart@gmail.com"
+        },
+        {
+            "name": "Pingpong Labs",
+            "email": "pingpong.labs@gmail.com"
+        }
+    ],
+    "require": {
+        "php": "^8.3",
+        "illuminate/support": "^12.0",
+        "illuminate/config": "^12.0",
+        "illuminate/view": "^12.0",
+        "prabowosd/laravel-collective-html": "^1.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "Nwidart\\\\Menus\\\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Nwidart\\Menus\\MenusServiceProvider"
+            ],
+            "aliases": {
+                "Menu": "Nwidart\\Menus\\Facades\\Menu"
+            }
+        }
+    },
+    "minimum-stability": "stable",
+    "version": "6.0.1"
+}
