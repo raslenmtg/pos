@@ -214,9 +214,19 @@ jobs:
               throw "The embedded PHP application server did not open a local listening port."
             }
 
-            $response = Invoke-WebRequest -Uri "http://127.0.0.1:$($listener.LocalPort)/" -UseBasicParsing -TimeoutSec 10
-            if ($response.StatusCode -lt 200 -or $response.StatusCode -ge 500) {
-              throw "The local POS page returned HTTP $($response.StatusCode)."
+            $handler = [System.Net.Http.HttpClientHandler]::new()
+            $handler.AllowAutoRedirect = $false
+            $client = [System.Net.Http.HttpClient]::new($handler)
+            try {
+              $uri = "http://127.0.0.1:$($listener.LocalPort)/"
+              $response = $client.GetAsync($uri).GetAwaiter().GetResult()
+              $statusCode = [int] $response.StatusCode
+              if ($statusCode -lt 200 -or $statusCode -ge 500) {
+                throw "The local POS page returned HTTP $statusCode."
+              }
+            } finally {
+              $client.Dispose()
+              $handler.Dispose()
             }
           } finally {
             if (-not $process.HasExited) {
