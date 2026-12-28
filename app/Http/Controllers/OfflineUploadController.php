@@ -15,10 +15,10 @@ class OfflineUploadController extends Controller
      */
     public function show(string $path)
     {
-        $path = str_replace('\\\\', '/', $path);
+        $path = str_replace('\\', '/', $path);
         $segments = explode('/', $path);
 
-        if ($path === '' || str_contains($path, "\\0") || in_array('..', $segments, true) || in_array('.', $segments, true)) {
+        if ($path === '' || strpos($path, chr(0)) !== false || in_array('..', $segments, true) || in_array('.', $segments, true)) {
             abort(404);
         }
 
@@ -37,8 +37,8 @@ class OfflineUploadController extends Controller
             abort(404);
         }
 
-        $normalizedBase = rtrim(str_replace('\\\\', '/', $basePath), '/').'/';
-        $normalizedFile = str_replace('\\\\', '/', $filePath);
+        $normalizedBase = rtrim(str_replace('\\', '/', $basePath), '/').'/';
+        $normalizedFile = str_replace('\\', '/', $filePath);
 
         if (! str_starts_with(strtolower($normalizedFile), strtolower($normalizedBase))) {
             abort(404);
