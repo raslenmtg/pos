@@ -50,7 +50,6 @@
         "spatie/laravel-permission": "^6.0",
         "srmklive/paypal": "^3.0",
         "stripe/stripe-php": "^17.0",
-        "unicodeveloper/laravel-paystack": "^1.0",
         "yajra/laravel-datatables-oracle": "^12.0",
         "prabowosd/laravel-collective-html": "^1.2"
     },
