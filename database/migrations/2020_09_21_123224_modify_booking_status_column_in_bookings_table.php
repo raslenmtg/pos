@@ -15,7 +15,10 @@ return new class extends Migration
     public function up()
     {
         if (DB::getDriverName() === 'mysql') {
+            if (DB::getDriverName() === 'mysql') {
             DB::statement('ALTER TABLE bookings MODIFY COLUMN `booking_status` VARCHAR(191) NOT NULL;');
+        }
+        // SQLite stores enum columns as strings already.
         }
         // SQLite stores this status as text already.
         Schema::table('bookings', function (Blueprint $table) {
