@@ -49,7 +49,7 @@ class Media extends Model
      */
     public function getDisplayPathAttribute()
     {
-        $path = public_path('uploads/media').'/'.rawurlencode($this->file_name);
+        $path = uploads_path('media').'/'.rawurlencode($this->file_name);
 
         return $path;
     }
@@ -150,7 +150,7 @@ class Media extends Model
     {
         $file_name = time().'_'.mt_rand().'_media.jpg';
 
-        $output_file = public_path('uploads').'/media/'.$file_name;
+        $output_file = ensure_uploads_directory('media').'/'.$file_name;
 
         // open the output file for writing
         $ifp = fopen($output_file, 'wb');
@@ -171,7 +171,7 @@ class Media extends Model
         $media = Media::where('business_id', $business_id)
                         ->findOrFail($media_id);
 
-        $media_path = public_path('uploads/media/'.$media->file_name);
+        $media_path = uploads_path('media/'.$media->file_name);
 
         if (file_exists($media_path)) {
             unlink($media_path);
