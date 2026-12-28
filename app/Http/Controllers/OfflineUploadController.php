@@ -21,6 +21,12 @@ class OfflineUploadController extends Controller
             abort(404);
         }
 
+        // Temporary imports, generated PDF work files and backups are not
+        // public upload assets and must never be served by this route.
+        if (in_array(strtolower($segments[0]), ['temp', 'private', 'backups', 'logs'], true)) {
+            abort(404);
+        }
+
         $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
         $blockedExtensions = ['php', 'phtml', 'phar', 'exe', 'com', 'bat', 'cmd', 'js', 'html', 'htm', 'svg'];
 
