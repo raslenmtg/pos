@@ -139,7 +139,7 @@ jobs:
         with:
           php-version: '8.4'
           tools: composer:v2
-          extensions: bcmath, ctype, curl, dom, fileinfo, gd, iconv, intl, mbstring, openssl, pdo, pdo_sqlite, sqlite3, tokenizer, xml, zip
+          extensions: bcmath, ctype, curl, dom, fileinfo, gd, iconv, intl, mbstring, openssl, sodium, pdo, pdo_sqlite, sqlite3, tokenizer, xml, zip
           coverage: none
       - uses: actions/setup-node@v4
         with:
