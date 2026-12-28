@@ -171,6 +171,36 @@ jobs:
         env:
           NATIVEPHP_BIN_SOURCE: r2
         run: php artisan native:build win x64
+      - name: Launch packaged Windows app smoke test
+        shell: pwsh
+        run: |
+          $buildRoot = Resolve-Path 'vendor/nativephp/desktop/resources/build'
+          $unpacked = Get-ChildItem $buildRoot -Directory -Recurse |
+            Where-Object { $_.Name -eq 'win-unpacked' } |
+            Select-Object -First 1
+          if (-not $unpacked) {
+            throw "NativePHP Windows unpacked application directory was not produced."
+          }
+
+          $appExe = Get-ChildItem $unpacked.FullName -Filter '*.exe' -File |
+            Where-Object { $_.Name -notmatch 'uninstall|elevate|crashpad|setup' } |
+            Select-Object -First 1
+          if (-not $appExe) {
+            throw "NativePHP application executable was not found."
+          }
+
+          $process = Start-Process -FilePath $appExe.FullName -ArgumentList '--disable-gpu' -PassThru
+          try {
+            Start-Sleep -Seconds 15
+            $process.Refresh()
+            if ($process.HasExited) {
+              throw "Simplex Offline exited during startup with code $($process.ExitCode)."
+            }
+          } finally {
+            if (-not $process.HasExited) {
+              Stop-Process -Id $process.Id -Force
+            }
+          }
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
         with:
