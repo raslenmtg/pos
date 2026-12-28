@@ -195,23 +195,50 @@ jobs:
           $startedAt = Get-Date
           $process = Start-Process -FilePath $appExe.FullName -ArgumentList '--disable-gpu' -PassThru
           try {
-            Start-Sleep -Seconds 15
-            $process.Refresh()
-            if ($process.HasExited) {
-              throw "Simplex Offline exited during startup with code $($process.ExitCode)."
-            }
+            $deadline = (Get-Date).AddSeconds(120)
+            $listener = $null
 
-            $php = Get-Process -Name php -ErrorAction SilentlyContinue |
-              Where-Object { $_.StartTime -ge $startedAt } |
-              Select-Object -First 1
-            if (-not $php) {
-              throw "The embedded PHP runtime did not start with the desktop app."
-            }
+            do {
+              $process.Refresh()
+              if ($process.HasExited) {
+                throw "Simplex Offline exited during startup with code $($process.ExitCode)."
+              }
 
-            $listener = Get-NetTCPConnection -State Listen -OwningProcess $php.Id -ErrorAction SilentlyContinue |
-              Select-Object -First 1
+              $phpIds = @(Get-Process -Name php -ErrorAction SilentlyContinue |
+                Where-Object { $_.StartTime -ge $startedAt } |
+                Select-Object -ExpandProperty Id)
+
+              if ($phpIds.Count -gt 0) {
+                $listener = Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue |
+                  Where-Object {
+                    $_.OwningProcess -in $phpIds -and
+                    $_.LocalAddress -eq '127.0.0.1' -and
+                    $_.LocalPort -ge 8100 -and $_.LocalPort -lt 9000
+                  } |
+                  Select-Object -First 1
+              }
+
+              if (-not $listener) {
+                Start-Sleep -Seconds 2
+              }
+            } while (-not $listener -and (Get-Date) -lt $deadline)
+
             if (-not $listener) {
-              throw "The embedded PHP application server did not open a local listening port."
+              Write-Host 'PHP processes started by the desktop app:'
+              Get-CimInstance Win32_Process -Filter "Name = 'php.exe'" |
+                Select-Object ProcessId, ParentProcessId, CommandLine |
+                Format-List | Out-String | Write-Host
+
+              Write-Host 'Recent Laravel logs:'
+              Get-ChildItem $env:APPDATA -Filter 'laravel.log' -Recurse -ErrorAction SilentlyContinue |
+                Sort-Object LastWriteTime -Descending |
+                Select-Object -First 3 |
+                ForEach-Object {
+                  Write-Host "Log: $($_.FullName)"
+                  Get-Content $_.FullName -Tail 60
+                }
+
+              throw "The embedded PHP application server did not open a local listening port within 120 seconds."
             }
 
             $handler = [System.Net.Http.HttpClientHandler]::new()
