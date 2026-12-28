@@ -20,7 +20,7 @@ return new class extends Migration
             $table->enum('type', ['purchase', 'sell']);
             $table->enum('status', ['received', 'pending', 'ordered', 'draft', 'final']);
             $table->enum('payment_status', ['paid', 'due']);
-            $table->integer('contact_id')->unsigned();
+            $table->integer('contact_id')->unsigned()->nullable();
             $table->foreign('contact_id')->references('id')->on('contacts')->onDelete('cascade');
             $table->string('invoice_no')->nullable();
             $table->string('ref_no')->nullable();
