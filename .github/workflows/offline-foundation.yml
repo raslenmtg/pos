@@ -174,21 +174,25 @@ jobs:
       - name: Launch packaged Windows app smoke test
         shell: pwsh
         run: |
-          $buildRoot = Resolve-Path 'vendor/nativephp/desktop/resources/build'
-          $unpacked = Get-ChildItem $buildRoot -Directory -Recurse |
-            Where-Object { $_.Name -eq 'win-unpacked' } |
-            Select-Object -First 1
-          if (-not $unpacked) {
+          $distRoot = Resolve-Path 'nativephp/electron/dist'
+          $unpacked = Join-Path $distRoot 'win-unpacked'
+          if (-not (Test-Path $unpacked -PathType Container)) {
             throw "NativePHP Windows unpacked application directory was not produced."
           }
 
-          $appExe = Get-ChildItem $unpacked.FullName -Filter '*.exe' -File |
+          $setup = Get-ChildItem $distRoot -Filter '*-setup.exe' -File | Select-Object -First 1
+          if (-not $setup) {
+            throw "Windows setup executable was not produced."
+          }
+
+          $appExe = Get-ChildItem $unpacked -Filter '*.exe' -File |
             Where-Object { $_.Name -notmatch 'uninstall|elevate|crashpad|setup' } |
             Select-Object -First 1
           if (-not $appExe) {
             throw "NativePHP application executable was not found."
           }
 
+          $startedAt = Get-Date
           $process = Start-Process -FilePath $appExe.FullName -ArgumentList '--disable-gpu' -PassThru
           try {
             Start-Sleep -Seconds 15
@@ -196,15 +200,36 @@ jobs:
             if ($process.HasExited) {
               throw "Simplex Offline exited during startup with code $($process.ExitCode)."
             }
+
+            $php = Get-Process -Name php -ErrorAction SilentlyContinue |
+              Where-Object { $_.StartTime -ge $startedAt } |
+              Select-Object -First 1
+            if (-not $php) {
+              throw "The embedded PHP runtime did not start with the desktop app."
+            }
+
+            $listener = Get-NetTCPConnection -State Listen -OwningProcess $php.Id -ErrorAction SilentlyContinue |
+              Select-Object -First 1
+            if (-not $listener) {
+              throw "The embedded PHP application server did not open a local listening port."
+            }
+
+            $response = Invoke-WebRequest -Uri "http://127.0.0.1:$($listener.LocalPort)/" -UseBasicParsing -TimeoutSec 10
+            if ($response.StatusCode -lt 200 -or $response.StatusCode -ge 500) {
+              throw "The local POS page returned HTTP $($response.StatusCode)."
+            }
           } finally {
             if (-not $process.HasExited) {
               Stop-Process -Id $process.Id -Force
             }
+            Get-Process -Name php -ErrorAction SilentlyContinue |
+              Where-Object { $_.StartTime -ge $startedAt } |
+              Stop-Process -Force -ErrorAction SilentlyContinue
           }
-      - name: Upload Windows build
+      - name: Upload Windows installer and unpacked app
         uses: actions/upload-artifact@v4
         with:
           name: simplex-offline-windows-x64
-          path: vendor/nativephp/desktop/resources/build/
+          path: nativephp/electron/dist/
           if-no-files-found: error
           retention-days: 14
