@@ -125,6 +125,7 @@ jobs:
   windows-desktop:
     name: Build Windows desktop app (x64)
     runs-on: windows-latest
+    timeout-minutes: 30
     needs: composer-resolution
     steps:
       - uses: actions/checkout@v4
@@ -149,12 +150,31 @@ jobs:
           COMPOSER_PROCESS_TIMEOUT: 300
         run: composer install --no-interaction --prefer-dist --no-progress
       - name: Install NativePHP Desktop
-        env:
-          NATIVEPHP_BIN_SOURCE: local
         run: php artisan native:install --force --no-interaction --installer=npm
+      - name: Set production environment for packaging
+        shell: pwsh
+        run: |
+          (Get-Content .env) -replace '^APP_ENV=.*
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: simplex-offline-windows-x64
+          path: nativephp/electron/dist/
+          if-no-files-found: error
+          retention-days: 14
+, 'APP_ENV=production' | Set-Content .env
+          (Get-Content .env) -replace '^APP_DEBUG=.*
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: simplex-offline-windows-x64
+          path: vendor/nativephp/desktop/resources/build/
+          if-no-files-found: error
+          retention-days: 14
+, 'APP_DEBUG=false' | Set-Content .env
       - name: Build Windows x64 application
         env:
-          NATIVEPHP_BIN_SOURCE: local
+          NATIVEPHP_BIN_SOURCE: r2
         run: php artisan native:build win x64
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
