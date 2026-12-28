@@ -14,7 +14,10 @@ return new class extends Migration
      */
     public function up()
     {
-        DB::statement("ALTER TABLE transaction_sell_lines_purchase_lines MODIFY COLUMN id BIGINT AUTO_INCREMENT");
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE transaction_sell_lines_purchase_lines MODIFY COLUMN id BIGINT AUTO_INCREMENT");
+        }
+        // SQLite's INTEGER PRIMARY KEY already provides row IDs.
     }
 
     /**
