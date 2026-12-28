@@ -24,7 +24,13 @@ return new class extends Migration
             $table->date('dob')->after('zip_code')->nullable();
         });
 
-        DB::statement('ALTER TABLE contacts CHANGE landmark address_line_1 text;');
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement('ALTER TABLE contacts CHANGE landmark address_line_1 text;');
+        } else {
+            Schema::table('contacts', function (Blueprint $table) {
+                $table->renameColumn('landmark', 'address_line_1');
+            });
+        }
 
         DB::statement('UPDATE contacts SET first_name=name;');
     }
