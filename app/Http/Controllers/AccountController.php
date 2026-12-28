@@ -942,7 +942,7 @@ class AccountController extends Controller
                     'c.type as payment_for_type',
                     'c.supplier_business_name as payment_for_business_name',
                     DB::raw('SUM(child_payments.amount) total_recovered'),
-                    DB::raw("GROUP_CONCAT(child_sells.invoice_no SEPARATOR ', ') as child_sells"),
+                    DB::raw($this->childSalesConcatSql() . ' as child_sells'),
                 ])
                  ->groupBy('account_transactions.id')
                  ->orderBy('account_transactions.operation_date', 'asc');
@@ -1323,4 +1323,15 @@ class AccountController extends Controller
 
         return $output;
     }
+    /**
+     * Keep the account transaction invoice list portable across MySQL and SQLite.
+     */
+    protected function childSalesConcatSql(): string
+    {
+        return DB::connection()->getDriverName() === 'sqlite'
+            ? "GROUP_CONCAT(child_sells.invoice_no, ', ')"
+            : "GROUP_CONCAT(child_sells.invoice_no SEPARATOR ', ')";
+    }
+
+
 }
