@@ -4045,20 +4045,7 @@ class ReportController extends Controller
             if (! empty(request()->input('payment_status')) && request()->input('payment_status') != 'overdue') {
                 $purchases->where('transactions.payment_status', request()->input('payment_status'));
             } elseif (request()->input('payment_status') == 'overdue') {
-                $purchases->whereIn('transactions.payment_status', ['due', 'partial'])
-                    ->whereNotNull('transactions.pay_term_number')
-                    ->whereNotNull('transactions.pay_term_type');
-
-                if (DB::connection()->getDriverName() === 'sqlite') {
-                    $today = now()->toDateString();
-                    $purchases->whereRaw("CASE
-                        WHEN transactions.pay_term_type = 'days'
-                            THEN date(transactions.transaction_date, '+' || transactions.pay_term_number || ' days') < date(?)
-                        ELSE date(transactions.transaction_date, '+' || transactions.pay_term_number || ' months') < date(?)
-                    END", [$today, $today]);
-                } else {
-                    $purchases->whereRaw("IF(transactions.pay_term_type='days', DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number DAY) < CURDATE(), DATE_ADD(transactions.transaction_date, INTERVAL transactions.pay_term_number MONTH) < CURDATE())");
-                }
+                $purchases->OverDue();
             }
 
             if (! empty(request()->status)) {
