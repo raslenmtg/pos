@@ -2808,7 +2808,28 @@ class ReportController extends Controller
                     return '<span class="paid-amount" data-orig-value="'.$amount.'">'
                         .$this->transactionUtil->num_f($amount, true).'</span>';
                 })
-                ->addColumn('action', '<button type="button" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-primary view_payment" data-href="{{ action([\\App\\Http\\Controllers\\TransactionPaymentController::class, \'viewPayment\'], [$DT_RowId]) }}">@lang("messages.view")</button> @if(!empty($document))<a href="{{asset("/uploads/documents/" . $document)}}" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-accent" download=""><i class="fa fa-download"></i> @lang("purchase.download_document")</a>@endif')
+                ->addColumn('action', function ($row) {
+                    $html = '<button type="button" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-primary btn-modal" data-href="'.action([\\App\\Http\\Controllers\\TransactionPaymentController::class, 'viewPayment'], [$row->DT_RowId]).'" data-container=".view_modal"><i class="fas fa-eye"></i>'.__('messages.view').'</button>';
+
+                    // This report contains customer sales payments and unallocated customer advances.
+                    // Match the permissions and action availability of contact/partials/payment_row.
+                    if (! empty($row->transaction_id) && auth()->user()->can('edit_sell_payment')) {
+                        $html .= ' <button type="button" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-info btn-modal" data-href="'.action([\\App\\Http\\Controllers\\TransactionPaymentController::class, 'edit'], [$row->DT_RowId]).'" data-container=".view_modal"><i class="fas fa-edit"></i> '.__('messages.edit').'</button>';
+                    }
+
+                    $can_delete = ! empty($row->transaction_id)
+                        ? auth()->user()->can('delete_sell_payment')
+                        : (auth()->user()->can('customer.create') || auth()->user()->can('customer.update'));
+                    if ($can_delete) {
+                        $html .= ' <button type="button" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-error delete_payment" data-href="'.action([\\App\\Http\\Controllers\\TransactionPaymentController::class, 'destroy'], [$row->DT_RowId]).'"><i class="fas fa-trash"></i>'.__('messages.delete').'</button>';
+                    }
+
+                    if (! empty($row->document)) {
+                        $html .= ' <a href="'.asset('uploads/documents/'.$row->document).'" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-accent" download><i class="fa fa-download"></i> '.__('purchase.download_document').'</a>';
+                    }
+
+                    return $html;
+                })
                 ->rawColumns(['invoice_no', 'amount', 'method', 'action', 'customer'])
                 ->make(true);
         }
