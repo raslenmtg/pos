@@ -475,6 +475,18 @@ $(document).one('shown.bs.tab', 'a[href="#payments_tab"]', function(){
     get_contact_payments();
 })
 
+$(document).on('click', '.toggle-child-payments', function(){
+    var $button = $(this);
+    var expand = $button.attr('aria-expanded') !== 'true';
+    var $rows = $button.closest('tbody').find('tr.child-payment-row[data-parent-id="' + $button.data('id') + '"]');
+
+    $rows.toggleClass('hide', !expand);
+    // the date cell spans the child rows only while they are visible
+    $button.closest('tr').find('td.parent-paid-on').attr('rowspan', expand ? $rows.length + 1 : 1);
+    $button.attr('aria-expanded', expand);
+    $button.find('i').toggleClass('fa-chevron-down', !expand).toggleClass('fa-chevron-up', expand);
+});
+
 $(document).on('click', '#contact_payments_pagination a', function(e){
     e.preventDefault();
     get_contact_payments($(this).attr('href'));
@@ -484,14 +496,16 @@ function get_contact_payments(url = null) {
     if (!url) {
         url = "{{action([\App\Http\Controllers\ContactController::class, 'getContactPayments'], [$contact->id])}}";
     }
+    var $div = $('#contact_payments_div');
+    if ($div.is(':empty')) {
+        $div.html('<div class="text-center" style="padding: 30px;"><i class="fas fa-spinner fa-spin fa-2x"></i></div>');
+    }
+
     $.ajax({
         url: url,
         dataType: 'html',
         success: function(result) {
-            $('#contact_payments_div').fadeOut(400, function(){
-                $('#contact_payments_div')
-                .html(result).fadeIn(400);
-            });
+            $div.html(result).scrollTop(0);
         },
     });
 }

@@ -1409,4 +1409,6 @@ return [
     'deactive_product_tooltip' => 'Los productos desactivados no estarán disponibles para comprar o vender',
     'profit_by_service_staff' => 'Profit by service staff',
     'paid_amount' => 'Paid Amount',
+    'show_sales' => 'عرض المبيعات',
+    'show_purchases' => 'عرض المشتريات',
 ];
