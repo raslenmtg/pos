@@ -2572,6 +2572,33 @@ class ReportController extends Controller
     }
 
     /**
+     * Unified report for sales and advance payments.
+     *
+     * @return \Illuminate\Http\Response
+     */
+    public function paymentReport(Request $request)
+    {
+        if (! auth()->user()->can('purchase_n_sell_report.view')) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        if ($request->ajax()) {
+            return $request->get('payment_category') === 'advance'
+                ? $this->advancePaymentReport($request)
+                : $this->sellPaymentReport($request);
+        }
+
+        $business_id = $request->session()->get('user.business_id');
+        $business_locations = BusinessLocation::forDropdown($business_id);
+        $customers = Contact::customersDropdown($business_id, false);
+        $customer_groups = CustomerGroup::forDropdown($business_id, false, true);
+        $payment_types = $this->transactionUtil->payment_types(null, true, $business_id);
+
+        return view('report.payment_report')
+            ->with(compact('business_locations', 'customers', 'payment_types', 'customer_groups'));
+    }
+
+    /**
      * Shows sell payment report
      *
      * @return \Illuminate\Http\Response

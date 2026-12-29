@@ -720,15 +720,9 @@ class AdminSidebarMenu
                             );
 
                             $sub->url(
-                                action([\App\Http\Controllers\ReportController::class, 'sellPaymentReport']),
-                                __('lang_v1.sell_payment_report'),
-                                ['icon' => '', 'active' => request()->segment(2) == 'sell-payment-report']
-                            );
-
-                            $sub->url(
-                                route('reports.advance_payment'),
-                                 __('lang_v1.advance_payment_report'),
-                                ['icon' => '', 'active' => request()->segment(2) == 'advance-payment-report']
+                                route('reports.payment'),
+                                __('lang_v1.payment_report'),
+                                ['icon' => '', 'active' => request()->segment(2) == 'payment-report']
                             );
                             $sub->url(
                                 route('reports.discount_report'),

@@ -415,6 +415,7 @@ Route::middleware([ 'auth', 'SetSessionData', 'language', 'AdminSidebarMenu', 'C
     Route::get('/reports/product-sell-grouped-report', [ReportController::class, 'getproductSellGroupedReport']);
     Route::get('/reports/lot-report', [ReportController::class, 'getLotReport']);
     Route::get('/reports/purchase-payment-report', [ReportController::class, 'purchasePaymentReport']);
+    Route::get('/reports/payment-report', [ReportController::class, 'paymentReport'])->name('reports.payment');
     Route::get('/reports/sell-payment-report', [ReportController::class, 'sellPaymentReport']);
     Route::get('/reports/product-stock-details', [ReportController::class, 'productStockDetails']);
     Route::get('/reports/adjust-product-stock', [ReportController::class, 'adjustProductStock']);

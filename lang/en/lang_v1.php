@@ -341,6 +341,7 @@ return [
     'card_transaction_no' => 'Card Transaction No.',
     'bank_account_no' => 'Bank Account No.',
     'sell_payment_report' => 'Sell Payment Report',
+    'payment_report' => 'Payment Report',
     'restaurant' => 'Restaurant',
     'user_type' => 'User type',
     'business_inactive' => 'Sorry, your business is inactive!!',

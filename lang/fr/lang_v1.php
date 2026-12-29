@@ -1171,6 +1171,7 @@ return [
     'sell_not_found' => 'Vente non trouvé',
     'sell_payment' => 'Paiement de vente',
     'sell_payment_report' => 'Rapport des règlements des ventes',
+    'payment_report' => 'Rapport des règlements',
     'discount_report' => 'Rapport des remises',
     'ledger_discount_report' => 'Rapport des réductions de solde',
     'advance_payment_report' => 'Rapport des encaissements des soldes',
