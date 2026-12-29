@@ -2813,8 +2813,12 @@ class ReportController extends Controller
                 ->addColumn('action', function ($row) {
                     $html = '';
                     $can_view = auth()->user()->can('sell.payments')
+                        || auth()->user()->can('purchase.payments')
                         || auth()->user()->can('edit_sell_payment')
-                        || auth()->user()->can('delete_sell_payment');
+                        || auth()->user()->can('delete_sell_payment')
+                        || auth()->user()->can('edit_purchase_payment')
+                        || auth()->user()->can('delete_purchase_payment')
+                        || auth()->user()->can('hms.add_booking_payment');
                     if ($can_view) {
                         $html .= '<button type="button" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-primary btn-modal" data-href="'.action([\App\Http\Controllers\TransactionPaymentController::class, 'viewPayment'], [$row->DT_RowId]).'" data-container=".view_modal"><i class="fas fa-eye"></i>'.__('messages.view').'</button>';
                     }
