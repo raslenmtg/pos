@@ -12,7 +12,7 @@
                 {!! Form::open(['url' => '#', 'method' => 'get', 'id' => 'payment_report_form']) !!}
                 <div class="col-md-3">
                     <div class="form-group">
-                        {!! Form::label('payment_category', __('lang_v1.type') . ':') !!}
+                        {!! Form::label('payment_category', __('cash_receipt.payments_due') . ':') !!}
                         {!! Form::select('payment_category', ['all' => __('messages.all'), 'sell' => __('lang_v1.sell_payment'), 'advance' => __('lang_v1.advance_payment_report')], 'all', ['class' => 'form-control select2', 'style' => 'width:100%']) !!}
                     </div>
                 </div>
@@ -74,7 +74,6 @@
                                 <th>@lang('lang_v1.customer_group')</th>
                                 <th>@lang('cash_receipt.payment_method')</th>
                                 <th>@lang('sale.invoice_no')</th>
-                                <th>@lang('lang_v1.type')</th>
                                 <th>@lang('messages.action')</th>
                             </tr>
                         </thead>
@@ -82,7 +81,7 @@
                             <tr class="bg-gray font-17 footer-total text-center">
                                 <td colspan="2"><strong>@lang('sale.total'):</strong></td>
                                 <td><span class="display_currency" id="payment_report_total" data-currency_symbol="true"></span></td>
-                                <td colspan="7"></td>
+                                <td colspan="6"></td>
                             </tr>
                         </tfoot>
                     </table>
@@ -144,7 +143,6 @@ $(document).ready(function () {
             { data: 'customer_group', name: 'payment_rows.customer_group', orderable: false, searchable: true },
             { data: 'method', name: 'payment_rows.method' },
             { data: 'invoice_no', name: 'payment_rows.invoice_no', orderable: false, searchable: true, defaultContent: '' },
-            { data: 'payment_category', name: 'payment_rows.payment_category', orderable: false, searchable: false },
             { data: 'action', orderable: false, searchable: false }
         ],
         fnDrawCallback: function () {
