@@ -1566,4 +1566,6 @@ return [
     'paid_amount' => 'Paid Amount',
     'profit_by_service_staff' => 'Profit by service staff',
     'purchase_form_incomplete' => 'The form was not received completely by the server (too many lines for the server limit, or the page is out of date). Nothing was saved. Reload the page and try again, or ask your administrator to raise max_input_vars.',
+    'show_sales' => 'Show sales',
+    'show_purchases' => 'Show purchases',
 ];

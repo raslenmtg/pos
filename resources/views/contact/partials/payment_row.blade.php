@@ -1,6 +1,6 @@
-<tr>
+<tr @if(!empty($payment->parent_id)) class="child-payment-row hide" data-parent-id="{{$payment->parent_id}}" @endif>
     @if(empty($payment->parent_id))
-    <td @if($count_child_payments > 0) rowspan="{{$count_child_payments + 1}}" style="vertical-align:middle;" @endif>
+    <td @if($count_child_payments > 0) class="parent-paid-on" style="vertical-align:middle;" @endif>
         {{@format_datetime($payment->paid_on)}}
     </td>
     @endif
@@ -36,6 +36,17 @@
         {!! $method ?? '' !!}
     </td>
     <td @if($count_child_payments > 0) class="bg-gray" @endif>
+        @if($count_child_payments > 0)
+            @php
+                $is_purchase = $payment->child_payments->contains(function ($child) {
+                    return in_array($child->transaction->type ?? null, ['purchase', 'purchase_return']);
+                });
+            @endphp
+            <button type="button" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-accent toggle-child-payments" data-id="{{$payment->id}}" aria-expanded="false">
+                <i class="fas fa-chevron-down"></i>
+                {{ $is_purchase ? __('lang_v1.show_purchases') : __('lang_v1.show_sales') }} ({{$count_child_payments}})
+            </button>
+        @endif
         @php
             $transaction_type = $payment->transaction->type ?? $payment->transaction_type;
             $transaction_id = $payment->transaction->id ?? $payment->transaction_id;
