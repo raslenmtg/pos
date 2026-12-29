@@ -143,7 +143,7 @@ $(document).ready(function () {
             { data: 'contact_id', name: 'payment_rows.contact_id', orderable: false, searchable: true },
             { data: 'customer_group', name: 'payment_rows.customer_group', orderable: false, searchable: true },
             { data: 'method', name: 'payment_rows.method' },
-            { data: 'invoice_no', name: 'payment_rows.invoice_no', orderable: false, searchable: false, defaultContent: '' },
+            { data: 'invoice_no', name: 'payment_rows.invoice_no', orderable: false, searchable: true, defaultContent: '' },
             { data: 'payment_category', name: 'payment_rows.payment_category', orderable: false, searchable: false },
             { data: 'action', orderable: false, searchable: false }
         ],
