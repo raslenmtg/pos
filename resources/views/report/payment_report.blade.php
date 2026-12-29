@@ -128,7 +128,6 @@ $(document).ready(function () {
                 }
                 d.payment_category = $('#payment_category').val();
                 d.customer_id = $('#customer_id').val();
-                d.supplier_id = $('#customer_id').val();
                 d.location_id = $('#location_id').val();
                 d.payment_types = $('#payment_types').val();
                 d.customer_group_id = $('#customer_group_filter').val();
@@ -137,15 +136,15 @@ $(document).ready(function () {
             }
         },
         columns: [
-            { data: 'payment_ref_no', name: 'transaction_payments.payment_ref_no' },
-            { data: 'paid_on', name: 'transaction_payments.paid_on' },
-            { data: 'amount', name: 'transaction_payments.amount' },
+            { data: 'payment_ref_no', name: 'payment_rows.payment_ref_no' },
+            { data: 'paid_on', name: 'payment_rows.paid_on' },
+            { data: 'amount', name: 'payment_rows.amount' },
             { data: 'customer', name: 'customer', orderable: false, searchable: true },
-            { data: 'contact_id', name: 'contact_id', orderable: false, searchable: true },
-            { data: 'customer_group', name: 'customer_group', orderable: false, searchable: true },
-            { data: 'method', name: 'transaction_payments.method' },
-            { data: 'invoice_no', name: 'invoice_no', orderable: false, searchable: false, defaultContent: '' },
-            { data: 'payment_category', name: 'payment_category', orderable: false, searchable: false },
+            { data: 'contact_id', name: 'payment_rows.contact_id', orderable: false, searchable: true },
+            { data: 'customer_group', name: 'payment_rows.customer_group', orderable: false, searchable: true },
+            { data: 'method', name: 'payment_rows.method' },
+            { data: 'invoice_no', name: 'payment_rows.invoice_no', orderable: false, searchable: false, defaultContent: '' },
+            { data: 'payment_category', name: 'payment_rows.payment_category', orderable: false, searchable: false },
             { data: 'action', orderable: false, searchable: false }
         ],
         fnDrawCallback: function () {
