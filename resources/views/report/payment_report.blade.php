@@ -45,12 +45,6 @@
                 </div>
                 <div class="col-md-3">
                     <div class="form-group">
-                        {!! Form::label('customer_group_filter', __('lang_v1.customer_group') . ':') !!}
-                        {!! Form::select('customer_group_filter', $customer_groups, null, ['class' => 'form-control select2', 'style' => 'width:100%', 'placeholder' => __('messages.all')]) !!}
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <div class="form-group">
                         {!! Form::label('pr_date_filter', __('report.date_range') . ':') !!}
                         {!! Form::text('date_range', null, ['placeholder' => __('lang_v1.select_a_date_range'), 'class' => 'form-control', 'id' => 'pr_date_filter', 'readonly']) !!}
                     </div>
@@ -128,7 +122,6 @@ $(document).ready(function () {
                 d.customer_id = $('#customer_id').val();
                 d.location_id = $('#location_id').val();
                 d.payment_types = $('#payment_types').val();
-                d.customer_group_id = $('#customer_group_filter').val();
                 d.start_date = start;
                 d.end_date = end;
             }
@@ -165,7 +158,7 @@ $(document).ready(function () {
             reloadPaymentReport();
         }
     });
-    $('#customer_id, #location_id, #payment_types, #customer_group_filter').on('change', reloadPaymentReport);
+    $('#customer_id, #location_id, #payment_types').on('change', reloadPaymentReport);
     $('#payment_report_location_filter').toggle($('#payment_category').val() !== 'advance');
 });
 </script>
