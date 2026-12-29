@@ -2576,6 +2576,11 @@ class ReportController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
+    /**
+     * Unified report for sales and advance payments.
+     *
+     * @return \\Illuminate\\Http\\Response
+     */
     public function paymentReport(Request $request)
     {
         if (! auth()->user()->can('purchase_n_sell_report.view')) {
@@ -2587,12 +2592,32 @@ class ReportController extends Controller
         if ($request->ajax()) {
             $category = $request->get('payment_category', 'all');
             $customer_id = $request->get('customer_id');
-            $customer_group_id = $request->get('customer_group_id');
             $payment_method = $request->get('payment_types');
             $start_date = $request->get('start_date');
             $end_date = $request->get('end_date');
             $location_id = $request->get('location_id');
             $permitted_locations = auth()->user()->permitted_locations();
+
+            // Resolve one representative sales transaction for each allocated parent payment.
+            // This avoids scanning all payment rows and executing correlated customer lookups.
+            $allocatedSales = DB::table('transaction_payments as allocated_payment')
+                ->join('transactions as allocated_transaction', 'allocated_payment.transaction_id', '=', 'allocated_transaction.id')
+                ->where('allocated_transaction.business_id', $business_id)
+                ->whereIn('allocated_transaction.type', ['sell', 'opening_balance'])
+                ->when($permitted_locations != 'all', function ($query) use ($permitted_locations) {
+                    $query->whereIn('allocated_transaction.location_id', $permitted_locations);
+                })
+                ->when(! empty($location_id), function ($query) use ($location_id) {
+                    $query->where('allocated_transaction.location_id', $location_id);
+                })
+                ->when(! empty($customer_id), function ($query) use ($customer_id) {
+                    $query->where('allocated_transaction.contact_id', $customer_id);
+                })
+                ->groupBy('allocated_payment.parent_id')
+                ->select(
+                    'allocated_payment.parent_id',
+                    DB::raw('MIN(allocated_transaction.id) as transaction_id')
+                );
 
             $sellQuery = DB::table('transaction_payments')
                 ->leftJoin('transactions as t', function ($join) use ($business_id) {
@@ -2600,30 +2625,15 @@ class ReportController extends Controller
                         ->where('t.business_id', $business_id)
                         ->whereIn('t.type', ['sell', 'opening_balance']);
                 })
-                ->leftJoin('contacts as c', 't.contact_id', '=', 'c.id')
-                ->leftJoin('customer_groups as CG', 'c.customer_group_id', '=', 'CG.id')
-                ->leftJoin(DB::raw("(
-                    SELECT
-                        tp.id as payment_id,
-                        IF(tp.transaction_id IS NULL,
-                            (SELECT c.name
-                             FROM transactions as ts
-                             JOIN contacts as c ON ts.contact_id = c.id
-                             WHERE ts.id = (
-                                SELECT tps.transaction_id
-                                FROM transaction_payments as tps
-                                WHERE tps.parent_id = tp.id
-                                LIMIT 1
-                             )
-                            ),
-                            CONCAT(COALESCE(CONCAT(c.supplier_business_name, '<br>'), ''), c.name)
-                        ) as customer_name
-                    FROM transaction_payments tp
-                    LEFT JOIN transactions t ON tp.transaction_id = t.id
-                    LEFT JOIN contacts c ON t.contact_id = c.id
-                ) as customer_subquery"), 'transaction_payments.id', '=', 'customer_subquery.payment_id')
+                ->leftJoinSub($allocatedSales, 'allocated_sales', function ($join) {
+                    $join->on('allocated_sales.parent_id', '=', 'transaction_payments.id');
+                })
+                ->leftJoin('transactions as allocated_t', 'allocated_t.id', '=', 'allocated_sales.transaction_id')
+                ->leftJoin('contacts as c', function ($join) {
+                    $join->on('c.id', '=', DB::raw('COALESCE(t.contact_id, allocated_t.contact_id)'));
+                })
                 ->where('transaction_payments.business_id', $business_id)
-                ->where(function ($query) use ($business_id, $customer_id, $location_id) {
+                ->where(function ($query) use ($customer_id, $location_id) {
                     $query->where(function ($sellPayment) use ($customer_id, $location_id) {
                         $sellPayment->whereNotNull('transaction_payments.transaction_id')
                             ->whereIn('t.type', ['sell', 'opening_balance']);
@@ -2634,44 +2644,41 @@ class ReportController extends Controller
                         if (! empty($customer_id)) {
                             $sellPayment->where('t.contact_id', $customer_id);
                         }
-                    })->orWhere(function ($allocatedPayment) use ($business_id, $customer_id) {
+                    })->orWhere(function ($allocatedPayment) {
                         $allocatedPayment->where('transaction_payments.is_advance', 0)
-                            ->whereExists(function ($allocation) use ($business_id, $customer_id) {
-                                $allocation->select(DB::raw(1))
-                                    ->from('transaction_payments as tp')
-                                    ->join('transactions', 'tp.transaction_id', '=', 'transactions.id')
-                                    ->whereIn('transactions.type', ['sell', 'opening_balance'])
-                                    ->where('transactions.business_id', $business_id)
-                                    ->whereColumn('tp.parent_id', 'transaction_payments.id');
-
-                                if (! empty($customer_id)) {
-                                    $allocation->where('transactions.contact_id', $customer_id);
-                                }
-                            });
+                            ->whereNotNull('allocated_sales.parent_id');
                     });
                 });
 
+            // Respect location access for both direct payments and allocated parent payments.
             if ($permitted_locations != 'all') {
-                $sellQuery->whereIn('t.location_id', $permitted_locations);
+                $sellQuery->where(function ($query) use ($permitted_locations) {
+                    $query->whereIn('t.location_id', $permitted_locations)
+                        ->orWhereIn('allocated_t.location_id', $permitted_locations);
+                });
             }
             if (! empty($location_id)) {
-                $sellQuery->where('t.location_id', $location_id);
-            }
-            if (! empty($customer_group_id)) {
-                $sellQuery->where('CG.id', $customer_group_id);
+                $sellQuery->where(function ($query) use ($location_id) {
+                    $query->where('t.location_id', $location_id)
+                        ->orWhere('allocated_t.location_id', $location_id);
+                });
             }
             if (! empty($payment_method)) {
                 $sellQuery->where('transaction_payments.method', $payment_method);
             }
             if (! empty($start_date) && ! empty($end_date)) {
-                $sellQuery->whereBetween(DB::raw('date(transaction_payments.paid_on)'), [$start_date, $end_date]);
+                $sellQuery->where('transaction_payments.paid_on', '>=', $start_date.' 00:00:00')
+                    ->where('transaction_payments.paid_on', '<', date('Y-m-d', strtotime($end_date.' +1 day')).' 00:00:00');
             }
             if ($request->has('commission_agent')) {
-                $sellQuery->where('t.commission_agent', $request->get('commission_agent'));
+                $commission_agent = $request->get('commission_agent');
+                $sellQuery->where(function ($query) use ($commission_agent) {
+                    $query->where('t.commission_agent', $commission_agent)
+                        ->orWhere('allocated_t.commission_agent', $commission_agent);
+                });
             }
 
             $sellQuery->select(
-                DB::raw("'sell' as payment_category"),
                 'transaction_payments.payment_ref_no',
                 'transaction_payments.paid_on',
                 'transaction_payments.amount',
@@ -2681,21 +2688,19 @@ class ReportController extends Controller
                 'transaction_payments.transaction_no',
                 't.invoice_no',
                 'c.contact_id',
-                'CG.name as customer_group',
                 't.id as transaction_id',
                 'transaction_payments.cheque_number',
                 'transaction_payments.card_transaction_number',
                 'transaction_payments.bank_account_number',
                 'transaction_payments.id as DT_RowId',
-                'customer_subquery.customer_name as customer_name',
-                DB::raw('NULL as supplier_business_name')
-            )->groupBy('transaction_payments.id');
+                'c.name as customer_name',
+                'c.supplier_business_name'
+            );
 
             $advanceQuery = null;
             if ($category !== 'sell' && ($category === 'advance' || empty($location_id))) {
                 $advanceQuery = DB::table('transaction_payments')
                     ->join('contacts as c', 'transaction_payments.payment_for', '=', 'c.id')
-                    ->leftJoin('customer_groups as CG', 'c.customer_group_id', '=', 'CG.id')
                     ->where('transaction_payments.business_id', $business_id)
                     ->where('transaction_payments.payment_type', 'credit')
                     ->where('transaction_payments.is_advance', 1)
@@ -2706,18 +2711,15 @@ class ReportController extends Controller
                 if (! empty($customer_id)) {
                     $advanceQuery->where('c.id', $customer_id);
                 }
-                if (! empty($customer_group_id)) {
-                    $advanceQuery->where('CG.id', $customer_group_id);
-                }
                 if (! empty($payment_method)) {
                     $advanceQuery->where('transaction_payments.method', $payment_method);
                 }
                 if (! empty($start_date) && ! empty($end_date)) {
-                    $advanceQuery->whereBetween(DB::raw('date(transaction_payments.paid_on)'), [$start_date, $end_date]);
+                    $advanceQuery->where('transaction_payments.paid_on', '>=', $start_date.' 00:00:00')
+                        ->where('transaction_payments.paid_on', '<', date('Y-m-d', strtotime($end_date.' +1 day')).' 00:00:00');
                 }
 
                 $advanceQuery->select(
-                    DB::raw("'advance' as payment_category"),
                     'transaction_payments.payment_ref_no',
                     'transaction_payments.paid_on',
                     'transaction_payments.amount',
@@ -2727,7 +2729,6 @@ class ReportController extends Controller
                     'transaction_payments.transaction_no',
                     DB::raw('NULL as invoice_no'),
                     'c.contact_id',
-                    'CG.name as customer_group',
                     DB::raw('NULL as transaction_id'),
                     'transaction_payments.cheque_number',
                     'transaction_payments.card_transaction_number',
@@ -2753,11 +2754,12 @@ class ReportController extends Controller
 
             return Datatables::of($query)
                 ->addColumn('customer', function ($row) {
+                    $name = e($row->customer_name);
                     if (! empty($row->supplier_business_name)) {
-                        return e($row->supplier_business_name).'<br>'.e($row->customer_name);
+                        return e($row->supplier_business_name).'<br>'.$name;
                     }
 
-                    return $row->customer_name;
+                    return $name;
                 })
                 ->filterColumn('customer', function ($query, $keyword) {
                     $query->where(function ($q) use ($keyword) {
@@ -2765,14 +2767,9 @@ class ReportController extends Controller
                             ->orWhere('payment_rows.supplier_business_name', 'like', "%{$keyword}%");
                     });
                 })
-                ->editColumn('payment_category', function ($row) {
-                    return $row->payment_category === 'advance'
-                        ? __('lang_v1.advance_payment_report')
-                        : __('lang_v1.sell_payment');
-                })
                 ->editColumn('invoice_no', function ($row) {
                     if (! empty($row->transaction_id)) {
-                        return '<a data-href="'.action([\App\Http\Controllers\SellController::class, 'show'], [$row->transaction_id])
+                        return '<a data-href="'.action([\\App\\Http\\Controllers\\SellController::class, 'show'], [$row->transaction_id])
                             .'" href="#" data-container=".view_modal" class="btn-modal">'.$row->invoice_no.'</a>';
                     }
 
@@ -2809,11 +2806,10 @@ class ReportController extends Controller
 
         $business_locations = BusinessLocation::forDropdown($business_id);
         $customers = Contact::customersDropdown($business_id, false);
-        $customer_groups = CustomerGroup::forDropdown($business_id, false, true);
         $payment_types = $this->transactionUtil->payment_types(null, true, $business_id);
 
         return view('report.payment_report')
-            ->with(compact('business_locations', 'customers', 'payment_types', 'customer_groups'));
+            ->with(compact('business_locations', 'customers', 'payment_types'));
     }
 
     /**
