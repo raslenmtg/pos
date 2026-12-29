@@ -80,7 +80,7 @@
                         </thead>
                         <tfoot>
                             <tr class="bg-gray font-17 footer-total text-center">
-                                <td colspan="3"><strong>@lang('sale.total'):</strong></td>
+                                <td colspan="2"><strong>@lang('sale.total'):</strong></td>
                                 <td><span class="display_currency" id="payment_report_total" data-currency_symbol="true"></span></td>
                                 <td colspan="7"></td>
                             </tr>
