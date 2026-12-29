@@ -105,7 +105,7 @@ $(document).ready(function () {
         reloadPaymentReport();
     });
 
-    paymentReportTable = $('#payment_report_table').DataTable({
+    payment_report_table = $('#payment_report_table').DataTable({
         processing: true,
         serverSide: true,
         fixedHeader: false,
@@ -145,6 +145,8 @@ $(document).ready(function () {
             __currency_convert_recursively($('#payment_report_table'));
         }
     });
+
+    window.payment_report_table = payment_report_table;
 
     $('#payment_category').on('change', function () {
         var isAdvance = $(this).val() === 'advance';
