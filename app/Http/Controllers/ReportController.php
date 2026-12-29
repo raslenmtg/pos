@@ -2597,11 +2597,16 @@ class ReportController extends Controller
             $end_date = $request->get('end_date');
             $location_id = $request->get('location_id');
             $permitted_locations = auth()->user()->permitted_locations();
+            $commission_agent = $request->get('commission_agent');
 
             // Resolve one representative sales transaction for each allocated parent payment.
             // This avoids scanning all payment rows and executing correlated customer lookups.
             $allocatedSales = DB::table('transaction_payments as allocated_payment')
+                ->join('transaction_payments as parent_payment', 'parent_payment.id', '=', 'allocated_payment.parent_id')
                 ->join('transactions as allocated_transaction', 'allocated_payment.transaction_id', '=', 'allocated_transaction.id')
+                ->whereNotNull('allocated_payment.parent_id')
+                ->where('parent_payment.business_id', $business_id)
+                ->where('parent_payment.is_advance', 0)
                 ->where('allocated_transaction.business_id', $business_id)
                 ->whereIn('allocated_transaction.type', ['sell', 'opening_balance'])
                 ->when($permitted_locations != 'all', function ($query) use ($permitted_locations) {
@@ -2612,6 +2617,16 @@ class ReportController extends Controller
                 })
                 ->when(! empty($customer_id), function ($query) use ($customer_id) {
                     $query->where('allocated_transaction.contact_id', $customer_id);
+                })
+                ->when(! empty($payment_method), function ($query) use ($payment_method) {
+                    $query->where('parent_payment.method', $payment_method);
+                })
+                ->when(! empty($start_date) && ! empty($end_date), function ($query) use ($start_date, $end_date) {
+                    $query->where('parent_payment.paid_on', '>=', $start_date.' 00:00:00')
+                        ->where('parent_payment.paid_on', '<', date('Y-m-d', strtotime($end_date.' +1 day')).' 00:00:00');
+                })
+                ->when($request->has('commission_agent'), function ($query) use ($commission_agent) {
+                    $query->where('allocated_transaction.commission_agent', $commission_agent);
                 })
                 ->groupBy('allocated_payment.parent_id')
                 ->select(
@@ -2671,7 +2686,6 @@ class ReportController extends Controller
                     ->where('transaction_payments.paid_on', '<', date('Y-m-d', strtotime($end_date.' +1 day')).' 00:00:00');
             }
             if ($request->has('commission_agent')) {
-                $commission_agent = $request->get('commission_agent');
                 $sellQuery->where(function ($query) use ($commission_agent) {
                     $query->where('t.commission_agent', $commission_agent)
                         ->orWhere('allocated_t.commission_agent', $commission_agent);
@@ -2769,7 +2783,7 @@ class ReportController extends Controller
                 })
                 ->editColumn('invoice_no', function ($row) {
                     if (! empty($row->transaction_id)) {
-                        return '<a data-href="'.action([\\App\\Http\\Controllers\\SellController::class, 'show'], [$row->transaction_id])
+                        return '<a data-href="'.action([\App\Http\Controllers\SellController::class, 'show'], [$row->transaction_id])
                             .'" href="#" data-container=".view_modal" class="btn-modal">'.$row->invoice_no.'</a>';
                     }
 
