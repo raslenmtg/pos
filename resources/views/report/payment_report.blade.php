@@ -13,7 +13,7 @@
                 <div class="col-md-3">
                     <div class="form-group">
                         {!! Form::label('payment_category', __('lang_v1.type') . ':') !!}
-                        {!! Form::select('payment_category', ['all' => __('messages.all'), 'sell' => __('lang_v1.sell_payment'), 'advance' => __('lang_v1.advance_payment_report')], 'all', ['class' => 'form-control select2', 'style' => 'width:100%']) !!}
+                        {!! Form::select('payment_category', ['sell' => __('lang_v1.sell_payment'), 'advance' => __('lang_v1.advance_payment_report')], 'sell', ['class' => 'form-control select2', 'style' => 'width:100%']) !!}
                     </div>
                 </div>
                 <div class="col-md-3">
@@ -66,7 +66,6 @@
                     <table class="table table-bordered table-striped" id="payment_report_table">
                         <thead>
                             <tr>
-                                <th>@lang('lang_v1.type')</th>
                                 <th>@lang('purchase.ref_no')</th>
                                 <th>@lang('cash_receipt.payment_date')</th>
                                 <th>@lang('sale.amount')</th>
@@ -117,7 +116,7 @@ $(document).ready(function () {
         processing: true,
         serverSide: true,
         fixedHeader: false,
-        aaSorting: [[2, 'desc']],
+        aaSorting: [[1, 'desc']],
         ajax: {
             url: "{{ route('reports.payment') }}",
             data: function (d) {
@@ -137,7 +136,6 @@ $(document).ready(function () {
             }
         },
         columns: [
-            { data: 'payment_category', name: 'payment_category', orderable: false, searchable: false },
             { data: 'payment_ref_no', name: 'transaction_payments.payment_ref_no' },
             { data: 'paid_on', name: 'transaction_payments.paid_on' },
             { data: 'amount', name: 'transaction_payments.amount' },
@@ -161,7 +159,7 @@ $(document).ready(function () {
         reloadPaymentReport();
     });
     $('#customer_id, #location_id, #payment_types, #customer_group_filter').on('change', reloadPaymentReport);
-    $('#payment_report_location_filter').show();
+    $('#payment_report_location_filter').toggle($('#payment_category').val() !== 'advance');
 });
 </script>
 @endsection

@@ -2591,7 +2591,20 @@ class ReportController extends Controller
             $allRequest->merge(['start' => 0, 'length' => -1]);
             $sellResponse = $this->sellPaymentReport($allRequest)->getData(true);
             $advanceResponse = $this->advancePaymentReport($allRequest)->getData(true);
-            $rows = array_merge($sellResponse['data'] ?? [], $advanceResponse['data'] ?? []);
+
+            $sellRows = $sellResponse['data'] ?? [];
+            foreach ($sellRows as &$row) {
+                $row['payment_category'] = __('lang_v1.sell_payment');
+            }
+            unset($row);
+
+            $advanceRows = $advanceResponse['data'] ?? [];
+            foreach ($advanceRows as &$row) {
+                $row['payment_category'] = __('lang_v1.advance_payment_report');
+            }
+            unset($row);
+
+            $rows = array_merge($sellRows, $advanceRows);
             usort($rows, function ($a, $b) {
                 return ($b['paid_on_timestamp'] ?? 0) <=> ($a['paid_on_timestamp'] ?? 0);
             });
@@ -2599,13 +2612,6 @@ class ReportController extends Controller
             $start = max(0, (int) $request->get('start', 0));
             $length = (int) $request->get('length', 10);
             $pageRows = $length < 0 ? $rows : array_slice($rows, $start, $length);
-            foreach ($pageRows as &$row) {
-                $row['payment_category'] = ! empty($row['invoice_no'])
-                    ? __('lang_v1.sell_payment')
-                    : __('lang_v1.advance_payment_report');
-            }
-            unset($row);
-
             return response()->json([
                 'draw' => (int) $request->get('draw', 0),
                 'recordsTotal' => ($sellResponse['recordsTotal'] ?? 0) + ($advanceResponse['recordsTotal'] ?? 0),
