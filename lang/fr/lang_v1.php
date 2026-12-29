@@ -290,6 +290,7 @@ return [
     'credit_limit_help' => 'Restez vide pour aucune limite',
     'credit_sale' => 'Vente à crédit',
     'credit_sales' => 'Ventes à crédit',
+    'total_credit_sales' => 'Total des ventes à crédit',
     'currency_exchange_rate' => 'Taux de change',
     'currency_precision' => 'Précision de la monnaie',
     'currency_precision_help' => 'Nombre de chiffres après la virgule pour la valeur monétaire. Exemple : 0,00 pour une valeur 2, 0,000 pour une valeur 3, 0,0000 pour une valeur 4',

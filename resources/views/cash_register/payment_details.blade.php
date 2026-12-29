@@ -246,7 +246,7 @@
       </tr>
       <tr class="danger">
         <th>
-          @lang('lang_v1.credit_sales'):
+          @lang('lang_v1.total_credit_sales'):
         </th>
         <td>
           <b><span class="display_currency" data-currency_symbol="true">{{ $details['transaction_details']->total_sales - $register_details->total_sale }}</span></b>
@@ -264,11 +264,11 @@
     <hr>
     <p class="tw-p-2 bg-aqua-active">
         @lang('cash_receipt.expected_cash') =
-        {{$register_details->cash_in_hand}} (@lang('messages.opening')) +
-        {{$register_details->total_cash_advance_payment}} (@lang('cash_receipt.payments_due')) +
-        {{$register_details->total_cash}} (@lang('business.sale')) -
-        {{$register_details->total_cash_refund}} (@lang('lang_v1.refund')) -
-        {{$register_details->total_cash_expense}} (@lang('lang_v1.expense'))
+        {{(float)$register_details->cash_in_hand}} (@lang('messages.opening')) +
+        {{(float)$register_details->total_cash_advance_payment}} (@lang('cash_receipt.payments_due')) +
+        {{(float)$register_details->total_cash}} (@lang('business.sale')) <br>
+        - {{(float)$register_details->total_cash_refund}} (@lang('lang_v1.refund')) -
+        {{(float)$register_details->total_cash_expense}} (@lang('lang_v1.expense'))
         = @format_currency($register_details->cash_in_hand + $register_details->total_cash + $register_details->total_cash_advance_payment - $register_details->total_cash_refund - $register_details->total_cash_expense )
     </p>
   </div>
