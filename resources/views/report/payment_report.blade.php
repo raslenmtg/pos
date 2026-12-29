@@ -13,7 +13,7 @@
                 <div class="col-md-3">
                     <div class="form-group">
                         {!! Form::label('payment_category', __('lang_v1.type') . ':') !!}
-                        {!! Form::select('payment_category', ['sell' => __('lang_v1.sell_payment'), 'advance' => __('lang_v1.advance_payment_report')], 'sell', ['class' => 'form-control select2', 'style' => 'width:100%']) !!}
+                        {!! Form::select('payment_category', ['all' => __('messages.all'), 'sell' => __('lang_v1.sell_payment'), 'advance' => __('lang_v1.advance_payment_report')], 'all', ['class' => 'form-control select2', 'style' => 'width:100%']) !!}
                     </div>
                 </div>
                 <div class="col-md-3">
