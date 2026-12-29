@@ -95,6 +95,9 @@ $(document).ready(function() {
                             if (typeof ob_payment_table != 'undefined') {
                                 ob_payment_table.ajax.reload();
                             }
+                            if (typeof payment_report_table != 'undefined') {
+                                payment_report_table.ajax.reload();
+                            }
                             // project Module
                             if (typeof project_invoice_datatable != 'undefined') {
                                 project_invoice_datatable.ajax.reload();
