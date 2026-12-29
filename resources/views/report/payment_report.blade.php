@@ -160,7 +160,14 @@ $(document).ready(function () {
     $('#payment_category').on('change', function () {
         var isAdvance = $(this).val() === 'advance';
         $('#payment_report_location_filter').toggle(!isAdvance);
-        reloadPaymentReport();
+
+        // An advance payment has no location. Clear a previously selected location
+        // so switching back to All does not silently hide advance payments.
+        if (isAdvance && $('#location_id').val()) {
+            $('#location_id').val('').trigger('change');
+        } else {
+            reloadPaymentReport();
+        }
     });
     $('#customer_id, #location_id, #payment_types, #customer_group_filter').on('change', reloadPaymentReport);
     $('#payment_report_location_filter').toggle($('#payment_category').val() !== 'advance');
