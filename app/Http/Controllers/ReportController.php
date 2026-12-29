@@ -2584,10 +2584,60 @@ class ReportController extends Controller
 
         if ($request->ajax()) {
             $category = $request->get('payment_category', 'all');
+            $originalColumns = $request->input('columns', []);
+
+            // The two legacy reports use different SQL column names and different
+            // column counts. Map the unified table columns to each source query before
+            // handing the request to Yajra.
+            $setSourceColumns = function ($source) use ($request, $originalColumns) {
+                $names = $source === 'sell'
+                    ? [
+                        'payment_ref_no',
+                        'paid_on',
+                        'transaction_payments.amount',
+                        'customer_subquery.customer_name',
+                        'c.contact_id',
+                        'customer_group',
+                        'method',
+                        't.invoice_no',
+                        'payment_category',
+                        'action',
+                    ]
+                    : [
+                        'transaction_payments.payment_ref_no',
+                        'transaction_payments.paid_on',
+                        'transaction_payments.amount',
+                        'customer',
+                        'c.contact_id',
+                        'CG.name',
+                        'transaction_payments.method',
+                        'invoice_no',
+                        'payment_category',
+                        'action',
+                    ];
+
+                $columns = is_array($originalColumns) ? $originalColumns : [];
+                foreach ($names as $index => $name) {
+                    if (isset($columns[$index])) {
+                        $columns[$index]['name'] = $name;
+                        $columns[$index]['orderable'] = in_array($index, [0, 1, 2, 6], true) ? 'true' : 'false';
+                        $columns[$index]['searchable'] = in_array($index, [0, 1, 2, 3, 4, 6], true) ? 'true' : 'false';
+                    }
+                }
+
+                $request->merge(['columns' => $columns]);
+            };
+
             if (in_array($category, ['sell', 'advance'], true)) {
-                $response = $category === 'advance'
-                    ? $this->advancePaymentReport($request)
-                    : $this->sellPaymentReport($request);
+                $setSourceColumns($category);
+                try {
+                    $response = $category === 'advance'
+                        ? $this->advancePaymentReport($request)
+                        : $this->sellPaymentReport($request);
+                } finally {
+                    $request->merge(['columns' => $originalColumns]);
+                }
+
                 $payload = $response->getData(true);
                 $label = $category === 'advance'
                     ? __('lang_v1.advance_payment_report')
@@ -2600,27 +2650,29 @@ class ReportController extends Controller
                 return response()->json($payload);
             }
 
-            // Fetch complete filtered sets, then paginate after combining them.
-            // The source reports have different column layouts, so sort the merged
-            // result here rather than applying their individual DataTables ordering.
-            // Yajra reads the request instance from the Laravel container, not the
-            // cloned controller argument. Temporarily disable source pagination and
-            // ordering on the actual request, then restore DataTables inputs.
+            // Yajra reads the request instance from the Laravel container. Temporarily
+            // disable source pagination/ordering on that actual instance, and restore
+            // every DataTables input after both source queries have completed.
             $originalDataTablesInput = [
                 'start' => $request->input('start'),
                 'length' => $request->input('length'),
                 'order' => $request->input('order'),
+                'columns' => $originalColumns,
             ];
             $request->merge(['start' => 0, 'length' => -1, 'order' => []]);
 
             try {
+                $setSourceColumns('sell');
                 $sellResponse = $this->sellPaymentReport($request)->getData(true);
 
                 // Advance payments have no business location. A location filter
                 // therefore limits the combined report to location-linked sales.
-                $advanceResponse = empty($request->get('location_id'))
-                    ? $this->advancePaymentReport($request)->getData(true)
-                    : ['data' => [], 'recordsTotal' => 0, 'recordsFiltered' => 0];
+                if (empty($request->get('location_id'))) {
+                    $setSourceColumns('advance');
+                    $advanceResponse = $this->advancePaymentReport($request)->getData(true);
+                } else {
+                    $advanceResponse = ['data' => [], 'recordsTotal' => 0, 'recordsFiltered' => 0];
+                }
             } finally {
                 $request->merge($originalDataTablesInput);
             }
