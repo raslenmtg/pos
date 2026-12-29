@@ -496,14 +496,16 @@ function get_contact_payments(url = null) {
     if (!url) {
         url = "{{action([\App\Http\Controllers\ContactController::class, 'getContactPayments'], [$contact->id])}}";
     }
+    var $div = $('#contact_payments_div');
+    if ($div.is(':empty')) {
+        $div.html('<div class="text-center" style="padding: 30px;"><i class="fas fa-spinner fa-spin fa-2x"></i></div>');
+    }
+
     $.ajax({
         url: url,
         dataType: 'html',
         success: function(result) {
-            $('#contact_payments_div').fadeOut(400, function(){
-                $('#contact_payments_div')
-                .html(result).fadeIn(400);
-            });
+            $div.html(result).scrollTop(0);
         },
     });
 }
