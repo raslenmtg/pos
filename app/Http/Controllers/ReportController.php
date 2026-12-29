@@ -2698,6 +2698,7 @@ class ReportController extends Controller
                 't.invoice_no',
                 'c.contact_id',
                 't.id as transaction_id',
+                't.type as transaction_type',
                 'transaction_payments.cheque_number',
                 'transaction_payments.card_transaction_number',
                 'transaction_payments.bank_account_number',
@@ -2739,6 +2740,7 @@ class ReportController extends Controller
                     DB::raw('NULL as invoice_no'),
                     'c.contact_id',
                     DB::raw('NULL as transaction_id'),
+                    DB::raw('NULL as transaction_type'),
                     'transaction_payments.cheque_number',
                     'transaction_payments.card_transaction_number',
                     'transaction_payments.bank_account_number',
@@ -2813,11 +2815,11 @@ class ReportController extends Controller
 
                     // This report contains customer sales payments and unallocated customer advances.
                     // Match the permissions and action availability of contact/partials/payment_row.
-                    if (! empty($row->transaction_id) && auth()->user()->can('edit_sell_payment')) {
+                    if ($row->transaction_type === 'sell' && ! empty($row->transaction_id) && auth()->user()->can('edit_sell_payment')) {
                         $html .= ' <button type="button" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-info btn-modal" data-href="'.action([\\App\\Http\\Controllers\\TransactionPaymentController::class, 'edit'], [$row->DT_RowId]).'" data-container=".view_modal"><i class="fas fa-edit"></i> '.__('messages.edit').'</button>';
                     }
 
-                    $can_delete = ! empty($row->transaction_id)
+                    $can_delete = $row->transaction_type === 'sell'
                         ? auth()->user()->can('delete_sell_payment')
                         : (auth()->user()->can('customer.create') || auth()->user()->can('customer.update'));
                     if ($can_delete) {
