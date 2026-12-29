@@ -2811,19 +2811,24 @@ class ReportController extends Controller
                         .$this->transactionUtil->num_f($amount, true).'</span>';
                 })
                 ->addColumn('action', function ($row) {
-                    $html = '<button type="button" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-primary btn-modal" data-href="'.action([\App\Http\Controllers\TransactionPaymentController::class, 'viewPayment'], [$row->DT_RowId]).'" data-container=".view_modal"><i class="fas fa-eye"></i>'.__('messages.view').'</button>';
-
-                    // This report contains customer sales payments and unallocated customer advances.
-                    // Match the permissions and action availability of contact/partials/payment_row.
-                    if ($row->transaction_type === 'sell' && ! empty($row->transaction_id) && auth()->user()->can('edit_sell_payment')) {
-                        $html .= ' <button type="button" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-info btn-modal" data-href="'.action([\App\Http\Controllers\TransactionPaymentController::class, 'edit'], [$row->DT_RowId]).'" data-container=".view_modal"><i class="fas fa-edit"></i> '.__('messages.edit').'</button>';
+                    $html = '';
+                    $can_view = auth()->user()->can('sell.payments')
+                        || auth()->user()->can('edit_sell_payment')
+                        || auth()->user()->can('delete_sell_payment');
+                    if ($can_view) {
+                        $html .= '<button type="button" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-primary btn-modal" data-href="'.action([\\App\\Http\\Controllers\\TransactionPaymentController::class, 'viewPayment'], [$row->DT_RowId]).'" data-container=".view_modal"><i class="fas fa-eye"></i>'.__('messages.view').'</button>';
                     }
 
-                    $can_delete = $row->transaction_type === 'sell'
-                        ? auth()->user()->can('delete_sell_payment')
-                        : (auth()->user()->can('customer.create') || auth()->user()->can('customer.update'));
+                    if ($row->transaction_type === 'sell' && ! empty($row->transaction_id) && auth()->user()->can('edit_sell_payment')) {
+                        $html .= ' <button type="button" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-info btn-modal" data-href="'.action([\\App\\Http\\Controllers\\TransactionPaymentController::class, 'edit'], [$row->DT_RowId]).'" data-container=".view_modal"><i class="fas fa-edit"></i> '.__('messages.edit').'</button>';
+                    }
+
+                    // destroy() authorizes customer advances with delete_sell_payment.
+                    // Opening-balance transaction payments are not deletable through that endpoint.
+                    $can_delete = ($row->transaction_type === 'sell' || $row->transaction_type === null)
+                        && auth()->user()->can('delete_sell_payment');
                     if ($can_delete) {
-                        $html .= ' <button type="button" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-error delete_payment" data-href="'.action([\App\Http\Controllers\TransactionPaymentController::class, 'destroy'], [$row->DT_RowId]).'"><i class="fas fa-trash"></i>'.__('messages.delete').'</button>';
+                        $html .= ' <button type="button" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-error delete_payment" data-href="'.action([\\App\\Http\\Controllers\\TransactionPaymentController::class, 'destroy'], [$row->DT_RowId]).'"><i class="fas fa-trash"></i> '.__('messages.delete').'</button>';
                     }
 
                     if (! empty($row->document)) {
