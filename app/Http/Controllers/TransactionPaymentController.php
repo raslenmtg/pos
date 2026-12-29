@@ -455,10 +455,10 @@ class TransactionPaymentController extends Controller
                         abort(403, 'Unauthorized action.');
                     }
 
-                    // Remove the exact POS register movement created for this advance.
-                    // Older entries without transaction_payment_id are left untouched:
-                    // amount/method matching could delete an unrelated payment.
-                    \App\CashRegisterTransaction::where('transaction_payment_id', $payment->id)
+                    // For advance_payment rows, transaction_id stores the source
+                    // transaction_payments ID. Keep the transaction_type condition so
+                    // regular register movements are never affected.
+                    \App\CashRegisterTransaction::where('transaction_id', $payment->id)
                         ->where('transaction_type', 'advance_payment')
                         ->lockForUpdate()
                         ->delete();
