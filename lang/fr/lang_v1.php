@@ -1173,7 +1173,7 @@ return [
     'sell_payment_report' => 'Rapport des réglements',
     'discount_report' => 'Rapport des remises',
     'ledger_discount_report' => 'Rapport des réductions de solde',
-    'advance_payment_report' => 'Rapport des encaissements',
+    'advance_payment_report' => 'Rapport des encaissements des soldes',
     'sell_payments' => 'Permission d’ajouter / modifier / supprimer des paiements dans la liste des ventes / de la liste des points de vente.',
     'sell_permissions_tooltip' => 'Pour afficher les ventes sur la base de l\'état de paiement <b> Afficher toutes les ventes </b> L\'autorisation est requise, sinon il filtrera uniquement les ventes créées par l\'utilisateur enregistré',
     'sell_quantity' => 'Quantité vendue',
