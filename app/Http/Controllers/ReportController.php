@@ -2583,9 +2583,35 @@ class ReportController extends Controller
         }
 
         if ($request->ajax()) {
-            return $request->get('payment_category') === 'advance'
-                ? $this->advancePaymentReport($request)
-                : $this->sellPaymentReport($request);
+            $category = $request->get('payment_category', 'all');
+            if ($category === 'advance') return $this->advancePaymentReport($request);
+            if ($category === 'sell') return $this->sellPaymentReport($request);
+
+            $allRequest = clone $request;
+            $allRequest->merge(['start' => 0, 'length' => -1]);
+            $sellResponse = $this->sellPaymentReport($allRequest)->getData(true);
+            $advanceResponse = $this->advancePaymentReport($allRequest)->getData(true);
+            $rows = array_merge($sellResponse['data'] ?? [], $advanceResponse['data'] ?? []);
+            usort($rows, function ($a, $b) {
+                return ($b['paid_on_timestamp'] ?? 0) <=> ($a['paid_on_timestamp'] ?? 0);
+            });
+
+            $start = max(0, (int) $request->get('start', 0));
+            $length = (int) $request->get('length', 10);
+            $pageRows = $length < 0 ? $rows : array_slice($rows, $start, $length);
+            foreach ($pageRows as &$row) {
+                $row['payment_category'] = ! empty($row['invoice_no'])
+                    ? __('lang_v1.sell_payment')
+                    : __('lang_v1.advance_payment_report');
+            }
+            unset($row);
+
+            return response()->json([
+                'draw' => (int) $request->get('draw', 0),
+                'recordsTotal' => ($sellResponse['recordsTotal'] ?? 0) + ($advanceResponse['recordsTotal'] ?? 0),
+                'recordsFiltered' => ($sellResponse['recordsFiltered'] ?? 0) + ($advanceResponse['recordsFiltered'] ?? 0),
+                'data' => $pageRows,
+            ]);
         }
 
         $business_id = $request->session()->get('user.business_id');
@@ -2680,6 +2706,7 @@ class ReportController extends Controller
                     'method',
                     'paid_on',
                     'transaction_payments.payment_ref_no',
+                    DB::raw('UNIX_TIMESTAMP(transaction_payments.paid_on) as paid_on_timestamp'),
                     'transaction_payments.document',
                     'transaction_payments.transaction_no',
                     't.invoice_no',
@@ -2789,6 +2816,7 @@ class ReportController extends Controller
                 ->whereIn('c.type', ['customer', 'both'])
                 ->select(
                     'transaction_payments.id as DT_RowId',
+                    DB::raw('UNIX_TIMESTAMP(transaction_payments.paid_on) as paid_on_timestamp'),
                     'transaction_payments.payment_ref_no',
                     'transaction_payments.paid_on',
                     'transaction_payments.amount',
