@@ -2582,176 +2582,231 @@ class ReportController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
+        $business_id = $request->session()->get('user.business_id');
+
         if ($request->ajax()) {
             $category = $request->get('payment_category', 'all');
-            $originalColumns = $request->input('columns', []);
+            $customer_id = $request->get('customer_id');
+            $customer_group_id = $request->get('customer_group_id');
+            $payment_method = $request->get('payment_types');
+            $start_date = $request->get('start_date');
+            $end_date = $request->get('end_date');
+            $location_id = $request->get('location_id');
+            $permitted_locations = auth()->user()->permitted_locations();
 
-            // The two legacy reports use different SQL column names and different
-            // column counts. Map the unified table columns to each source query before
-            // handing the request to Yajra.
-            $setSourceColumns = function ($source) use ($request, $originalColumns) {
-                $names = $source === 'sell'
-                    ? [
-                        'payment_ref_no',
-                        'paid_on',
-                        'transaction_payments.amount',
-                        'customer_subquery.customer_name',
-                        'c.contact_id',
-                        'customer_group',
-                        'method',
-                        't.invoice_no',
-                        'payment_category',
-                        'action',
-                    ]
-                    : [
-                        'transaction_payments.payment_ref_no',
-                        'transaction_payments.paid_on',
-                        'transaction_payments.amount',
-                        'customer',
-                        'c.contact_id',
-                        'CG.name',
-                        'transaction_payments.method',
-                        'invoice_no',
-                        'payment_category',
-                        'action',
-                    ];
+            $sellQuery = DB::table('transaction_payments')
+                ->leftJoin('transactions as t', function ($join) use ($business_id) {
+                    $join->on('transaction_payments.transaction_id', '=', 't.id')
+                        ->where('t.business_id', $business_id)
+                        ->whereIn('t.type', ['sell', 'opening_balance']);
+                })
+                ->leftJoin('contacts as c', 't.contact_id', '=', 'c.id')
+                ->leftJoin('customer_groups as CG', 'c.customer_group_id', '=', 'CG.id')
+                ->leftJoin(DB::raw("(
+                    SELECT
+                        tp.id as payment_id,
+                        IF(tp.transaction_id IS NULL,
+                            (SELECT c.name
+                             FROM transactions as ts
+                             JOIN contacts as c ON ts.contact_id = c.id
+                             WHERE ts.id = (
+                                SELECT tps.transaction_id
+                                FROM transaction_payments as tps
+                                WHERE tps.parent_id = tp.id
+                                LIMIT 1
+                             )
+                            ),
+                            CONCAT(COALESCE(CONCAT(c.supplier_business_name, '<br>'), ''), c.name)
+                        ) as customer_name
+                    FROM transaction_payments tp
+                    LEFT JOIN transactions t ON tp.transaction_id = t.id
+                    LEFT JOIN contacts c ON t.contact_id = c.id
+                ) as customer_subquery"), 'transaction_payments.id', '=', 'customer_subquery.payment_id')
+                ->where('transaction_payments.business_id', $business_id)
+                ->where(function ($query) use ($business_id, $customer_id, $location_id) {
+                    $query->where(function ($sellPayment) use ($customer_id, $location_id) {
+                        $sellPayment->whereNotNull('transaction_payments.transaction_id')
+                            ->whereIn('t.type', ['sell', 'opening_balance']);
 
-                $columns = is_array($originalColumns) ? $originalColumns : [];
-                foreach ($names as $index => $name) {
-                    if (isset($columns[$index])) {
-                        $columns[$index]['name'] = $name;
-                        $columns[$index]['orderable'] = in_array($index, [0, 1, 2, 6], true) ? 'true' : 'false';
-                        $columns[$index]['searchable'] = in_array($index, [0, 1, 2, 3, 4, 6], true) ? 'true' : 'false';
+                        if (empty($location_id)) {
+                            $sellPayment->whereNull('transaction_payments.parent_id');
+                        }
+                        if (! empty($customer_id)) {
+                            $sellPayment->where('t.contact_id', $customer_id);
+                        }
+                    })->orWhere(function ($allocatedPayment) use ($business_id, $customer_id) {
+                        $allocatedPayment->where('transaction_payments.is_advance', 0)
+                            ->whereExists(function ($allocation) use ($business_id, $customer_id) {
+                                $allocation->select(DB::raw(1))
+                                    ->from('transaction_payments as tp')
+                                    ->join('transactions', 'tp.transaction_id', '=', 'transactions.id')
+                                    ->whereIn('transactions.type', ['sell', 'opening_balance'])
+                                    ->where('transactions.business_id', $business_id)
+                                    ->whereColumn('tp.parent_id', 'transaction_payments.id');
+
+                                if (! empty($customer_id)) {
+                                    $allocation->where('transactions.contact_id', $customer_id);
+                                }
+                            });
+                    });
+                });
+
+            if ($permitted_locations != 'all') {
+                $sellQuery->whereIn('t.location_id', $permitted_locations);
+            }
+            if (! empty($location_id)) {
+                $sellQuery->where('t.location_id', $location_id);
+            }
+            if (! empty($customer_group_id)) {
+                $sellQuery->where('CG.id', $customer_group_id);
+            }
+            if (! empty($payment_method)) {
+                $sellQuery->where('transaction_payments.method', $payment_method);
+            }
+            if (! empty($start_date) && ! empty($end_date)) {
+                $sellQuery->whereBetween(DB::raw('date(transaction_payments.paid_on)'), [$start_date, $end_date]);
+            }
+            if ($request->has('commission_agent')) {
+                $sellQuery->where('t.commission_agent', $request->get('commission_agent'));
+            }
+
+            $sellQuery->select(
+                DB::raw("'sell' as payment_category"),
+                'transaction_payments.payment_ref_no',
+                'transaction_payments.paid_on',
+                'transaction_payments.amount',
+                'transaction_payments.is_return',
+                'transaction_payments.method',
+                'transaction_payments.document',
+                'transaction_payments.transaction_no',
+                't.invoice_no',
+                'c.contact_id',
+                'CG.name as customer_group',
+                't.id as transaction_id',
+                'transaction_payments.cheque_number',
+                'transaction_payments.card_transaction_number',
+                'transaction_payments.bank_account_number',
+                'transaction_payments.id as DT_RowId',
+                'customer_subquery.customer_name as customer_name',
+                DB::raw('NULL as supplier_business_name')
+            )->groupBy('transaction_payments.id');
+
+            $advanceQuery = null;
+            if ($category !== 'sell' && ($category === 'advance' || empty($location_id))) {
+                $advanceQuery = DB::table('transaction_payments')
+                    ->join('contacts as c', 'transaction_payments.payment_for', '=', 'c.id')
+                    ->leftJoin('customer_groups as CG', 'c.customer_group_id', '=', 'CG.id')
+                    ->where('transaction_payments.business_id', $business_id)
+                    ->where('transaction_payments.payment_type', 'credit')
+                    ->where('transaction_payments.is_advance', 1)
+                    ->whereNull('transaction_payments.transaction_id')
+                    ->whereNull('transaction_payments.parent_id')
+                    ->whereIn('c.type', ['customer', 'both']);
+
+                if (! empty($customer_id)) {
+                    $advanceQuery->where('c.id', $customer_id);
+                }
+                if (! empty($customer_group_id)) {
+                    $advanceQuery->where('CG.id', $customer_group_id);
+                }
+                if (! empty($payment_method)) {
+                    $advanceQuery->where('transaction_payments.method', $payment_method);
+                }
+                if (! empty($start_date) && ! empty($end_date)) {
+                    $advanceQuery->whereBetween(DB::raw('date(transaction_payments.paid_on)'), [$start_date, $end_date]);
+                }
+
+                $advanceQuery->select(
+                    DB::raw("'advance' as payment_category"),
+                    'transaction_payments.payment_ref_no',
+                    'transaction_payments.paid_on',
+                    'transaction_payments.amount',
+                    'transaction_payments.is_return',
+                    'transaction_payments.method',
+                    'transaction_payments.document',
+                    'transaction_payments.transaction_no',
+                    DB::raw('NULL as invoice_no'),
+                    'c.contact_id',
+                    'CG.name as customer_group',
+                    DB::raw('NULL as transaction_id'),
+                    'transaction_payments.cheque_number',
+                    'transaction_payments.card_transaction_number',
+                    'transaction_payments.bank_account_number',
+                    'transaction_payments.id as DT_RowId',
+                    'c.name as customer_name',
+                    'c.supplier_business_name'
+                );
+            }
+
+            if ($category === 'advance') {
+                $combinedQuery = $advanceQuery;
+            } elseif ($category === 'sell' || $advanceQuery === null) {
+                $combinedQuery = $sellQuery;
+            } else {
+                $combinedQuery = $sellQuery->unionAll($advanceQuery);
+            }
+
+            $query = DB::query()->fromSub($combinedQuery, 'payment_rows')
+                ->select('payment_rows.*');
+
+            $payment_types = $this->transactionUtil->payment_types(null, true, $business_id);
+
+            return Datatables::of($query)
+                ->addColumn('customer', function ($row) {
+                    if (! empty($row->supplier_business_name)) {
+                        return e($row->supplier_business_name).'<br>'.e($row->customer_name);
                     }
-                }
 
-                $request->merge(['columns' => $columns]);
-            };
-
-            if (in_array($category, ['sell', 'advance'], true)) {
-                $setSourceColumns($category);
-                try {
-                    $response = $category === 'advance'
-                        ? $this->advancePaymentReport($request)
-                        : $this->sellPaymentReport($request);
-                } finally {
-                    $request->merge(['columns' => $originalColumns]);
-                }
-
-                $payload = $response->getData(true);
-                $label = $category === 'advance'
-                    ? __('lang_v1.advance_payment_report')
-                    : __('lang_v1.sell_payment');
-                foreach ($payload['data'] as &$row) {
-                    $row['payment_category'] = $label;
-                }
-                unset($row);
-
-                return response()->json($payload);
-            }
-
-            // Yajra reads the request instance from the Laravel container. Temporarily
-            // disable source pagination/ordering on that actual instance, and restore
-            // every DataTables input after both source queries have completed.
-            $originalDataTablesInput = [
-                'start' => $request->input('start'),
-                'length' => $request->input('length'),
-                'order' => $request->input('order'),
-                'columns' => $originalColumns,
-            ];
-            $request->merge(['start' => 0, 'length' => -1, 'order' => []]);
-
-            try {
-                $setSourceColumns('sell');
-                $sellResponse = $this->sellPaymentReport($request)->getData(true);
-
-                // Advance payments have no business location. A location filter
-                // therefore limits the combined report to location-linked sales.
-                if (empty($request->get('location_id'))) {
-                    $setSourceColumns('advance');
-                    $advanceResponse = $this->advancePaymentReport($request)->getData(true);
-                } else {
-                    $advanceResponse = ['data' => [], 'recordsTotal' => 0, 'recordsFiltered' => 0];
-                }
-            } finally {
-                $request->merge($originalDataTablesInput);
-            }
-
-            $sellRows = $sellResponse['data'] ?? [];
-            foreach ($sellRows as &$row) {
-                $row['payment_category'] = __('lang_v1.sell_payment');
-            }
-            unset($row);
-
-            $advanceRows = $advanceResponse['data'] ?? [];
-            foreach ($advanceRows as &$row) {
-                $row['payment_category'] = __('lang_v1.advance_payment_report');
-            }
-            unset($row);
-
-            $rows = array_merge($sellRows, $advanceRows);
-            $sortColumns = [
-                0 => 'payment_ref_no',
-                1 => 'paid_on_timestamp',
-                2 => 'amount',
-                3 => 'customer',
-                4 => 'contact_id',
-                5 => 'customer_group',
-                6 => 'method',
-                7 => 'invoice_no',
-                8 => 'payment_category',
-            ];
-            $orders = $request->input('order', []);
-            if (empty($orders)) {
-                $orders = [['column' => 1, 'dir' => 'desc']];
-            }
-
-            usort($rows, function ($a, $b) use ($orders, $sortColumns) {
-                foreach ($orders as $order) {
-                    $column = (int) ($order['column'] ?? -1);
-                    if (! isset($sortColumns[$column])) {
-                        continue;
+                    return $row->customer_name;
+                })
+                ->filterColumn('customer', function ($query, $keyword) {
+                    $query->where(function ($q) use ($keyword) {
+                        $q->where('payment_rows.customer_name', 'like', "%{$keyword}%")
+                            ->orWhere('payment_rows.supplier_business_name', 'like', "%{$keyword}%");
+                    });
+                })
+                ->editColumn('payment_category', function ($row) {
+                    return $row->payment_category === 'advance'
+                        ? __('lang_v1.advance_payment_report')
+                        : __('lang_v1.sell_payment');
+                })
+                ->editColumn('invoice_no', function ($row) {
+                    if (! empty($row->transaction_id)) {
+                        return '<a data-href="'.action([\App\Http\Controllers\SellController::class, 'show'], [$row->transaction_id])
+                            .'" href="#" data-container=".view_modal" class="btn-modal">'.$row->invoice_no.'</a>';
                     }
 
-                    $field = $sortColumns[$column];
-                    $left = $a[$field] ?? '';
-                    $right = $b[$field] ?? '';
-
-                    if ($field === 'amount') {
-                        preg_match('/data-orig-value="([^"]+)"/', (string) $left, $leftMatch);
-                        preg_match('/data-orig-value="([^"]+)"/', (string) $right, $rightMatch);
-                        $left = (float) ($leftMatch[1] ?? 0);
-                        $right = (float) ($rightMatch[1] ?? 0);
-                    } elseif ($field === 'paid_on_timestamp') {
-                        $left = (int) $left;
-                        $right = (int) $right;
-                    } else {
-                        $left = mb_strtolower(trim(strip_tags(html_entity_decode((string) $left))));
-                        $right = mb_strtolower(trim(strip_tags(html_entity_decode((string) $right))));
+                    return '';
+                })
+                ->editColumn('paid_on', '{{@format_datetime($paid_on)}}')
+                ->editColumn('method', function ($row) use ($payment_types) {
+                    $method = ! empty($payment_types[$row->method]) ? $payment_types[$row->method] : '';
+                    if ($row->method == 'cheque') {
+                        $method .= '<br>('.__('lang_v1.cheque_no').': '.$row->cheque_number.')';
+                    } elseif ($row->method == 'card') {
+                        $method .= '<br>('.$row->card_transaction_number.')';
+                    } elseif ($row->method == 'bank_transfer') {
+                        $method .= '<br>('.__('lang_v1.bank_account_no').': '.$row->bank_account_number.')';
+                    } elseif (in_array($row->method, ['custom_pay_1', 'custom_pay_2', 'custom_pay_3'])) {
+                        $method .= '<br>('.__('lang_v1.transaction_no').': '.$row->transaction_no.')';
+                    }
+                    if ($row->is_return == 1) {
+                        $method .= '<br><small>('.__('lang_v1.change_return').')</small>';
                     }
 
-                    $comparison = $left <=> $right;
-                    if ($comparison !== 0) {
-                        return ($order['dir'] ?? 'asc') === 'desc' ? -$comparison : $comparison;
-                    }
-                }
+                    return $method;
+                })
+                ->editColumn('amount', function ($row) {
+                    $amount = $row->is_return == 1 ? -1 * $row->amount : $row->amount;
 
-                return 0;
-            });
-
-            $start = max(0, (int) $request->get('start', 0));
-            $length = (int) $request->get('length', 10);
-            $pageRows = $length < 0 ? $rows : array_slice($rows, $start, $length);
-
-            return response()->json([
-                'draw' => (int) $request->get('draw', 0),
-                'recordsTotal' => ($sellResponse['recordsTotal'] ?? 0) + ($advanceResponse['recordsTotal'] ?? 0),
-                'recordsFiltered' => ($sellResponse['recordsFiltered'] ?? 0) + ($advanceResponse['recordsFiltered'] ?? 0),
-                'data' => $pageRows,
-            ]);
+                    return '<span class="paid-amount" data-orig-value="'.$amount.'">'
+                        .$this->transactionUtil->num_f($amount, true).'</span>';
+                })
+                ->addColumn('action', '<button type="button" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-primary view_payment" data-href="{{ action([\\App\\Http\\Controllers\\TransactionPaymentController::class, \'viewPayment\'], [$DT_RowId]) }}">@lang("messages.view")</button> @if(!empty($document))<a href="{{asset("/uploads/documents/" . $document)}}" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-accent" download=""><i class="fa fa-download"></i> @lang("purchase.download_document")</a>@endif')
+                ->rawColumns(['invoice_no', 'amount', 'method', 'action', 'customer'])
+                ->make(true);
         }
 
-        $business_id = $request->session()->get('user.business_id');
         $business_locations = BusinessLocation::forDropdown($business_id);
         $customers = Contact::customersDropdown($business_id, false);
         $customer_groups = CustomerGroup::forDropdown($business_id, false, true);
@@ -2843,7 +2898,6 @@ class ReportController extends Controller
                     'method',
                     'paid_on',
                     'transaction_payments.payment_ref_no',
-                    DB::raw('UNIX_TIMESTAMP(transaction_payments.paid_on) as paid_on_timestamp'),
                     'transaction_payments.document',
                     'transaction_payments.transaction_no',
                     't.invoice_no',
@@ -2953,7 +3007,6 @@ class ReportController extends Controller
                 ->whereIn('c.type', ['customer', 'both'])
                 ->select(
                     'transaction_payments.id as DT_RowId',
-                    DB::raw('UNIX_TIMESTAMP(transaction_payments.paid_on) as paid_on_timestamp'),
                     'transaction_payments.payment_ref_no',
                     'transaction_payments.paid_on',
                     'transaction_payments.amount',
