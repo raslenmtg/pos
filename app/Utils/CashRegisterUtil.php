@@ -318,6 +318,7 @@ class CashRegisterUtil extends Util
                 'type' => 'credit',
                 'transaction_type' => 'advance_payment',
                 'transaction_id' => null,
+                'transaction_payment_id' => $transactionPayment->id,
             ]);
         }
 
