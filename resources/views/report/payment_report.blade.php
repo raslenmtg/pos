@@ -149,7 +149,10 @@ $(document).ready(function () {
             { data: 'action', orderable: false, searchable: false }
         ],
         fnDrawCallback: function () {
-            var total = sum_table_col($('#payment_report_table'), 'paid-amount');
+            var total = 0;
+            $('#payment_report_table .paid-amount').each(function () {
+                total += parseFloat($(this).data('orig-value')) || 0;
+            });
             $('#payment_report_total').text(total);
             __currency_convert_recursively($('#payment_report_table'));
         }
