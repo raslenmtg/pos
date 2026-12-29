@@ -2576,11 +2576,6 @@ class ReportController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    /**
-     * Unified report for sales and advance payments.
-     *
-     * @return \\Illuminate\\Http\\Response
-     */
     public function paymentReport(Request $request)
     {
         if (! auth()->user()->can('purchase_n_sell_report.view')) {
