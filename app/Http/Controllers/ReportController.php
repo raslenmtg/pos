@@ -2572,6 +2572,288 @@ class ReportController extends Controller
     }
 
     /**
+     * Unified report for sales and advance payments.
+     *
+     * @return \Illuminate\Http\Response
+     */
+    public function paymentReport(Request $request)
+    {
+        if (! auth()->user()->can('purchase_n_sell_report.view')) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        $business_id = $request->session()->get('user.business_id');
+
+        if ($request->ajax()) {
+            $category = $request->get('payment_category', 'all');
+            $customer_id = $request->get('customer_id');
+            $payment_method = $request->get('payment_types');
+            $start_date = $request->get('start_date');
+            $end_date = $request->get('end_date');
+            $location_id = $request->get('location_id');
+            $permitted_locations = auth()->user()->permitted_locations();
+            $commission_agent = $request->get('commission_agent');
+
+            // Resolve one representative sales transaction for each allocated parent payment.
+            // This avoids scanning all payment rows and executing correlated customer lookups.
+            $allocatedSales = DB::table('transaction_payments as allocated_payment')
+                ->join('transaction_payments as parent_payment', 'parent_payment.id', '=', 'allocated_payment.parent_id')
+                ->join('transactions as allocated_transaction', 'allocated_payment.transaction_id', '=', 'allocated_transaction.id')
+                ->whereNotNull('allocated_payment.parent_id')
+                ->where('parent_payment.business_id', $business_id)
+                ->where('parent_payment.is_advance', 0)
+                ->where('allocated_transaction.business_id', $business_id)
+                ->whereIn('allocated_transaction.type', ['sell', 'opening_balance'])
+                ->when($permitted_locations != 'all', function ($query) use ($permitted_locations) {
+                    $query->whereIn('allocated_transaction.location_id', $permitted_locations);
+                })
+                ->when(! empty($location_id), function ($query) use ($location_id) {
+                    $query->where('allocated_transaction.location_id', $location_id);
+                })
+                ->when(! empty($customer_id), function ($query) use ($customer_id) {
+                    $query->where('allocated_transaction.contact_id', $customer_id);
+                })
+                ->when(! empty($payment_method), function ($query) use ($payment_method) {
+                    $query->where('parent_payment.method', $payment_method);
+                })
+                ->when(! empty($start_date) && ! empty($end_date), function ($query) use ($start_date, $end_date) {
+                    $query->where('parent_payment.paid_on', '>=', $start_date.' 00:00:00')
+                        ->where('parent_payment.paid_on', '<', date('Y-m-d', strtotime($end_date.' +1 day')).' 00:00:00');
+                })
+                ->when($request->has('commission_agent'), function ($query) use ($commission_agent) {
+                    $query->where('allocated_transaction.commission_agent', $commission_agent);
+                })
+                ->groupBy('allocated_payment.parent_id')
+                ->select(
+                    'allocated_payment.parent_id',
+                    DB::raw('MIN(allocated_transaction.id) as transaction_id')
+                );
+
+            $sellQuery = DB::table('transaction_payments')
+                ->leftJoin('transactions as t', function ($join) use ($business_id) {
+                    $join->on('transaction_payments.transaction_id', '=', 't.id')
+                        ->where('t.business_id', $business_id)
+                        ->whereIn('t.type', ['sell', 'opening_balance']);
+                })
+                ->leftJoinSub($allocatedSales, 'allocated_sales', function ($join) {
+                    $join->on('allocated_sales.parent_id', '=', 'transaction_payments.id');
+                })
+                ->leftJoin('transactions as allocated_t', 'allocated_t.id', '=', 'allocated_sales.transaction_id')
+                ->leftJoin('contacts as c', function ($join) {
+                    $join->on('c.id', '=', DB::raw('COALESCE(t.contact_id, allocated_t.contact_id)'));
+                })
+                ->where('transaction_payments.business_id', $business_id)
+                ->where(function ($query) use ($customer_id, $location_id) {
+                    $query->where(function ($sellPayment) use ($customer_id, $location_id) {
+                        $sellPayment->whereNotNull('transaction_payments.transaction_id')
+                            ->whereIn('t.type', ['sell', 'opening_balance']);
+
+                        if (empty($location_id)) {
+                            $sellPayment->whereNull('transaction_payments.parent_id');
+                        }
+                        if (! empty($customer_id)) {
+                            $sellPayment->where('t.contact_id', $customer_id);
+                        }
+                    })->orWhere(function ($allocatedPayment) {
+                        $allocatedPayment->where('transaction_payments.is_advance', 0)
+                            ->whereNotNull('allocated_sales.parent_id');
+                    });
+                });
+
+            // Respect location access for both direct payments and allocated parent payments.
+            if ($permitted_locations != 'all') {
+                $sellQuery->where(function ($query) use ($permitted_locations) {
+                    $query->whereIn('t.location_id', $permitted_locations)
+                        ->orWhereIn('allocated_t.location_id', $permitted_locations);
+                });
+            }
+            if (! empty($location_id)) {
+                $sellQuery->where(function ($query) use ($location_id) {
+                    $query->where('t.location_id', $location_id)
+                        ->orWhere('allocated_t.location_id', $location_id);
+                });
+            }
+            if (! empty($payment_method)) {
+                $sellQuery->where('transaction_payments.method', $payment_method);
+            }
+            if (! empty($start_date) && ! empty($end_date)) {
+                $sellQuery->where('transaction_payments.paid_on', '>=', $start_date.' 00:00:00')
+                    ->where('transaction_payments.paid_on', '<', date('Y-m-d', strtotime($end_date.' +1 day')).' 00:00:00');
+            }
+            if ($request->has('commission_agent')) {
+                $sellQuery->where(function ($query) use ($commission_agent) {
+                    $query->where('t.commission_agent', $commission_agent)
+                        ->orWhere('allocated_t.commission_agent', $commission_agent);
+                });
+            }
+
+            $sellQuery->select(
+                'transaction_payments.payment_ref_no',
+                'transaction_payments.paid_on',
+                'transaction_payments.amount',
+                'transaction_payments.is_return',
+                'transaction_payments.method',
+                'transaction_payments.document',
+                'transaction_payments.transaction_no',
+                't.invoice_no',
+                'c.contact_id',
+                't.id as transaction_id',
+                't.type as transaction_type',
+                'transaction_payments.cheque_number',
+                'transaction_payments.card_transaction_number',
+                'transaction_payments.bank_account_number',
+                'transaction_payments.id as DT_RowId',
+                'c.name as customer_name',
+                'c.supplier_business_name'
+            );
+
+            $advanceQuery = null;
+            if ($category !== 'sell' && ($category === 'advance' || empty($location_id))) {
+                $advanceQuery = DB::table('transaction_payments')
+                    ->join('contacts as c', 'transaction_payments.payment_for', '=', 'c.id')
+                    ->where('transaction_payments.business_id', $business_id)
+                    ->where('transaction_payments.payment_type', 'credit')
+                    ->where('transaction_payments.is_advance', 1)
+                    ->whereNull('transaction_payments.transaction_id')
+                    ->whereNull('transaction_payments.parent_id')
+                    ->whereIn('c.type', ['customer', 'both']);
+
+                if (! empty($customer_id)) {
+                    $advanceQuery->where('c.id', $customer_id);
+                }
+                if (! empty($payment_method)) {
+                    $advanceQuery->where('transaction_payments.method', $payment_method);
+                }
+                if (! empty($start_date) && ! empty($end_date)) {
+                    $advanceQuery->where('transaction_payments.paid_on', '>=', $start_date.' 00:00:00')
+                        ->where('transaction_payments.paid_on', '<', date('Y-m-d', strtotime($end_date.' +1 day')).' 00:00:00');
+                }
+
+                $advanceQuery->select(
+                    'transaction_payments.payment_ref_no',
+                    'transaction_payments.paid_on',
+                    'transaction_payments.amount',
+                    'transaction_payments.is_return',
+                    'transaction_payments.method',
+                    'transaction_payments.document',
+                    'transaction_payments.transaction_no',
+                    DB::raw('NULL as invoice_no'),
+                    'c.contact_id',
+                    DB::raw('NULL as transaction_id'),
+                    DB::raw('NULL as transaction_type'),
+                    'transaction_payments.cheque_number',
+                    'transaction_payments.card_transaction_number',
+                    'transaction_payments.bank_account_number',
+                    'transaction_payments.id as DT_RowId',
+                    'c.name as customer_name',
+                    'c.supplier_business_name'
+                );
+            }
+
+            if ($category === 'advance') {
+                $combinedQuery = $advanceQuery;
+            } elseif ($category === 'sell' || $advanceQuery === null) {
+                $combinedQuery = $sellQuery;
+            } else {
+                $combinedQuery = $sellQuery->unionAll($advanceQuery);
+            }
+
+            $query = DB::query()->fromSub($combinedQuery, 'payment_rows')
+                ->select('payment_rows.*');
+
+            $payment_types = $this->transactionUtil->payment_types(null, true, $business_id);
+
+            return Datatables::of($query)
+                ->addColumn('customer', function ($row) {
+                    $name = e($row->customer_name);
+                    if (! empty($row->supplier_business_name)) {
+                        return e($row->supplier_business_name).'<br>'.$name;
+                    }
+
+                    return $name;
+                })
+                ->filterColumn('customer', function ($query, $keyword) {
+                    $query->where(function ($q) use ($keyword) {
+                        $q->where('payment_rows.customer_name', 'like', "%{$keyword}%")
+                            ->orWhere('payment_rows.supplier_business_name', 'like', "%{$keyword}%");
+                    });
+                })
+                ->editColumn('invoice_no', function ($row) {
+                    if (! empty($row->transaction_id)) {
+                        return '<a data-href="'.action([\App\Http\Controllers\SellController::class, 'show'], [$row->transaction_id])
+                            .'" href="#" data-container=".view_modal" class="btn-modal">'.$row->invoice_no.'</a>';
+                    }
+
+                    return '';
+                })
+                ->editColumn('paid_on', '{{@format_datetime($paid_on)}}')
+                ->editColumn('method', function ($row) use ($payment_types) {
+                    $method = ! empty($payment_types[$row->method]) ? $payment_types[$row->method] : '';
+                    if ($row->method == 'cheque') {
+                        $method .= '<br>('.__('lang_v1.cheque_no').': '.$row->cheque_number.')';
+                    } elseif ($row->method == 'card') {
+                        $method .= '<br>('.$row->card_transaction_number.')';
+                    } elseif ($row->method == 'bank_transfer') {
+                        $method .= '<br>('.__('lang_v1.bank_account_no').': '.$row->bank_account_number.')';
+                    } elseif (in_array($row->method, ['custom_pay_1', 'custom_pay_2', 'custom_pay_3'])) {
+                        $method .= '<br>('.__('lang_v1.transaction_no').': '.$row->transaction_no.')';
+                    }
+                    if ($row->is_return == 1) {
+                        $method .= '<br><small>('.__('lang_v1.change_return').')</small>';
+                    }
+
+                    return $method;
+                })
+                ->editColumn('amount', function ($row) {
+                    $amount = $row->is_return == 1 ? -1 * $row->amount : $row->amount;
+
+                    return '<span class="paid-amount" data-orig-value="'.$amount.'">'
+                        .$this->transactionUtil->num_f($amount, true).'</span>';
+                })
+                ->addColumn('action', function ($row) {
+                    $html = '';
+                    $can_view = auth()->user()->can('sell.payments')
+                        || auth()->user()->can('purchase.payments')
+                        || auth()->user()->can('edit_sell_payment')
+                        || auth()->user()->can('delete_sell_payment')
+                        || auth()->user()->can('edit_purchase_payment')
+                        || auth()->user()->can('delete_purchase_payment')
+                        || auth()->user()->can('hms.add_booking_payment');
+                    if ($can_view) {
+                        $html .= '<button type="button" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-primary btn-modal" data-href="'.action([\App\Http\Controllers\TransactionPaymentController::class, 'viewPayment'], [$row->DT_RowId]).'" data-container=".view_modal"><i class="fas fa-eye"></i>'.__('messages.view').'</button>';
+                    }
+
+                    if ($row->transaction_type === 'sell' && ! empty($row->transaction_id) && auth()->user()->can('edit_sell_payment')) {
+                        $html .= ' <button type="button" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-info btn-modal" data-href="'.action([\App\Http\Controllers\TransactionPaymentController::class, 'edit'], [$row->DT_RowId]).'" data-container=".view_modal"><i class="fas fa-edit"></i> '.__('messages.edit').'</button>';
+                    }
+
+                    // destroy() authorizes customer advances with delete_sell_payment.
+                    // Opening-balance transaction payments are not deletable through that endpoint.
+                    $can_delete = ($row->transaction_type === 'sell' || $row->transaction_type === null)
+                        && auth()->user()->can('delete_sell_payment');
+                    if ($can_delete) {
+                        $html .= ' <button type="button" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-error delete_payment" data-href="'.action([\App\Http\Controllers\TransactionPaymentController::class, 'destroy'], [$row->DT_RowId]).'"><i class="fas fa-trash"></i> '.__('messages.delete').'</button>';
+                    }
+
+                    if (! empty($row->document)) {
+                        $html .= ' <a href="'.asset('uploads/documents/'.$row->document).'" class="tw-dw-btn tw-dw-btn-xs tw-dw-btn-outline tw-dw-btn-accent" download><i class="fa fa-download"></i> '.__('purchase.download_document').'</a>';
+                    }
+
+                    return $html;
+                })
+                ->rawColumns(['invoice_no', 'amount', 'method', 'action', 'customer'])
+                ->make(true);
+        }
+
+        $business_locations = BusinessLocation::forDropdown($business_id);
+        $customers = Contact::customersDropdown($business_id, false);
+        $payment_types = $this->transactionUtil->payment_types(null, true, $business_id);
+
+        return view('report.payment_report')
+            ->with(compact('business_locations', 'customers', 'payment_types'));
+    }
+
+    /**
      * Shows sell payment report
      *
      * @return \Illuminate\Http\Response

@@ -455,6 +455,14 @@ class TransactionPaymentController extends Controller
                         abort(403, 'Unauthorized action.');
                     }
 
+                    // For advance_payment rows, transaction_id stores the source
+                    // transaction_payments ID. Keep the transaction_type condition so
+                    // regular register movements are never affected.
+                    \App\CashRegisterTransaction::where('transaction_id', $payment->id)
+                        ->where('transaction_type', 'advance_payment')
+                        ->lockForUpdate()
+                        ->delete();
+
                     $adjusted_payments = TransactionPayment::where('parent_id', $payment->id)
                         ->lockForUpdate()
                         ->get();

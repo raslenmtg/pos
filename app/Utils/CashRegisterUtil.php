@@ -317,7 +317,9 @@ class CashRegisterUtil extends Util
                 'pay_method' => $transactionPayment->method,
                 'type' => 'credit',
                 'transaction_type' => 'advance_payment',
-                'transaction_id' => null,
+                // For advance_payment rows, transaction_id references the source
+                // transaction_payments row (not a transactions row).
+                'transaction_id' => $transactionPayment->id,
             ]);
         }
 
