@@ -12,8 +12,8 @@
                 {!! Form::open(['url' => '#', 'method' => 'get', 'id' => 'payment_report_form']) !!}
                 <div class="col-md-3">
                     <div class="form-group">
-                        {!! Form::label('payment_category', __('cash_receipt.payments_due') . ':') !!}
-                        {!! Form::select('payment_category', ['all' => __('messages.all'), 'sell' => __('lang_v1.sell_payment'), 'advance' => __('lang_v1.advance_payment_report')], 'all', ['class' => 'form-control select2', 'style' => 'width:100%']) !!}
+                        {!! Form::label('payment_category', __('lang_v1.type') . ':') !!}
+                        {!! Form::select('payment_category', ['all' => __('messages.all'), 'sell' => __('cash_receipt.sale_payment'), 'advance' => __('cash_receipt.payments_due')], 'all', ['class' => 'form-control select2', 'style' => 'width:100%']) !!}
                     </div>
                 </div>
                 <div class="col-md-3">
