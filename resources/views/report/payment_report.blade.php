@@ -74,14 +74,15 @@
                                 <th>@lang('lang_v1.customer_group')</th>
                                 <th>@lang('cash_receipt.payment_method')</th>
                                 <th>@lang('sale.invoice_no')</th>
+                                <th>@lang('lang_v1.type')</th>
                                 <th>@lang('messages.action')</th>
                             </tr>
                         </thead>
                         <tfoot>
                             <tr class="bg-gray font-17 footer-total text-center">
-                                <td colspan="2"><strong>@lang('sale.total'):</strong></td>
+                                <td colspan="3"><strong>@lang('sale.total'):</strong></td>
                                 <td><span class="display_currency" id="payment_report_total" data-currency_symbol="true"></span></td>
-                                <td colspan="6"></td>
+                                <td colspan="7"></td>
                             </tr>
                         </tfoot>
                     </table>
@@ -144,6 +145,7 @@ $(document).ready(function () {
             { data: 'customer_group', name: 'customer_group', orderable: false, searchable: false },
             { data: 'method', name: 'transaction_payments.method' },
             { data: 'invoice_no', name: 'invoice_no', orderable: false, searchable: false, defaultContent: '' },
+            { data: 'payment_category', name: 'payment_category', orderable: false, searchable: false },
             { data: 'action', orderable: false, searchable: false }
         ],
         fnDrawCallback: function () {
