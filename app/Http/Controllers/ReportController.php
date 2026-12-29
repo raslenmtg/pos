@@ -2603,15 +2603,27 @@ class ReportController extends Controller
             // Fetch complete filtered sets, then paginate after combining them.
             // The source reports have different column layouts, so sort the merged
             // result here rather than applying their individual DataTables ordering.
-            $allRequest = clone $request;
-            $allRequest->merge(['start' => 0, 'length' => -1, 'order' => []]);
-            $sellResponse = $this->sellPaymentReport($allRequest)->getData(true);
+            // Yajra reads the request instance from the Laravel container, not the
+            // cloned controller argument. Temporarily disable source pagination and
+            // ordering on the actual request, then restore DataTables inputs.
+            $originalDataTablesInput = [
+                'start' => $request->input('start'),
+                'length' => $request->input('length'),
+                'order' => $request->input('order'),
+            ];
+            $request->merge(['start' => 0, 'length' => -1, 'order' => []]);
 
-            // Advance payments have no business location. A location filter therefore
-            // limits the combined report to location-linked sales payments.
-            $advanceResponse = empty($request->get('location_id'))
-                ? $this->advancePaymentReport($allRequest)->getData(true)
-                : ['data' => [], 'recordsTotal' => 0, 'recordsFiltered' => 0];
+            try {
+                $sellResponse = $this->sellPaymentReport($request)->getData(true);
+
+                // Advance payments have no business location. A location filter
+                // therefore limits the combined report to location-linked sales.
+                $advanceResponse = empty($request->get('location_id'))
+                    ? $this->advancePaymentReport($request)->getData(true)
+                    : ['data' => [], 'recordsTotal' => 0, 'recordsFiltered' => 0];
+            } finally {
+                $request->merge($originalDataTablesInput);
+            }
 
             $sellRows = $sellResponse['data'] ?? [];
             foreach ($sellRows as &$row) {
