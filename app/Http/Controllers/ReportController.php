@@ -2584,13 +2584,34 @@ class ReportController extends Controller
 
         if ($request->ajax()) {
             $category = $request->get('payment_category', 'all');
-            if ($category === 'advance') return $this->advancePaymentReport($request);
-            if ($category === 'sell') return $this->sellPaymentReport($request);
+            if (in_array($category, ['sell', 'advance'], true)) {
+                $response = $category === 'advance'
+                    ? $this->advancePaymentReport($request)
+                    : $this->sellPaymentReport($request);
+                $payload = $response->getData(true);
+                $label = $category === 'advance'
+                    ? __('lang_v1.advance_payment_report')
+                    : __('lang_v1.sell_payment');
+                foreach ($payload['data'] as &$row) {
+                    $row['payment_category'] = $label;
+                }
+                unset($row);
 
+                return response()->json($payload);
+            }
+
+            // Fetch complete filtered sets, then paginate after combining them.
+            // The source reports have different column layouts, so sort the merged
+            // result here rather than applying their individual DataTables ordering.
             $allRequest = clone $request;
-            $allRequest->merge(['start' => 0, 'length' => -1]);
+            $allRequest->merge(['start' => 0, 'length' => -1, 'order' => []]);
             $sellResponse = $this->sellPaymentReport($allRequest)->getData(true);
-            $advanceResponse = $this->advancePaymentReport($allRequest)->getData(true);
+
+            // Advance payments have no business location. A location filter therefore
+            // limits the combined report to location-linked sales payments.
+            $advanceResponse = empty($request->get('location_id'))
+                ? $this->advancePaymentReport($allRequest)->getData(true)
+                : ['data' => [], 'recordsTotal' => 0, 'recordsFiltered' => 0];
 
             $sellRows = $sellResponse['data'] ?? [];
             foreach ($sellRows as &$row) {
@@ -2605,13 +2626,59 @@ class ReportController extends Controller
             unset($row);
 
             $rows = array_merge($sellRows, $advanceRows);
-            usort($rows, function ($a, $b) {
-                return ($b['paid_on_timestamp'] ?? 0) <=> ($a['paid_on_timestamp'] ?? 0);
+            $sortColumns = [
+                0 => 'payment_ref_no',
+                1 => 'paid_on_timestamp',
+                2 => 'amount',
+                3 => 'customer',
+                4 => 'contact_id',
+                5 => 'customer_group',
+                6 => 'method',
+                7 => 'invoice_no',
+                8 => 'payment_category',
+            ];
+            $orders = $request->input('order', []);
+            if (empty($orders)) {
+                $orders = [['column' => 1, 'dir' => 'desc']];
+            }
+
+            usort($rows, function ($a, $b) use ($orders, $sortColumns) {
+                foreach ($orders as $order) {
+                    $column = (int) ($order['column'] ?? -1);
+                    if (! isset($sortColumns[$column])) {
+                        continue;
+                    }
+
+                    $field = $sortColumns[$column];
+                    $left = $a[$field] ?? '';
+                    $right = $b[$field] ?? '';
+
+                    if ($field === 'amount') {
+                        preg_match('/data-orig-value="([^"]+)"/', (string) $left, $leftMatch);
+                        preg_match('/data-orig-value="([^"]+)"/', (string) $right, $rightMatch);
+                        $left = (float) ($leftMatch[1] ?? 0);
+                        $right = (float) ($rightMatch[1] ?? 0);
+                    } elseif ($field === 'paid_on_timestamp') {
+                        $left = (int) $left;
+                        $right = (int) $right;
+                    } else {
+                        $left = mb_strtolower(trim(strip_tags(html_entity_decode((string) $left))));
+                        $right = mb_strtolower(trim(strip_tags(html_entity_decode((string) $right))));
+                    }
+
+                    $comparison = $left <=> $right;
+                    if ($comparison !== 0) {
+                        return ($order['dir'] ?? 'asc') === 'desc' ? -$comparison : $comparison;
+                    }
+                }
+
+                return 0;
             });
 
             $start = max(0, (int) $request->get('start', 0));
             $length = (int) $request->get('length', 10);
             $pageRows = $length < 0 ? $rows : array_slice($rows, $start, $length);
+
             return response()->json([
                 'draw' => (int) $request->get('draw', 0),
                 'recordsTotal' => ($sellResponse['recordsTotal'] ?? 0) + ($advanceResponse['recordsTotal'] ?? 0),
