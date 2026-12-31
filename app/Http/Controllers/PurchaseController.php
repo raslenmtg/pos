@@ -326,6 +326,7 @@ class PurchaseController extends Controller
             $business_id = $request->session()->get('user.business_id');
 
             $transaction_data = $request->only(['ref_no', 'status', 'contact_id', 'transaction_date', 'total_before_tax', 'location_id', 'discount_type', 'discount_amount', 'tax_id', 'tax_amount', 'shipping_details', 'shipping_charges', 'final_total', 'additional_notes', 'exchange_rate', 'pay_term_number', 'pay_term_type', 'purchase_order_ids', 'code_rs']);
+            $transaction_data['include_additional_expenses'] = $request->boolean('include_additional_expenses');
 
             $exchange_rate = $transaction_data['exchange_rate'];
 
@@ -426,7 +427,6 @@ class PurchaseController extends Controller
             $purchase_lines = [];
             $purchases = $request->input('purchases');
 
-            $include_additional_expenses = $request->boolean('include_additional_expenses');
             $additional_expenses_total = (float) $transaction->shipping_charges
                 + (float) $transaction->additional_expense_value_1
                 + (float) $transaction->additional_expense_value_2
@@ -439,7 +439,8 @@ class PurchaseController extends Controller
                 $currency_details,
                 $enable_product_editing,
                 null,
-                $include_additional_expenses,
+                0,
+                $transaction->include_additional_expenses,
                 $additional_expenses_total
             );
 
@@ -742,6 +743,15 @@ class PurchaseController extends Controller
             ]);
 
             $before_status = $transaction->status;
+            $old_purchase_quantity = (float) $transaction->purchase_lines()->sum('quantity');
+            $old_additional_expenses_total = (float) $transaction->shipping_charges
+                + (float) $transaction->additional_expense_value_1
+                + (float) $transaction->additional_expense_value_2
+                + (float) $transaction->additional_expense_value_3
+                + (float) $transaction->additional_expense_value_4;
+            $old_expense_per_unit = $transaction->include_additional_expenses && $old_purchase_quantity > 0
+                ? $old_additional_expenses_total / $old_purchase_quantity
+                : 0;
             $enable_product_editing = $request->session()->get('business.enable_editing_product_from_purchase');
 
             $transaction_before = $transaction->replicate();
@@ -754,6 +764,7 @@ class PurchaseController extends Controller
                 'tax_amount', 'shipping_details',
                 'shipping_charges', 'final_total',
                 'additional_notes', 'exchange_rate', 'pay_term_number', 'pay_term_type', 'purchase_order_ids', 'code_rs', ]);
+            $update_data['include_additional_expenses'] = $request->boolean('include_additional_expenses');
 
             $exchange_rate = $update_data['exchange_rate'];
 
@@ -851,13 +862,20 @@ class PurchaseController extends Controller
                 + (float) $transaction->additional_expense_value_3
                 + (float) $transaction->additional_expense_value_4;
 
+            $additional_expenses_total = (float) $transaction->shipping_charges
+                + (float) $transaction->additional_expense_value_1
+                + (float) $transaction->additional_expense_value_2
+                + (float) $transaction->additional_expense_value_3
+                + (float) $transaction->additional_expense_value_4;
+
             $delete_purchase_lines = $this->productUtil->createOrUpdatePurchaseLines(
                 $transaction,
                 $purchases,
                 $currency_details,
                 $enable_product_editing,
                 $before_status,
-                $include_additional_expenses,
+                $old_expense_per_unit,
+                $transaction->include_additional_expenses,
                 $additional_expenses_total
             );
 
