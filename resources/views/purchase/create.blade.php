@@ -404,6 +404,9 @@
 			<div class="form-group">
 				{!! Form::label('shipping_charges','(+) ' . __( 'purchase.additional_shipping_charges' ) . ':') !!}
 				{!! Form::text('shipping_charges', 0, ['class' => 'form-control input_number', 'required']); !!}
+				<div class="checkbox">
+					<label>{!! Form::checkbox('include_additional_expenses', 1, false, ['class' => 'input-icheck', 'id' => 'include_additional_expenses']); !!} **Include additional expenses in supplier price**</label>
+				</div>
 			</div>
 		</div>
 	</div>
