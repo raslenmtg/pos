@@ -2207,12 +2207,11 @@ class TransactionUtil extends Util
             } else {
                 $prefix = $scheme->prefix.date('Y').config('constants.invoice_scheme_separator');
 
-                //Restart the numbering on the first invoice of a new year
-                $year = (int) date('Y');
-                if (! empty($scheme->count_year) && $scheme->count_year < $year) {
+                //Restart the numbering on the first invoice of a new year.
+                //updated_at is refreshed each time a number is issued.
+                if (! empty($scheme->updated_at) && $scheme->updated_at->year < (int) date('Y')) {
                     $scheme->invoice_count = 0;
                 }
-                $scheme->count_year = $year;
             }
 
             //Count
