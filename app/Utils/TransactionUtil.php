@@ -2206,6 +2206,13 @@ class TransactionUtil extends Util
                 $prefix = $scheme->prefix;
             } else {
                 $prefix = $scheme->prefix.date('Y').config('constants.invoice_scheme_separator');
+
+                //Restart the numbering on the first invoice of a new year
+                $year = (int) date('Y');
+                if (! empty($scheme->count_year) && $scheme->count_year < $year) {
+                    $scheme->invoice_count = 0;
+                }
+                $scheme->count_year = $year;
             }
 
             //Count
