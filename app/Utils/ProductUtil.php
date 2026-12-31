@@ -1270,6 +1270,7 @@ class ProductUtil extends Util
         $currency_details,
         $enable_product_editing,
         $before_status = null,
+        $old_expense_per_unit = 0,
         $include_additional_expenses = false,
         $additional_expenses_total = 0
     )
@@ -1412,18 +1413,6 @@ class ProductUtil extends Util
 
             $updated_purchase_lines[] = $purchase_line;
 
-            //Update the product cost from this purchase (business option enable_editing_product_from_purchase).
-            //Skipped for a zero cost, and when a more recent received purchase exists for the variation.
-            if ($cost_update_enabled
-                && ! isset($newer_purchase_variations[$purchase_line->variation_id])
-                && $purchase_line->pp_without_discount > 0) {
-                $this->updateProductFromPurchase([
-                    'variation_id' => $purchase_line->variation_id,
-                    'pp_without_discount' => $purchase_line->pp_without_discount,
-                    'purchase_price' => $purchase_line->purchase_price,
-                ]);
-            }
-
             if ($transaction->type == 'purchase_order') {
                 //Update purchase requisition line quantity received
                 $this->updatePurchaseOrderLine($purchase_line->purchase_requisition_line_id, $purchase_line->quantity, $old_qty);
@@ -1479,8 +1468,8 @@ class ProductUtil extends Util
             }
         }
 
-        //Store the supplier price including allocated expenses separately. Existing purchase
-        //prices remain unchanged and allocation is based on total quantity in base units.
+        //Allocate purchase expenses equally across all purchased base units. The supplier
+        //price (pp_without_discount) remains untouched; only the effective purchase costs change.
         if ($transaction->type == 'purchase') {
             $total_quantity = 0;
             foreach ($updated_purchase_lines as $purchase_line) {
@@ -1492,9 +1481,23 @@ class ProductUtil extends Util
                 : 0;
 
             foreach ($updated_purchase_lines as $purchase_line) {
-                $purchase_line->supplier_price_with_expenses = $include_additional_expenses
-                    ? (float) $purchase_line->pp_without_discount + $expense_per_unit
-                    : null;
+                $purchase_line->purchase_price = (float) $purchase_line->purchase_price
+                    - (float) $old_expense_per_unit
+                    + $expense_per_unit;
+                $purchase_line->purchase_price_inc_tax = (float) $purchase_line->purchase_price_inc_tax
+                    - (float) $old_expense_per_unit
+                    + $expense_per_unit;
+
+                //Update product cost only after the allocated expense has been applied.
+                if ($cost_update_enabled
+                    && ! isset($newer_purchase_variations[$purchase_line->variation_id])
+                    && $purchase_line->pp_without_discount > 0) {
+                    $this->updateProductFromPurchase([
+                        'variation_id' => $purchase_line->variation_id,
+                        'pp_without_discount' => $purchase_line->pp_without_discount,
+                        'purchase_price' => $purchase_line->purchase_price,
+                    ]);
+                }
             }
         }
 
