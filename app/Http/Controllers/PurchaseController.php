@@ -426,7 +426,22 @@ class PurchaseController extends Controller
             $purchase_lines = [];
             $purchases = $request->input('purchases');
 
-            $this->productUtil->createOrUpdatePurchaseLines($transaction, $purchases, $currency_details, $enable_product_editing);
+            $include_additional_expenses = $request->boolean('include_additional_expenses');
+            $additional_expenses_total = (float) $transaction->shipping_charges
+                + (float) $transaction->additional_expense_value_1
+                + (float) $transaction->additional_expense_value_2
+                + (float) $transaction->additional_expense_value_3
+                + (float) $transaction->additional_expense_value_4;
+
+            $this->productUtil->createOrUpdatePurchaseLines(
+                $transaction,
+                $purchases,
+                $currency_details,
+                $enable_product_editing,
+                null,
+                $include_additional_expenses,
+                $additional_expenses_total
+            );
 
             //Add Purchase payments
             $this->transactionUtil->createOrUpdatePaymentLines($transaction, $request->input('payment'));
@@ -829,7 +844,22 @@ class PurchaseController extends Controller
 
             $purchases = $request->input('purchases');
 
-            $delete_purchase_lines = $this->productUtil->createOrUpdatePurchaseLines($transaction, $purchases, $currency_details, $enable_product_editing, $before_status);
+            $include_additional_expenses = $request->boolean('include_additional_expenses');
+            $additional_expenses_total = (float) $transaction->shipping_charges
+                + (float) $transaction->additional_expense_value_1
+                + (float) $transaction->additional_expense_value_2
+                + (float) $transaction->additional_expense_value_3
+                + (float) $transaction->additional_expense_value_4;
+
+            $delete_purchase_lines = $this->productUtil->createOrUpdatePurchaseLines(
+                $transaction,
+                $purchases,
+                $currency_details,
+                $enable_product_editing,
+                $before_status,
+                $include_additional_expenses,
+                $additional_expenses_total
+            );
 
             //Update mapping of purchase & Sell.
             $this->transactionUtil->adjustMappingPurchaseSellAfterEditingPurchase($before_status, $transaction, $delete_purchase_lines);
