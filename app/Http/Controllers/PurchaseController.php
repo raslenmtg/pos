@@ -845,13 +845,6 @@ class PurchaseController extends Controller
 
             $purchases = $request->input('purchases');
 
-            $include_additional_expenses = $request->boolean('include_additional_expenses');
-            $additional_expenses_total = (float) $transaction->shipping_charges
-                + (float) $transaction->additional_expense_value_1
-                + (float) $transaction->additional_expense_value_2
-                + (float) $transaction->additional_expense_value_3
-                + (float) $transaction->additional_expense_value_4;
-
             $additional_expenses_total = (float) $transaction->shipping_charges
                 + (float) $transaction->additional_expense_value_1
                 + (float) $transaction->additional_expense_value_2
