@@ -439,7 +439,6 @@ class PurchaseController extends Controller
                 $currency_details,
                 $enable_product_editing,
                 null,
-                0,
                 $transaction->include_additional_expenses,
                 $additional_expenses_total
             );
@@ -743,15 +742,6 @@ class PurchaseController extends Controller
             ]);
 
             $before_status = $transaction->status;
-            $old_purchase_quantity = (float) $transaction->purchase_lines()->sum('quantity');
-            $old_additional_expenses_total = (float) $transaction->shipping_charges
-                + (float) $transaction->additional_expense_value_1
-                + (float) $transaction->additional_expense_value_2
-                + (float) $transaction->additional_expense_value_3
-                + (float) $transaction->additional_expense_value_4;
-            $old_expense_per_unit = $transaction->include_additional_expenses && $old_purchase_quantity > 0
-                ? $old_additional_expenses_total / $old_purchase_quantity
-                : 0;
             $enable_product_editing = $request->session()->get('business.enable_editing_product_from_purchase');
 
             $transaction_before = $transaction->replicate();
@@ -874,7 +864,6 @@ class PurchaseController extends Controller
                 $currency_details,
                 $enable_product_editing,
                 $before_status,
-                $old_expense_per_unit,
                 $transaction->include_additional_expenses,
                 $additional_expenses_total
             );
