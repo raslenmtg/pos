@@ -5,6 +5,16 @@
     }
     $currency_precision = session('business.currency_precision', 2);
     $quantity_precision = session('business.quantity_precision', 2);
+    $purchase_expense_per_unit = 0;
+    $purchase_total_quantity = (float) $purchase->purchase_lines->sum('quantity');
+    if (!empty($purchase->include_additional_expenses) && $purchase_total_quantity > 0) {
+        $purchase_expenses_total = (float) $purchase->shipping_charges
+            + (float) $purchase->additional_expense_value_1
+            + (float) $purchase->additional_expense_value_2
+            + (float) $purchase->additional_expense_value_3
+            + (float) $purchase->additional_expense_value_4;
+        $purchase_expense_per_unit = $purchase_expenses_total / $purchase_total_quantity;
+    }
 @endphp
 <div class="table-responsive">
     <table class="table table-condensed table-bordered table-th-green text-center table-striped" 
@@ -126,13 +136,13 @@
             </td>
             <td>
                 {!! Form::text('purchases[' . $loop->index . '][purchase_price]', 
-                number_format($purchase_line->purchase_price/$purchase->exchange_rate, $currency_precision, $currency_details->decimal_separator, $currency_details->thousand_separator), ['class' => 'form-control input-sm purchase_unit_cost input_number', 'required']); !!}
+                number_format(($purchase_line->purchase_price - $purchase_expense_per_unit)/$purchase->exchange_rate, $currency_precision, $currency_details->decimal_separator, $currency_details->thousand_separator), ['class' => 'form-control input-sm purchase_unit_cost input_number', 'required']); !!}
             </td>
             <td class="{{$hide_tax}}">
                 <span class="row_subtotal_before_tax">
-                    {{number_format($purchase_line->quantity * $purchase_line->purchase_price/$purchase->exchange_rate, $currency_precision, $currency_details->decimal_separator, $currency_details->thousand_separator)}}
+                    {{number_format($purchase_line->quantity * ($purchase_line->purchase_price - $purchase_expense_per_unit)/$purchase->exchange_rate, $currency_precision, $currency_details->decimal_separator, $currency_details->thousand_separator)}}
                 </span>
-                <input type="hidden" class="row_subtotal_before_tax_hidden" value="{{number_format($purchase_line->quantity * $purchase_line->purchase_price/$purchase->exchange_rate, $currency_precision, $currency_details->decimal_separator, $currency_details->thousand_separator)}}">
+                <input type="hidden" class="row_subtotal_before_tax_hidden" value="{{number_format($purchase_line->quantity * ($purchase_line->purchase_price - $purchase_expense_per_unit)/$purchase->exchange_rate, $currency_precision, $currency_details->decimal_separator, $currency_details->thousand_separator)}}">
             </td>
 
             <td class="{{$hide_tax}}">
@@ -151,13 +161,13 @@
                 </div>
             </td>
             <td class="{{$hide_tax}}">
-                {!! Form::text('purchases[' . $loop->index . '][purchase_price_inc_tax]', number_format($purchase_line->purchase_price_inc_tax/$purchase->exchange_rate, $currency_precision, $currency_details->decimal_separator, $currency_details->thousand_separator), ['class' => 'form-control input-sm purchase_unit_cost_after_tax input_number', 'required']); !!}
+                {!! Form::text('purchases[' . $loop->index . '][purchase_price_inc_tax]', number_format(($purchase_line->purchase_price_inc_tax - $purchase_expense_per_unit)/$purchase->exchange_rate, $currency_precision, $currency_details->decimal_separator, $currency_details->thousand_separator), ['class' => 'form-control input-sm purchase_unit_cost_after_tax input_number', 'required']); !!}
             </td>
             <td>
                 <span class="row_subtotal_after_tax">
-                {{number_format($purchase_line->purchase_price_inc_tax * $purchase_line->quantity/$purchase->exchange_rate, $currency_precision, $currency_details->decimal_separator, $currency_details->thousand_separator)}}
+                {{number_format(($purchase_line->purchase_price_inc_tax - $purchase_expense_per_unit) * $purchase_line->quantity/$purchase->exchange_rate, $currency_precision, $currency_details->decimal_separator, $currency_details->thousand_separator)}}
                 </span>
-                <input type="hidden" class="row_subtotal_after_tax_hidden" value="{{number_format($purchase_line->purchase_price_inc_tax * $purchase_line->quantity/$purchase->exchange_rate, $currency_precision, $currency_details->decimal_separator, $currency_details->thousand_separator)}}">
+                <input type="hidden" class="row_subtotal_after_tax_hidden" value="{{number_format(($purchase_line->purchase_price_inc_tax - $purchase_expense_per_unit) * $purchase_line->quantity/$purchase->exchange_rate, $currency_precision, $currency_details->decimal_separator, $currency_details->thousand_separator)}}">
             </td>
             @if(empty($is_purchase_order))
             @if(session('business.enable_lot_number'))
