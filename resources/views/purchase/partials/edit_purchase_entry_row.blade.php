@@ -7,7 +7,7 @@
     $quantity_precision = session('business.quantity_precision', 2);
     $purchase_expense_per_unit = 0;
     $purchase_total_quantity = (float) $purchase->purchase_lines->sum('quantity');
-    if (!empty($purchase->include_additional_expenses) && $purchase_total_quantity > 0) {
+    if (!empty($include_additional_expenses) && $purchase_total_quantity > 0) {
         $purchase_expenses_total = (float) $purchase->shipping_charges
             + (float) $purchase->additional_expense_value_1
             + (float) $purchase->additional_expense_value_2
