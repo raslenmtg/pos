@@ -1270,7 +1270,6 @@ class ProductUtil extends Util
         $currency_details,
         $enable_product_editing,
         $before_status = null,
-        $old_expense_per_unit = 0,
         $include_additional_expenses = false,
         $additional_expenses_total = 0
     )
@@ -1481,12 +1480,8 @@ class ProductUtil extends Util
                 : 0;
 
             foreach ($updated_purchase_lines as $purchase_line) {
-                $purchase_line->purchase_price = (float) $purchase_line->purchase_price
-                    - (float) $old_expense_per_unit
-                    + $expense_per_unit;
-                $purchase_line->purchase_price_inc_tax = (float) $purchase_line->purchase_price_inc_tax
-                    - (float) $old_expense_per_unit
-                    + $expense_per_unit;
+                $purchase_line->purchase_price = (float) $purchase_line->purchase_price + $expense_per_unit;
+                $purchase_line->purchase_price_inc_tax = (float) $purchase_line->purchase_price_inc_tax + $expense_per_unit;
 
                 //Update product cost only after the allocated expense has been applied.
                 if ($cost_update_enabled
