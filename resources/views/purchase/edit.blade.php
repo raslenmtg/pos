@@ -371,7 +371,7 @@
           {!! Form::label('shipping_charges','(+) ' . __( 'purchase.additional_shipping_charges') . ':') !!}
           {!! Form::text('shipping_charges', number_format($purchase->shipping_charges/$purchase->exchange_rate, $currency_precision, $currency_details->decimal_separator, $currency_details->thousand_separator), ['class' => 'form-control input_number']); !!}
           <div class="checkbox">
-            <label>{!! Form::checkbox('include_additional_expenses', 1, (bool) $purchase->include_additional_expenses, ['class' => 'input-icheck', 'id' => 'include_additional_expenses']); !!} <b>Include additional expenses in supplier price</b></label>
+            <label>{!! Form::checkbox('include_additional_expenses', 1, (bool) $include_additional_expenses, ['class' => 'input-icheck', 'id' => 'include_additional_expenses']); !!} <b>Include additional expenses in supplier price</b></label>
           </div>
           </div>
       </div>
