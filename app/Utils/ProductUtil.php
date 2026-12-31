@@ -1264,7 +1264,15 @@ class ProductUtil extends Util
      * @param  string  $before_status = null
      * @return array
      */
-    public function createOrUpdatePurchaseLines($transaction, $input_data, $currency_details, $enable_product_editing, $before_status = null)
+    public function createOrUpdatePurchaseLines(
+        $transaction,
+        $input_data,
+        $currency_details,
+        $enable_product_editing,
+        $before_status = null,
+        $include_additional_expenses = false,
+        $additional_expenses_total = 0
+    )
     {
         $updated_purchase_lines = [];
         $updated_purchase_line_ids = [0];
@@ -1468,6 +1476,25 @@ class ProductUtil extends Util
                 PurchaseLine::where('transaction_id', $transaction->id)
                         ->whereIn('id', $delete_purchase_line_ids)
                         ->delete();
+            }
+        }
+
+        //Store the supplier price including allocated expenses separately. Existing purchase
+        //prices remain unchanged and allocation is based on total quantity in base units.
+        if ($transaction->type == 'purchase') {
+            $total_quantity = 0;
+            foreach ($updated_purchase_lines as $purchase_line) {
+                $total_quantity += (float) $purchase_line->quantity;
+            }
+
+            $expense_per_unit = $include_additional_expenses && $total_quantity > 0
+                ? (float) $additional_expenses_total / $total_quantity
+                : 0;
+
+            foreach ($updated_purchase_lines as $purchase_line) {
+                $purchase_line->supplier_price_with_expenses = $include_additional_expenses
+                    ? (float) $purchase_line->pp_without_discount + $expense_per_unit
+                    : null;
             }
         }
 
