@@ -1400,7 +1400,7 @@ return [
     'total_sell_price' => 'Prix de vente total',
     'total_sell_return' => 'Retours ventes',
     'total_sell_return_due' => 'Total des retours de vente impayée',
-    'total_sell_return_inc_tax' => 'Rendement total de vente TTC',
+    'total_sell_return_inc_tax' => 'Total avoirs TTC',
     'total_sell_return_paid' => 'Total des retours sur ventes payés',
     'total_sell_round_off' => 'Arrondi total des ventes',
     'total_sell_shipping_charge' => 'Frais d\'expédition de vente totale',
