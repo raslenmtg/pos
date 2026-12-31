@@ -326,7 +326,6 @@ class PurchaseController extends Controller
             $business_id = $request->session()->get('user.business_id');
 
             $transaction_data = $request->only(['ref_no', 'status', 'contact_id', 'transaction_date', 'total_before_tax', 'location_id', 'discount_type', 'discount_amount', 'tax_id', 'tax_amount', 'shipping_details', 'shipping_charges', 'final_total', 'additional_notes', 'exchange_rate', 'pay_term_number', 'pay_term_type', 'purchase_order_ids', 'code_rs']);
-            $transaction_data['include_additional_expenses'] = $request->boolean('include_additional_expenses');
 
             $exchange_rate = $transaction_data['exchange_rate'];
 
@@ -439,7 +438,7 @@ class PurchaseController extends Controller
                 $currency_details,
                 $enable_product_editing,
                 null,
-                $transaction->include_additional_expenses,
+                $request->boolean('include_additional_expenses'),
                 $additional_expenses_total
             );
 
@@ -612,6 +611,29 @@ class PurchaseController extends Controller
                     )
                     ->firstOrFail();
 
+        // Infer the checkbox state from existing line costs; no transaction schema flag is needed.
+        $purchase_total_quantity = (float) $purchase->purchase_lines->sum('quantity');
+        $purchase_expenses_total = (float) $purchase->shipping_charges
+            + (float) $purchase->additional_expense_value_1
+            + (float) $purchase->additional_expense_value_2
+            + (float) $purchase->additional_expense_value_3
+            + (float) $purchase->additional_expense_value_4;
+        $purchase_expense_per_unit = $purchase_total_quantity > 0
+            ? $purchase_expenses_total / $purchase_total_quantity
+            : 0;
+        $include_additional_expenses = false;
+        if ($purchase_expense_per_unit > 0.000001) {
+            foreach ($purchase->purchase_lines as $line) {
+                $discounted_supplier_price = (float) $line->pp_without_discount
+                    * (1 - ((float) $line->discount_percent / 100));
+                $allocated_expense = (float) $line->purchase_price - $discounted_supplier_price;
+                if (abs($allocated_expense - $purchase_expense_per_unit) <= 0.02) {
+                    $include_additional_expenses = true;
+                    break;
+                }
+            }
+        }
+
         //Check if return exist then not allowed
         if ($this->transactionUtil->isReturnExist($id)) {
             return back()->with('status', ['success' => 0,
@@ -694,7 +716,8 @@ class PurchaseController extends Controller
                 'purchase_orders',
                 'common_settings',
                 'business_details',
-                'contacts_details'
+                'contacts_details',
+                'include_additional_expenses'
             ));
     }
 
@@ -754,7 +777,6 @@ class PurchaseController extends Controller
                 'tax_amount', 'shipping_details',
                 'shipping_charges', 'final_total',
                 'additional_notes', 'exchange_rate', 'pay_term_number', 'pay_term_type', 'purchase_order_ids', 'code_rs', ]);
-            $update_data['include_additional_expenses'] = $request->boolean('include_additional_expenses');
 
             $exchange_rate = $update_data['exchange_rate'];
 
@@ -857,7 +879,7 @@ class PurchaseController extends Controller
                 $currency_details,
                 $enable_product_editing,
                 $before_status,
-                $transaction->include_additional_expenses,
+                $request->boolean('include_additional_expenses'),
                 $additional_expenses_total
             );
 
