@@ -43,7 +43,7 @@
             @component('components.widget', ['title' => __('purchase.purchases')])
                 <table class="table table-striped">
                     <tr>
-                        <th>{{ __('report.total_purchase') }}:</th>
+                        <th>{{ __('report.total_products_purchase') }}:</th>
                         <td>
                             <span class="total_purchase">
                                 <i class="fas fa-sync fa-spin fa-fw"></i>
@@ -51,7 +51,7 @@
                         </td>
                     </tr>
                     <tr>
-                        <th>{{ __('report.purchase_inc_tax') }}:</th>
+                        <th>{{ __('report.total_purchase_inc_exp') }}:</th>
                         <td>
                              <span class="purchase_inc_tax">
                                 <i class="fas fa-sync fa-spin fa-fw"></i>
@@ -82,7 +82,7 @@
             @component('components.widget', ['title' => __('sale.sells')])
                 <table class="table table-striped">
                     <tr>
-                        <th>{{ __('report.total_sell') }}:</th>
+                        <th>{{ __('report.total_products_sell') }}:</th>
                         <td>
                             <span class="total_sell">
                                 <i class="fas fa-sync fa-spin fa-fw"></i>
@@ -90,7 +90,7 @@
                         </td>
                     </tr>
                     <tr>
-                        <th>{{ __('report.sell_inc_tax') }}:</th>
+                        <th>{{ __('report.total_sell_inc_exp') }}:</th>
                         <td>
                              <span class="sell_inc_tax">
                                 <i class="fas fa-sync fa-spin fa-fw"></i>
@@ -106,7 +106,7 @@
                         </td>
                     </tr>
                     <tr>
-                        <th>{{ __('report.sell_due') }}: @show_tooltip(__('tooltip.sell_due'))</th>
+                        <th>{{ __('home.invoice_due') }}:</th>
                         <td>
                             <span class="sell_due">
                                 <i class="fas fa-sync fa-spin fa-fw"></i>
