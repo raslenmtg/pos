@@ -4966,6 +4966,41 @@ class TransactionUtil extends Util
         }
 
         if (! empty($transaction)) {
+            // Reclaim an invoice number only when this sale owns the latest
+            // sequential number in its location's invoice scheme. Deleting an
+            // older sale must never move the counter backwards over newer sales.
+            if (
+                $transaction->type == 'sell'
+                && $transaction->status == 'final'
+                && ! empty($transaction->invoice_no)
+            ) {
+                $scheme = $this->getInvoiceScheme($business_id, $transaction->location_id);
+
+                if (
+                    ! empty($scheme)
+                    && $scheme->number_type == 'sequential'
+                    && (int) $scheme->invoice_count > 0
+                ) {
+                    $scheme = InvoiceScheme::where('business_id', $business_id)
+                        ->where('id', $scheme->id)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (! empty($scheme) && (int) $scheme->invoice_count > 0) {
+                        $last_number = (int) $scheme->start_number + (int) $scheme->invoice_count - 1;
+                        $prefix = $scheme->scheme_type == 'blank'
+                            ? $scheme->prefix
+                            : $scheme->prefix . date('Y', strtotime($transaction->transaction_date)) . config('constants.invoice_scheme_separator');
+                        $last_invoice_no = $prefix . str_pad($last_number, $scheme->total_digits, '0', STR_PAD_LEFT);
+
+                        if ((string) $transaction->invoice_no === (string) $last_invoice_no) {
+                            $scheme->invoice_count = max(0, (int) $scheme->invoice_count - 1);
+                            $scheme->save();
+                        }
+                    }
+                }
+            }
+
             $log_properities = [
                 'id' => $transaction->id,
                 'invoice_no' => $transaction->invoice_no,
