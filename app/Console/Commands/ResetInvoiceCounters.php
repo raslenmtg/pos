@@ -12,14 +12,14 @@ class ResetInvoiceCounters extends Command
      *
      * @var string
      */
-    protected $signature = 'pos:resetInvoiceCounters {id?* : Invoice scheme ids, all schemes if empty}';
+    protected $signature = 'pos:resetInvoiceCounters {id?* : Invoice scheme ids, all year schemes if empty}';
 
     /**
      * The console command description.
      *
      * @var string
      */
-    protected $description = 'Restart invoice numbering of invoice schemes';
+    protected $description = 'Restart invoice numbering of year based invoice schemes';
 
     /**
      * Execute the console command.
@@ -31,6 +31,7 @@ class ResetInvoiceCounters extends Command
         $ids = $this->argument('id');
 
         $count = DB::table('invoice_schemes')
+            ->where('scheme_type', 'year')
             ->when(! empty($ids), function ($query) use ($ids) {
                 $query->whereIn('id', $ids);
             })
