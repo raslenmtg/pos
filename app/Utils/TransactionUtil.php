@@ -5018,7 +5018,14 @@ class TransactionUtil extends Util
                 $transaction->delete();
 
                 if ($is_final_sale) {
-                    $this->releaseInvoiceNumber($business_id, $transaction->invoice_no);
+                    $scheme = $this->getInvoiceScheme($business_id, $transaction->location_id);
+                    if ($transaction->is_direct_sale) {
+                        $sale_scheme_id = BusinessLocation::find($transaction->location_id)->sale_invoice_scheme_id;
+                        $scheme = InvoiceScheme::find($sale_scheme_id) ?? $scheme;
+                    }
+                    if ($scheme->invoice_count > 0) {
+                        $scheme->decrement('invoice_count');
+                    }
                 }
 
                 foreach ($transaction_payments as $payment) {
@@ -5033,42 +5040,6 @@ class TransactionUtil extends Util
         ];
 
         return $output;
-    }
-
-    /**
-     * Gives back the number of a deleted sale to its invoice scheme,
-     * only if it is the last number issued by that scheme.
-     *
-     * @param  int  $business_id
-     * @param  string  $invoice_no
-     * @return void
-     */
-    private function releaseInvoiceNumber($business_id, $invoice_no)
-    {
-        //The number is still used by another sale
-        if (empty($invoice_no) || Transaction::where('business_id', $business_id)->where('type', 'sell')->where('invoice_no', $invoice_no)->exists()) {
-            return;
-        }
-
-        $schemes = InvoiceScheme::where('business_id', $business_id)
-                    ->where('number_type', 'sequential')
-                    ->where('invoice_count', '>', 0)
-                    ->lockForUpdate()
-                    ->get()
-                    ->filter(function ($scheme) use ($invoice_no) {
-                        $prefix = $scheme->prefix;
-                        if ($scheme->scheme_type != 'blank') {
-                            $prefix .= date('Y').config('constants.invoice_scheme_separator');
-                        }
-                        $last_count = $scheme->start_number + $scheme->invoice_count - 1;
-
-                        return $invoice_no === $prefix.str_pad($last_count, $scheme->total_digits, '0', STR_PAD_LEFT);
-                    });
-
-        //Sales don't store their scheme, so do nothing if more than one matches
-        if ($schemes->count() == 1) {
-            $schemes->first()->decrement('invoice_count');
-        }
     }
 
     /**
