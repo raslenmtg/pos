@@ -23,6 +23,7 @@ class Kernel extends ConsoleKernel
            // $schedule->command('backup:clean')->weekly()->at('03:00');
            // $schedule->command('backup:run')->weekly()->at('03:10');
             $schedule->command('pos:generateRecurringExpense')->daily()->at('00:01');
+            $schedule->command('pos:resetInvoiceCounters')->yearlyOn(1, 1, '00:00');
 
 
             //Schedule to create recurring invoices
