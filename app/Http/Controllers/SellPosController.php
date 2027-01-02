@@ -27,6 +27,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\StockTransferCreatedOrModified;
 use App\Account;
 use App\Brands;
 use App\Business;
@@ -2202,7 +2203,7 @@ class SellPosController extends Controller
         $purchase_transfer->save();
 
         $this->transactionUtil->activityLog($sell_transfer, 'added');
-        event(new AppEventsStockTransferCreatedOrModified($sell_transfer, 'added'));
+        event(new StockTransferCreatedOrModified($sell_transfer, 'added'));
     }
 
     /**
