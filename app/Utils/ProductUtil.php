@@ -599,7 +599,7 @@ class ProductUtil extends Util
         $product->media = $variation->media;
        // $product->item_tax=$product->tax_id?$product->sell_price_inc_tax*$this->getTaxRatePercent($product->tax_id)/100:0;
         $product->item_tax=0;
-        if ($include_all_locations && $product->enable_stock == 1) {
+        if ($include_all_locations && ($product->enable_stock == 1 || $product->product_type == 'combo')) {
             $stock_location_ids = ! empty($stock_location_ids) ? array_values(array_unique(array_map('intval', $stock_location_ids))) : [$location_id];
 
             if ($product->product_type == 'combo') {
