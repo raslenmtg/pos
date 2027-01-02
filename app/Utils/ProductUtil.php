@@ -602,7 +602,13 @@ class ProductUtil extends Util
         if ($include_all_locations && ($product->enable_stock == 1 || $product->product_type == 'combo')) {
             $stock_location_ids = ! empty($stock_location_ids) ? array_values(array_unique(array_map('intval', $stock_location_ids))) : [$location_id];
 
-            if ($product->product_type == 'combo') {
+            if ($product->enable_sr_no == 1) {
+                // Serial numbers are not moved by the automatic transfer; keep their
+                // availability scoped to the selected POS location.
+                $product->qty_available = (float) (VariationLocationDetails::where('variation_id', $variation_id)
+                    ->where('location_id', $location_id)
+                    ->value('qty_available') ?? 0);
+            } elseif ($product->product_type == 'combo') {
                 $product->qty_available = $this->calculateComboQuantity(
                     $location_id,
                     $product->combo_variations,
