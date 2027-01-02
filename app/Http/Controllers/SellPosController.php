@@ -2447,10 +2447,16 @@ class SellPosController extends Controller
                 ->join('units as u', 'p.unit_id', '=', 'u.id');
 
             if ($include_all_locations) {
-                $stock_query = DB::table('variation_location_details')
-                    ->select('variation_id', DB::raw('SUM(qty_available) as qty_available'))
-                    ->whereIn('location_id', $stock_location_ids)
-                    ->groupBy('variation_id');
+                $stock_query = DB::table('variation_location_details as vld')
+                    ->join('variations as v', 'v.id', '=', 'vld.variation_id')
+                    ->join('products as stock_product', 'stock_product.id', '=', 'v.product_id')
+                    ->select('vld.variation_id')
+                    ->selectRaw(
+                        'SUM(CASE WHEN stock_product.enable_sr_no = 1 AND vld.location_id != ? THEN 0 ELSE vld.qty_available END) as qty_available',
+                        [$location_id]
+                    )
+                    ->whereIn('vld.location_id', $stock_location_ids)
+                    ->groupBy('vld.variation_id');
 
                 $products->leftJoinSub($stock_query, 'VLD', function ($join) {
                     $join->on('variations.id', '=', 'VLD.variation_id');
