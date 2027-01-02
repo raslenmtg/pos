@@ -2110,6 +2110,15 @@ class SellPosController extends Controller
 
         $sell_transfer->load('sell_lines');
 
+        // Match the manual stock-transfer order: remove source stock before mapping
+        // so inventory-surplus mapping sees the correct pre-transfer stock quantity.
+        $this->productUtil->decreaseProductQuantity(
+            $product_id,
+            $variation_id,
+            $source_location_id,
+            $quantity
+        );
+
         $business = [
             'id' => $business_id,
             'accounting_method' => $accounting_method,
