@@ -2020,21 +2020,42 @@ class SellPosController extends Controller
                 }
 
                 $transfer_quantity = min($missing_quantity, $source_stock);
-                $this->createAutomaticStockTransfer(
-                    $business_id,
-                    $source_location_id,
-                    $location_id,
-                    $requirement['product_id'],
-                    $variation_id,
-                    $transfer_quantity,
-                    $user_id,
-                    $accounting_method,
-                    $transaction_date,
-                    $pos_settings,
-                    $sale_reference
-                );
 
-                $missing_quantity -= $transfer_quantity;
+                try {
+                    // A source may contain expired or otherwise unmappable stock.
+                    // Roll back that attempted transfer and try the next location.
+                    DB::transaction(function () use (
+                        $business_id,
+                        $source_location_id,
+                        $location_id,
+                        $requirement,
+                        $variation_id,
+                        $transfer_quantity,
+                        $user_id,
+                        $accounting_method,
+                        $transaction_date,
+                        $pos_settings,
+                        $sale_reference
+                    ) {
+                        $this->createAutomaticStockTransfer(
+                            $business_id,
+                            $source_location_id,
+                            $location_id,
+                            $requirement['product_id'],
+                            $variation_id,
+                            $transfer_quantity,
+                            $user_id,
+                            $accounting_method,
+                            $transaction_date,
+                            $pos_settings,
+                            $sale_reference
+                        );
+                    });
+
+                    $missing_quantity -= $transfer_quantity;
+                } catch (\\App\\Exceptions\\PurchaseSellMismatch $e) {
+                    continue;
+                }
             }
         }
     }
