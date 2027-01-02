@@ -1918,7 +1918,7 @@ class SellPosController extends Controller
 
         $add_requirement = function ($product_id, $variation_id, $quantity) use (&$requirements, $business_id) {
             $product = Product::where('business_id', $business_id)->find($product_id);
-            if (empty($product) || (int) $product->enable_stock !== 1) {
+            if (empty($product) || (int) $product->enable_stock !== 1 || (int) $product->enable_sr_no === 1) {
                 return;
             }
 
@@ -1949,7 +1949,10 @@ class SellPosController extends Controller
                 $quantity *= (float) $product['base_unit_multiplier'];
             }
 
-            $add_requirement($product['product_id'], $product['variation_id'], $quantity);
+            // A selected lot or serial-tracked item must keep its existing POS allocation.
+            if (empty($product['lot_no_line_id'])) {
+                $add_requirement($product['product_id'], $product['variation_id'], $quantity);
+            }
 
             if (!empty($product['combo']) && is_array($product['combo'])) {
                 foreach ($product['combo'] as $combo_line) {
