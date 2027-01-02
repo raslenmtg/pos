@@ -640,7 +640,7 @@ class ProductUtil extends Util
     public function calculateComboQuantity($location_id, $combo_variations, $include_all_locations = false, $stock_location_ids = null)
     {
         //get stock of the items and calcuate accordingly.
-        $combo_qty = 0;
+        $combo_qty = null;
         foreach ($combo_variations as $key => $value) {
             $variation = Variation::with('product')->findOrFail($value['variation_id']);
 
@@ -660,14 +660,13 @@ class ProductUtil extends Util
             $variation_qty = (float) $stock_query->sum('qty_available');
             $multiplier = $this->getMultiplierOf2Units($product->unit_id, $value['unit_id']);
 
-            if ($combo_qty == 0) {
-                $combo_qty = ($variation_qty / $multiplier) / $combo_variations[$key]['quantity'];
-            } else {
-                $combo_qty = min($combo_qty, ($variation_qty / $multiplier) / $combo_variations[$key]['quantity']);
-            }
+            $available_combo_quantity = ($variation_qty / $multiplier) / $combo_variations[$key]['quantity'];
+            $combo_qty = is_null($combo_qty)
+                ? $available_combo_quantity
+                : min($combo_qty, $available_combo_quantity);
         }
 
-        return floor($combo_qty);
+        return floor($combo_qty ?? 0);
     }
 
     /**
