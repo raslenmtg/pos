@@ -41,6 +41,7 @@ use App\Product;
 use App\PurchaseLine;
 use App\StockAdjustmentLine;
 use App\TransactionSellLinesPurchaseLines;
+use App\VariationLocationDetails;
 use App\SellingPriceGroup;
 use App\TaxRate;
 use App\Transaction;
@@ -1986,11 +1987,11 @@ class SellPosController extends Controller
             ->all();
 
         if ($locked_variations !== $variation_ids) {
-            throw new RuntimeException('One or more sale variations do not belong to this business.');
+            throw new \RuntimeException('One or more sale variations do not belong to this business.');
         }
 
         $stock_location_ids = $this->getPosStockLocationIds($business_id, $location_id);
-        $stock_rows = AppVariationLocationDetails::whereIn('variation_id', $variation_ids)
+        $stock_rows = VariationLocationDetails::whereIn('variation_id', $variation_ids)
             ->whereIn('location_id', $stock_location_ids)
             ->orderBy('variation_id')
             ->orderBy('location_id')
