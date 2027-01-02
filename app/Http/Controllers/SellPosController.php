@@ -2162,12 +2162,15 @@ class SellPosController extends Controller
                     $source_adjustment_line = !empty($mapping->source_stock_adjustment_line_id)
                         ? StockAdjustmentLine::find($mapping->source_stock_adjustment_line_id)
                         : null;
-                    $source_cost = !empty($source_adjustment_line) && $source_adjustment_line->unit_price !== null
-                        ? (float) $source_adjustment_line->unit_price
-                        : $unit_price;
-                    $source_cost_inc_tax = !empty($source_adjustment_line) && $source_adjustment_line->unit_price !== null
+                    // Inventory-adjustment source layers store their inclusive unit cost.
+                    // A zero adjustment cost falls back to the variation's current purchase cost,
+                    // matching the existing COGS report calculation.
+                    $source_cost_inc_tax = !empty($source_adjustment_line) && (float) $source_adjustment_line->unit_price > 0
                         ? (float) $source_adjustment_line->unit_price
                         : $unit_price_inc_tax;
+                    $source_cost = $unit_price_inc_tax > 0
+                        ? $source_cost_inc_tax * ($unit_price / $unit_price_inc_tax)
+                        : $source_cost_inc_tax;
 
                     $purchase_line_data = [
                         'transaction_id' => $purchase_transfer->id,
