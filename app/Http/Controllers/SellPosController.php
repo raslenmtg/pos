@@ -2053,7 +2053,7 @@ class SellPosController extends Controller
                     });
 
                     $missing_quantity -= $transfer_quantity;
-                } catch (\\App\\Exceptions\\PurchaseSellMismatch $e) {
+                } catch (\App\Exceptions\PurchaseSellMismatch $e) {
                     continue;
                 }
             }
