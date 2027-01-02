@@ -616,7 +616,7 @@ class ProductUtil extends Util
             }
 
             if ($check_qty && (float) $product->qty_available <= 0) {
-                throw new \\Illuminate\\Database\\Eloquent\\ModelNotFoundException();
+                throw new \Illuminate\Database\Eloquent\ModelNotFoundException();
             }
         } elseif ($product->product_type == 'combo' && $check_qty) {
             $product->qty_available = $this->calculateComboQuantity($location_id, $product->combo_variations);
