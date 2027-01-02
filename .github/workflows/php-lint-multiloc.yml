@@ -1,0 +1,21 @@
+name: Temporary multi-location POS PHP lint
+
+on:
+  push:
+    branches:
+      - feature/pos-multi-location-auto-transfer
+
+jobs:
+  php-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+      - name: Lint changed PHP files
+        run: |
+          php -l app/Http/Controllers/SellPosController.php
+          php -l app/Http/Controllers/BusinessController.php
+          php -l app/Utils/ProductUtil.php
+          php -l app/Utils/BusinessUtil.php
