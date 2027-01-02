@@ -33,7 +33,8 @@ class DeleteAccountTransaction
     public function handle($event)
     {
         //Add contact advance if exists
-        if ($event->transactionPayment->method == 'advance') {
+        if ($event->transactionPayment->method == 'advance'
+            && empty($event->transactionPayment->skip_advance_balance_restore)) {
             $this->transactionUtil->updateContactBalance($event->transactionPayment->payment_for, $event->transactionPayment->amount);
         }
 
