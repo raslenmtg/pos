@@ -506,7 +506,7 @@ class ProductUtil extends Util
      * @param  bool  $check_qty (If false qty_available is not checked)
      * @return array
      */
-    public function getDetailsFromVariation($variation_id, $business_id, $location_id = null, $check_qty = true)
+    public function getDetailsFromVariation($variation_id, $business_id, $location_id = null, $check_qty = true, $include_all_locations = false, $stock_location_ids = null)
     {
         $variation = Variation::with('media')->findOrFail($variation_id);
 
@@ -522,15 +522,19 @@ class ProductUtil extends Util
                 ->where('p.business_id', $business_id)
                 ->where('variations.id', $variation_id);
 
+        // When all accessible locations are included, stock is calculated after the
+        // product is loaded. The joined location row must not filter the product here.
+        $check_location_qty = $check_qty && ! $include_all_locations;
+
         //Add condition for check of quantity. (if stock is not enabled or qty_available > 0)
-        if ($check_qty) {
+        if ($check_location_qty) {
             $query->where(function ($query) {
                 $query->where('p.enable_stock', '!=', 1)
                     ->orWhere('vld.qty_available', '>', 0);
             });
         }
 
-        if (! empty($location_id) && $check_qty) {
+        if (! empty($location_id) && $check_location_qty) {
             //Check for enable stock, if enabled check for location id.
             $query->where(function ($query) use ($location_id) {
                 $query->where('p.enable_stock', '!=', 1)
@@ -595,11 +599,30 @@ class ProductUtil extends Util
         $product->media = $variation->media;
        // $product->item_tax=$product->tax_id?$product->sell_price_inc_tax*$this->getTaxRatePercent($product->tax_id)/100:0;
         $product->item_tax=0;
-        if ($product->product_type == 'combo') {
-            if ($check_qty) {
-                $product->qty_available = $this->calculateComboQuantity($location_id, $product->combo_variations);
+        if ($include_all_locations && $product->enable_stock == 1) {
+            $stock_location_ids = ! empty($stock_location_ids) ? array_values(array_unique(array_map('intval', $stock_location_ids))) : [$location_id];
+
+            if ($product->product_type == 'combo') {
+                $product->qty_available = $this->calculateComboQuantity(
+                    $location_id,
+                    $product->combo_variations,
+                    true,
+                    $stock_location_ids
+                );
+            } else {
+                $product->qty_available = (float) VariationLocationDetails::where('variation_id', $variation_id)
+                    ->whereIn('location_id', $stock_location_ids)
+                    ->sum('qty_available');
             }
 
+            if ($check_qty && (float) $product->qty_available <= 0) {
+                throw new \\Illuminate\\Database\\Eloquent\\ModelNotFoundException();
+            }
+        } elseif ($product->product_type == 'combo' && $check_qty) {
+            $product->qty_available = $this->calculateComboQuantity($location_id, $product->combo_variations);
+        }
+
+        if ($product->product_type == 'combo') {
             $product->combo_products = $this->calculateComboDetails($location_id, $product->combo_variations);
         }
 
@@ -614,14 +637,12 @@ class ProductUtil extends Util
      * @param  array  $combo_variations
      * @return int
      */
-    public function calculateComboQuantity($location_id, $combo_variations)
+    public function calculateComboQuantity($location_id, $combo_variations, $include_all_locations = false, $stock_location_ids = null)
     {
         //get stock of the items and calcuate accordingly.
         $combo_qty = 0;
         foreach ($combo_variations as $key => $value) {
-            $variation = Variation::with(['product', 'variation_location_details' => function ($q) use ($location_id) {
-                $q->where('location_id', $location_id);
-            }])->findOrFail($value['variation_id']);
+            $variation = Variation::with('product')->findOrFail($value['variation_id']);
 
             $product = $variation->product;
 
@@ -630,10 +651,13 @@ class ProductUtil extends Util
                 continue;
             }
 
-            $vld = $variation->variation_location_details
-                          ->first();
-
-            $variation_qty = ! empty($vld) ? $vld->qty_available : 0;
+            $stock_query = VariationLocationDetails::where('variation_id', $value['variation_id']);
+            if ($include_all_locations) {
+                $stock_query->whereIn('location_id', ! empty($stock_location_ids) ? $stock_location_ids : [$location_id]);
+            } else {
+                $stock_query->where('location_id', $location_id);
+            }
+            $variation_qty = (float) $stock_query->sum('qty_available');
             $multiplier = $this->getMultiplierOf2Units($product->unit_id, $value['unit_id']);
 
             if ($combo_qty == 0) {
