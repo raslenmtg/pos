@@ -27,6 +27,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\StockTransferCreatedOrModified;
 use App\Account;
 use App\Brands;
 use App\Business;
@@ -38,6 +39,10 @@ use App\InvoiceLayout;
 use App\InvoiceScheme;
 use App\Media;
 use App\Product;
+use App\PurchaseLine;
+use App\StockAdjustmentLine;
+use App\TransactionSellLinesPurchaseLines;
+use App\VariationLocationDetails;
 use App\SellingPriceGroup;
 use App\TaxRate;
 use App\Transaction;
@@ -520,7 +525,20 @@ class SellPosController extends Controller
 
                 //Check for final and do some processing.
                 if ($input['status'] == 'final') {
-                    
+                    if (!$is_direct_sale && !empty($pos_settings['show_all_locations_stock'])) {
+                        $this->autoTransferMissingStock(
+                            $input['products'],
+                            $business_id,
+                            $input['location_id'],
+                            $user_id,
+                            $request->session()->get('business.accounting_method'),
+                            $transaction->transaction_date,
+                            true,
+                            $pos_settings,
+                            $transaction->invoice_no ?: $transaction->id
+                        );
+                    }
+
                     //update product stock
                     foreach ($input['products'] as $product) {
                         $decrease_qty = $this->productUtil
@@ -1447,6 +1465,30 @@ class SellPosController extends Controller
                     $payment_status = $this->transactionUtil->updatePaymentStatus($transaction->id, $transaction->final_total);
                     $transaction->payment_status = $payment_status;
 
+                    // Replenish the POS location before finalizing a draft or adding new lines
+                    // to an existing final sale. Existing sale-line edits keep their normal stock path.
+                    if (!$is_direct_sale && !empty($pos_settings['show_all_locations_stock']) && $transaction->status == 'final') {
+                        $stock_products = $input['products'];
+                        if ($status_before == 'final') {
+                            $stock_products = array_values(array_filter($stock_products, function ($product) {
+                                return empty($product['transaction_sell_lines_id']);
+                            }));
+                        }
+                        if (!empty($stock_products)) {
+                            $this->autoTransferMissingStock(
+                                $stock_products,
+                                $business_id,
+                                $input['location_id'],
+                                $user_id,
+                                $request->session()->get('business.accounting_method'),
+                                $transaction->transaction_date,
+                                false,
+                                $pos_settings,
+                                $transaction->invoice_no ?: $transaction->id
+                            );
+                        }
+                    }
+
                     //Update product stock
                     $this->productUtil->adjustProductStockForInvoice($status_before, $transaction, $input);
 
@@ -1704,7 +1746,21 @@ class SellPosController extends Controller
             $pos_settings['allow_overselling'] = true;
         }
 
-        $product = $this->productUtil->getDetailsFromVariation($variation_id, $business_id, $location_id, $check_qty);
+        $include_all_locations = !$is_direct_sell
+            && request()->get('type') != 'sell-return'
+            && !empty($pos_settings['show_all_locations_stock']);
+        $stock_location_ids = $include_all_locations
+            ? $this->getPosStockLocationIds($business_id, $location_id)
+            : [$location_id];
+
+        $product = $this->productUtil->getDetailsFromVariation(
+            $variation_id,
+            $business_id,
+            $location_id,
+            $check_qty,
+            $include_all_locations,
+            $stock_location_ids
+        );
 
         //START: Fix for export customer to use price excluding tax
         $customer_id = request()->get('customer_id', null);
@@ -1814,6 +1870,349 @@ class SellPosController extends Controller
         }
 
         return $output;
+    }
+
+    /**
+     * Return the locations the current user can use for POS stock availability.
+     */
+    private function getPosStockLocationIds($business_id, $current_location_id)
+    {
+        $permitted_locations = auth()->user()->permitted_locations();
+        $query = BusinessLocation::where('business_id', $business_id)->orderBy('id');
+
+        if ($permitted_locations !== 'all') {
+            $query->whereIn('id', is_array($permitted_locations) ? $permitted_locations : []);
+        }
+
+        $location_ids = $query->pluck('id')->map(function ($id) {
+            return (int) $id;
+        })->all();
+
+        if (empty($location_ids)) {
+            return [(int) $current_location_id];
+        }
+
+        if (!in_array((int) $current_location_id, $location_ids, true)) {
+            $location_ids[] = (int) $current_location_id;
+        }
+
+        sort($location_ids, SORT_NUMERIC);
+
+        return array_values(array_unique($location_ids));
+    }
+
+    /**
+     * Move only the missing quantity from accessible locations into the POS location.
+     * The normal sale stock deduction and purchase/sell mapping then run unchanged.
+     */
+    private function autoTransferMissingStock(
+        array $products,
+        $business_id,
+        $location_id,
+        $user_id,
+        $accounting_method,
+        $transaction_date,
+        $quantity_uses_multiplier,
+        array $pos_settings,
+        $sale_reference
+    ) {
+        $requirements = [];
+
+        $add_requirement = function ($product_id, $variation_id, $quantity) use (&$requirements, $business_id) {
+            $product = Product::where('business_id', $business_id)->find($product_id);
+            if (empty($product) || (int) $product->enable_stock !== 1 || (int) $product->enable_sr_no === 1) {
+                return;
+            }
+
+            Variation::where('product_id', $product_id)
+                ->whereHas('product', function ($query) use ($business_id) {
+                    $query->where('business_id', $business_id);
+                })
+                ->findOrFail($variation_id);
+
+            $quantity = (float) $quantity;
+            if ($quantity <= 0) {
+                return;
+            }
+
+            if (!isset($requirements[$variation_id])) {
+                $requirements[$variation_id] = [
+                    'product_id' => (int) $product_id,
+                    'quantity' => 0,
+                ];
+            }
+
+            $requirements[$variation_id]['quantity'] += $quantity;
+        };
+
+        foreach ($products as $product) {
+            $quantity = $this->productUtil->num_uf($product['quantity'] ?? 0);
+            if ($quantity_uses_multiplier && !empty($product['base_unit_multiplier'])) {
+                $quantity *= (float) $product['base_unit_multiplier'];
+            }
+
+            // A selected lot or serial-tracked item must keep its existing POS allocation.
+            if (empty($product['lot_no_line_id'])) {
+                $add_requirement($product['product_id'], $product['variation_id'], $quantity);
+            }
+
+            if (!empty($product['combo']) && is_array($product['combo'])) {
+                foreach ($product['combo'] as $combo_line) {
+                    $add_requirement(
+                        $combo_line['product_id'] ?? null,
+                        $combo_line['variation_id'] ?? null,
+                        $this->productUtil->num_uf($combo_line['quantity'] ?? 0)
+                    );
+                }
+            }
+        }
+
+        if (empty($requirements)) {
+            return;
+        }
+
+        $variation_ids = array_map('intval', array_keys($requirements));
+        sort($variation_ids, SORT_NUMERIC);
+
+        // Match the stock-mapping lock order used elsewhere in the application.
+        $locked_variations = Variation::whereIn('id', $variation_ids)
+            ->whereHas('product', function ($query) use ($business_id) {
+                $query->where('business_id', $business_id);
+            })
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->pluck('id')
+            ->map(function ($id) {
+                return (int) $id;
+            })
+            ->all();
+
+        if ($locked_variations !== $variation_ids) {
+            throw new \RuntimeException('One or more sale variations do not belong to this business.');
+        }
+
+        $stock_location_ids = $this->getPosStockLocationIds($business_id, $location_id);
+        $stock_rows = VariationLocationDetails::whereIn('variation_id', $variation_ids)
+            ->whereIn('location_id', $stock_location_ids)
+            ->orderBy('variation_id')
+            ->orderBy('location_id')
+            ->lockForUpdate()
+            ->get()
+            ->groupBy('variation_id');
+
+        foreach ($requirements as $variation_id => $requirement) {
+            $rows = $stock_rows->get($variation_id, collect())->keyBy('location_id');
+            $current_stock = (float) optional($rows->get((int) $location_id))->qty_available;
+            $missing_quantity = max(0, (float) $requirement['quantity'] - $current_stock);
+
+            if ($missing_quantity <= 0) {
+                continue;
+            }
+
+            foreach ($stock_location_ids as $source_location_id) {
+                if ((int) $source_location_id === (int) $location_id || $missing_quantity <= 0) {
+                    continue;
+                }
+
+                $source_stock = (float) optional($rows->get((int) $source_location_id))->qty_available;
+                if ($source_stock <= 0) {
+                    continue;
+                }
+
+                $transfer_quantity = min($missing_quantity, $source_stock);
+                $this->createAutomaticStockTransfer(
+                    $business_id,
+                    $source_location_id,
+                    $location_id,
+                    $requirement['product_id'],
+                    $variation_id,
+                    $transfer_quantity,
+                    $user_id,
+                    $accounting_method,
+                    $transaction_date,
+                    $pos_settings,
+                    $sale_reference
+                );
+
+                $missing_quantity -= $transfer_quantity;
+            }
+        }
+    }
+
+    /**
+     * Create a completed stock transfer using the same transaction pair and
+     * purchase/sell mapping used by manual stock transfers.
+     */
+    private function createAutomaticStockTransfer(
+        $business_id,
+        $source_location_id,
+        $destination_location_id,
+        $product_id,
+        $variation_id,
+        $quantity,
+        $user_id,
+        $accounting_method,
+        $transaction_date,
+        array $pos_settings,
+        $sale_reference
+    ) {
+        $variation = Variation::where('product_id', $product_id)->findOrFail($variation_id);
+        $unit_price = (float) $variation->default_purchase_price;
+        $unit_price_inc_tax = (float) $variation->dpp_inc_tax;
+        $estimated_total = $quantity * $unit_price_inc_tax;
+
+        $reference_count = $this->productUtil->setAndGetReferenceCount('stock_transfer');
+        $reference_number = $this->productUtil->generateReferenceNumber('stock_transfer', $reference_count);
+
+        $base_data = [
+            'business_id' => $business_id,
+            'location_id' => $source_location_id,
+            'type' => 'sell_transfer',
+            'status' => 'final',
+            'payment_status' => 'paid',
+            'created_by' => $user_id,
+            'transaction_date' => $transaction_date,
+            'ref_no' => $reference_number,
+            'total_before_tax' => $estimated_total,
+            'final_total' => $estimated_total,
+            'shipping_charges' => 0,
+            'additional_notes' => 'Automatic POS replenishment for sale ' . $sale_reference,
+        ];
+
+        $sell_transfer = Transaction::create($base_data);
+
+        $purchase_data = $base_data;
+        $purchase_data['type'] = 'purchase_transfer';
+        $purchase_data['location_id'] = $destination_location_id;
+        $purchase_data['transfer_parent_id'] = $sell_transfer->id;
+        $purchase_data['status'] = 'received';
+        $purchase_transfer = Transaction::create($purchase_data);
+
+        $sell_line_data = [
+            'product_id' => $product_id,
+            'variation_id' => $variation_id,
+            'quantity' => $quantity,
+            'item_tax' => 0,
+            'tax_id' => null,
+            'unit_price' => $unit_price,
+            'unit_price_inc_tax' => $unit_price_inc_tax,
+        ];
+
+        $this->transactionUtil->createOrUpdateSellLines(
+            $sell_transfer,
+            [$sell_line_data],
+            $source_location_id,
+            false,
+            null,
+            [],
+            false
+        );
+
+        $sell_transfer->load('sell_lines');
+
+        // Match the manual stock-transfer order: remove source stock before mapping
+        // so inventory-surplus mapping sees the correct pre-transfer stock quantity.
+        $this->productUtil->decreaseProductQuantity(
+            $product_id,
+            $variation_id,
+            $source_location_id,
+            $quantity
+        );
+
+        $business = [
+            'id' => $business_id,
+            'accounting_method' => $accounting_method,
+            'location_id' => $source_location_id,
+            'pos_settings' => $pos_settings,
+        ];
+        $this->transactionUtil->mapPurchaseSell($business, $sell_transfer->sell_lines, 'purchase');
+
+        $transfer_total = 0;
+        foreach ($sell_transfer->sell_lines as $sell_line) {
+            $mappings = TransactionSellLinesPurchaseLines::where('sell_line_id', $sell_line->id)
+                ->orderBy('id')
+                ->get();
+
+            foreach ($mappings as $mapping) {
+                $mapped_quantity = (float) $mapping->quantity;
+                if ($mapped_quantity <= 0) {
+                    continue;
+                }
+
+                if ((int) $mapping->purchase_line_id > 0) {
+                    $source_purchase_line = PurchaseLine::findOrFail($mapping->purchase_line_id);
+                    $purchase_line_data = $source_purchase_line->getAttributes();
+                    unset($purchase_line_data['id'], $purchase_line_data['created_at'], $purchase_line_data['updated_at']);
+
+                    $purchase_line_data['transaction_id'] = $purchase_transfer->id;
+                    $purchase_line_data['quantity'] = $mapped_quantity;
+                    foreach (['quantity_sold', 'quantity_adjusted', 'quantity_returned', 'mfg_quantity_used'] as $counter) {
+                        if (array_key_exists($counter, $purchase_line_data)) {
+                            $purchase_line_data[$counter] = 0;
+                        }
+                    }
+                    $purchase_line_data['lot_no_line_id'] = null;
+                    if (array_key_exists('purchase_order_line_id', $purchase_line_data)) {
+                        $purchase_line_data['purchase_order_line_id'] = null;
+                    }
+                    if (array_key_exists('purchase_requisition_line_id', $purchase_line_data)) {
+                        $purchase_line_data['purchase_requisition_line_id'] = null;
+                    }
+                } else {
+                    $source_adjustment_line = !empty($mapping->source_stock_adjustment_line_id)
+                        ? StockAdjustmentLine::find($mapping->source_stock_adjustment_line_id)
+                        : null;
+                    $source_cost = !empty($source_adjustment_line) && $source_adjustment_line->unit_price !== null
+                        ? (float) $source_adjustment_line->unit_price
+                        : $unit_price;
+                    $source_cost_inc_tax = !empty($source_adjustment_line) && $source_adjustment_line->unit_price !== null
+                        ? (float) $source_adjustment_line->unit_price
+                        : $unit_price_inc_tax;
+
+                    $purchase_line_data = [
+                        'transaction_id' => $purchase_transfer->id,
+                        'product_id' => $product_id,
+                        'variation_id' => $variation_id,
+                        'quantity' => $mapped_quantity,
+                        'purchase_price' => $source_cost,
+                        'purchase_price_inc_tax' => $source_cost_inc_tax,
+                        'item_tax' => 0,
+                        'tax_id' => null,
+                        'quantity_sold' => 0,
+                        'quantity_adjusted' => 0,
+                        'quantity_returned' => 0,
+                        'mfg_quantity_used' => 0,
+                    ];
+                }
+
+                $destination_purchase_line = PurchaseLine::create($purchase_line_data);
+                $transfer_total += (float) $destination_purchase_line->purchase_price_inc_tax * $mapped_quantity;
+            }
+        }
+
+        $this->productUtil->updateProductQuantity(
+            $destination_location_id,
+            $product_id,
+            $variation_id,
+            $quantity,
+            0,
+            null,
+            false
+        );
+
+        $purchase_transfer->load('purchase_lines');
+        $this->productUtil->adjustStockOverSelling($purchase_transfer);
+
+        $sell_transfer->total_before_tax = $transfer_total;
+        $sell_transfer->final_total = $transfer_total;
+        $sell_transfer->save();
+
+        $purchase_transfer->total_before_tax = $transfer_total;
+        $purchase_transfer->final_total = $transfer_total;
+        $purchase_transfer->save();
+
+        $this->transactionUtil->activityLog($sell_transfer, 'added');
+        event(new StockTransferCreatedOrModified($sell_transfer, 'added'));
     }
 
     /**
@@ -2038,33 +2437,55 @@ class SellPosController extends Controller
             $business = $request->session()->get('business');
             $pos_settings = empty($business->pos_settings) ? $this->businessUtil->defaultPosSettings() : json_decode($business->pos_settings, true);
 
+            $include_all_locations = !empty($pos_settings['show_all_locations_stock']);
+            $stock_location_ids = $include_all_locations
+                ? $this->getPosStockLocationIds($business_id, $location_id)
+                : [$location_id];
+
             $products = Variation::join('products as p', 'variations.product_id', '=', 'p.id')
                 ->join('product_locations as pl', 'pl.product_id', '=', 'p.id')
-                ->join('units as u', 'p.unit_id', '=', 'u.id')
-                ->leftjoin(
+                ->join('units as u', 'p.unit_id', '=', 'u.id');
+
+            if ($include_all_locations) {
+                $stock_query = DB::table('variation_location_details as vld')
+                    ->join('variations as v', 'v.id', '=', 'vld.variation_id')
+                    ->join('products as stock_product', 'stock_product.id', '=', 'v.product_id')
+                    ->select('vld.variation_id')
+                    ->selectRaw(
+                        'SUM(CASE WHEN stock_product.enable_sr_no = 1 AND vld.location_id != ? THEN 0 ELSE vld.qty_available END) as qty_available',
+                        [$location_id]
+                    )
+                    ->whereIn('vld.location_id', $stock_location_ids)
+                    ->groupBy('vld.variation_id');
+
+                $products->leftJoinSub($stock_query, 'VLD', function ($join) {
+                    $join->on('variations.id', '=', 'VLD.variation_id');
+                });
+            } else {
+                $products->leftjoin(
                     'variation_location_details AS VLD',
                     function ($join) use ($location_id) {
                         $join->on('variations.id', '=', 'VLD.variation_id');
-
-                        //Include Location
                         if (!empty($location_id)) {
                             $join->where(function ($query) use ($location_id) {
                                 $query->where('VLD.location_id', '=', $location_id);
-                                //Check null to show products even if no quantity is available in a location.
-                                //TODO: Maybe add a settings to show product not available at a location or not.
                                 $query->orWhereNull('VLD.location_id');
                             });
                         }
                     }
-                )
-                ->where('p.business_id', $business_id)
+                );
+            }
+
+            $products->where('p.business_id', $business_id)
                 ->where('p.type', '!=', 'modifier')
                 ->where('p.is_inactive', 0)
-                ->where('p.not_for_selling', 0)
-            //Hide products not available in the selected location
-                ->where(function ($q) use ($location_id) {
-                    $q->where('pl.location_id', $location_id);
-                });
+                ->where('p.not_for_selling', 0);
+
+            if ($include_all_locations) {
+                $products->whereIn('pl.location_id', $stock_location_ids);
+            } else {
+                $products->where('pl.location_id', $location_id);
+            }
 
             //Include search
             if (!empty($term)) {
@@ -2117,6 +2538,7 @@ class SellPosController extends Controller
                 'u.short_name as unit'
             )
                 ->with(['media', 'group_prices'])
+                ->distinct()
                 ->orderBy('p.name', 'asc')
                 ->paginate(50);
 

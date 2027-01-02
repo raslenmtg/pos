@@ -299,6 +299,20 @@
             </div>
         </div>
 
+        <div class="col-sm-4">
+            <div class="form-group">
+                <div class="checkbox">
+                    <br>
+                    <label>
+                        {!! Form::checkbox('pos_settings[show_all_locations_stock]', 1, !empty($pos_settings['show_all_locations_stock']), ['class' => 'input-icheck']); !!}
+                        Afficher les produits et le stock de tous les dépôts accessibles
+                    </label>
+                    <p class="help-block">Le stock manquant sera transféré automatiquement vers le dépôt du POS lors de la validation de la vente.</p>
+                </div>
+            </div>
+        </div>
+
+
 
     </div>    
  
